@@ -32,6 +32,21 @@ RE_LVWG = re.compile(r"^lvwg[-\s]", re.I)
 RE_RV = re.compile(r"^(?:rv|regv|regierungsvorlagen?|erl(?:äuterungen)?\.?(?:\s*rv)?)\s*[:\s]\s*(.+)$", re.I)
 RE_JUD = re.compile(r"^(?:jud(?:ikatur)?|rspr|rechtsprechung|entscheidungen|urteile|ogh|vfgh|vwgh)"
                     r"\s*(?:zu(?:m|r)?\s+)?(.+)$", re.I)
+# Regierungsvorlage by number: "rv 958 xxvii", "958 d.b. xxvii. gp", "erläut rv 958 blgnr 27. gp"
+RE_RV_HINT = re.compile(r"\b(rv|regv|regierungsvorlage|erl(?:äut\w*)?|eb|erlrv)\b|d\.\s?b\b|\bdb\b|beilagen|blg", re.I)
+RE_RV_NR = re.compile(
+    r"^(?:(?:erl(?:äut\w*)?|eb|erlrv)\.?\s*)?(?:(?:rv|regv|regierungsvorlage)\.?\s*)?(?:nr\.?\s*)?"
+    r"(\d{1,5})\s*(?:d\.?\s?b\.?|db|der\s+beilagen|beilagen|blg\.?\s*nr\.?|blgnr\.?)?\s*"
+    r"(?:zu\s+den\s+sten\.?\s*prot\w*\.?\s*(?:des\s+nr\.?)?|nr\.?)?\s*,?\s*"
+    r"(?:([ivxl]+|\d{1,2})\.?\s*(?:gp\.?)?)?$", re.I)
+# Findok
+RE_BFG = re.compile(r"^(rv|rs|fsrv|ro|vh|ah|av|rd|rr)\s*/\s*(\d{7})\s*/\s*(\d{4})$", re.I)
+RICHTLINIEN = {"estr": "EStR", "lstr": "LStR", "kstr": "KStR", "ustr": "UStR", "lrl": "LRL",
+               "umgrstr": "UmgrStR", "vpr": "VPR", "invfr": "InvFR", "gebr": "GebR", "stiftr": "StiftR",
+               "grestr": "GrEStR", "kr": "KR", "bao-rl": "BAO-RL", "rae": "RAE", "dba-rl": "DBA-RL"}
+RE_RL = re.compile(r"^([a-zäöü][a-zäöü-]*?)\s*((?:19|20)\d{2})?\s*,?\s*(?:rz\.?\s*(\d+[a-z]?))?$", re.I)
+RE_RL_RZFIRST = re.compile(r"^rz\.?\s*(\d+[a-z]?)\s+([a-zäöü][a-zäöü-]*)\s*((?:19|20)\d{2})?$", re.I)
+RE_FINDOK = re.compile(r"^(findok|bfg|bmf|richtlinien?|erlass|ufs)\s*[:\s]\s*(.+)$", re.I)
 RE_SECTION = re.compile(r"^\d+[a-z]{0,2}$", re.I)
 SUB_MARKERS = {"abs", "absatz", "z", "ziff", "ziffer", "lit", "litera", "satz", "s", "ua", "uz"}
 TAIL_MARKERS = {"f", "ff", "ff.", "f.", "idgf", "aF", "nf", "iVm", "ivm"}
@@ -75,6 +90,18 @@ def parse(raw: str) -> list[Query]:
             jahr = ("20" if int(jahr) < 50 else "19") + jahr
         note = "BGBl" + ("" if m.group(1) else " (Teil I angenommen)")
         return [Query(Kind.BGBL, bgbl_teil=teil, bgbl_jahr=jahr, bgbl_nr=m.group(2), note=note)]
+    if m := RE_BFG.match(compact):
+        gz = f"{m.group(1).upper()}/{m.group(2)}/{m.group(3)}"
+        return [Query(Kind.FINDOK, gz=gz, court="BFG", note="GZ BFG (Findok)")]
+    if RE_RV_HINT.search(compact) and (m := RE_RV_NR.match(compact)):
+        from .parlament import norm_gp
+        return [Query(Kind.REGV, doc_nr=m.group(1), gp=norm_gp(m.group(2)), note="RV (Parlament)")]
+    if q := _richtlinie(compact):
+        return [q]
+    if m := RE_FINDOK.match(s):
+        reg = {"bfg": "BFG", "ufs": "BFG", "bmf": "BMF", "richtlinie": "BMF", "richtlinien": "BMF",
+               "erlass": "BMF"}.get(m.group(1).lower())
+        return [Query(Kind.FINDOK, text=m.group(2).strip(), court=reg, note="Findok-Suche")]
     if m := RE_RV.match(s):
         return [Query(Kind.REGV, text=m.group(1).strip(), note="Regierungsvorlage")]
     if m := RE_BVWG.match(compact):
@@ -148,6 +175,24 @@ def parse(raw: str) -> list[Query]:
         return [Query(Kind.LAW, law=law, note="Gesetz"),
                 Query(Kind.SEARCH, text=s, note="Volltext")]
     return [Query(Kind.SEARCH, text=s, note="Volltext")]
+
+
+def _richtlinie(compact: str) -> Query | None:
+    """'estr rz 102', 'EStR 2000 Rz 102', 'rz 102 estr', 'lstr' -> Findok Richtlinie."""
+    abk = year = rz = None
+    if m := RE_RL_RZFIRST.match(compact):
+        rz, abk, year = m.groups()
+    elif m := RE_RL.match(compact):
+        abk, year, rz = m.groups()
+    if not abk:
+        return None
+    key = abk.lower()
+    if key not in RICHTLINIEN and not (rz and re.search(r"(r|rl)$", key)):
+        return None
+    name = RICHTLINIEN.get(key, abk)
+    if year:
+        name = f"{name} {year}"
+    return Query(Kind.FINDOK, law=name, section=rz, note="Richtlinie (Findok)")
 
 
 def _roman(x: str) -> str:

@@ -11,7 +11,8 @@ class Kind(str, Enum):
     LAW = "law"              # a whole law (opens TOC)
     DECISION = "decision"    # Entscheidungstext or Rechtssatz
     BGBL = "bgbl"            # Bundesgesetzblatt
-    REGV = "regv"            # Regierungsvorlage
+    REGV = "regv"            # Regierungsvorlage (Parlament)
+    FINDOK = "findok"        # BMF Findok: Richtlinien, BFG, Erlässe
     SEARCH = "search"        # full-text fallback
 
 
@@ -33,6 +34,9 @@ class Query:
     bgbl_teil: str | None = None        # I | II | III
     bgbl_nr: str | None = None
     bgbl_jahr: str | None = None
+    # Regierungsvorlage (Parlament) / Findok Richtlinie
+    gp: str | None = None               # Gesetzgebungsperiode "XXVII"
+    doc_nr: str | None = None           # d.B.-Nummer
     # free text
     text: str | None = None
     note: str = ""                      # how it was understood (shown to user)
@@ -49,7 +53,15 @@ class Query:
         if k is Kind.BGBL:
             return f"BGBl. {self.bgbl_teil} Nr. {self.bgbl_nr}/{self.bgbl_jahr}"
         if k is Kind.REGV:
+            if self.doc_nr:
+                return f"RV {self.doc_nr} d.B. {self.gp or ''}. GP".replace(" . GP", "")
             return f"RV: {self.text}"
+        if k is Kind.FINDOK:
+            if self.law:
+                return f"{self.law}" + (f" Rz {self.section}" if self.section else "")
+            if self.gz:
+                return f"Findok GZ {self.gz}"
+            return f"Findok: {self.text}"
         return f"Suche: {self.text}"
 
 
@@ -81,7 +93,7 @@ class Hit:
 class Block:
     """A renderable unit of a document."""
 
-    style: str          # h1..h4 (headings), para-title, abs, z1, z2, lit, meta, small, note, table
+    style: str          # h1..h3, ptitle, abs, li, meta, small, note, table, quote, rz (Randzahl)
     text: str
     indent: int = 0
 
@@ -94,3 +106,4 @@ class Document:
     blocks: list[Block]
     hit: Hit | None = None
     heading: str | None = None          # § title (Paragraphenüberschrift) if any
+    meta: list[tuple[str, str]] = field(default_factory=list)   # extra info lines for UIs
