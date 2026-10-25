@@ -124,7 +124,9 @@ HELP = """\
 [b]Quick Search[/b]  /  oder  Strg+K
   533 abgb · § 1295 ff ABGB · art 7 b-vg · abgb (ganzes Gesetz)
   4 Ob 8/25t · Ra 2020/01/0001 · G 123/2020 · RS0014510 · ECLI:AT:…
-  bgbl i 87/2015 · rv erbrechts-änderungsgesetz · jud zu 879 abgb
+  bgbl i 87/2015 · jud zu 879 abgb
+  RV: rv 958 xxvii · 958 d.B. 27. GP · rv erbrechts-änderungsgesetz
+  Findok: estr rz 102 · lrl 2012 · RV/3100783/2020 (BFG) · findok liebhaberei
   sonst: KI-Interpretation (falls konfiguriert) bzw. Volltextsuche
 
 [b]Lesen[/b]

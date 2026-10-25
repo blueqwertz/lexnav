@@ -81,14 +81,24 @@ class TocPanel(OptionList):
         self.add_options(opts)
         self._current = None
         if current is not None:
-            self.set_current(current)
+            self.call_after_refresh(self.set_current, current)
 
     def set_current(self, idx: int | None) -> None:
         if idx is None or idx == self._current or not (0 <= idx < len(self.payloads)):
             return
         self._current = idx
         self.highlighted = idx
-        self.scroll_to_highlight(top=False)
+        self.center_current()
+
+    def center_current(self) -> None:
+        """Keep the active entry in the middle of the panel (labels are single-line)."""
+        if self._current is None:
+            return
+        h = self.scrollable_content_region.height or self.size.height or 1
+        self.scroll_to(y=max(0, self._current - h // 2), animate=False, force=True)
+
+    def on_resize(self) -> None:
+        self.call_after_refresh(self.center_current)
 
     def index_of_payload(self, payload: object) -> int | None:
         try:
