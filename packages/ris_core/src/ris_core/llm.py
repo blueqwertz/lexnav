@@ -88,7 +88,8 @@ class Interpreter:
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
-        except anthropic.AuthenticationError:
+        except (anthropic.AuthenticationError, TypeError):
+            # TypeError: the SDK could not resolve any credentials
             self.error = "Keine Anthropic-Zugangsdaten (ANTHROPIC_API_KEY oder `ant auth login`)"
             return None
         except anthropic.APIConnectionError as e:
