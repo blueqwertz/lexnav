@@ -559,6 +559,11 @@ dependencies = [
     { name = "ris-tui" },
 ]
 
+[package.optional-dependencies]
+ai = [
+    { name = "ris-core", extra = ["ai"] },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
@@ -568,8 +573,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ris-core", editable = "packages/ris_core" },
+    { name = "ris-core", extras = ["ai"], marker = "extra == 'ai'", editable = "packages/ris_core" },
     { name = "ris-tui", editable = "apps/tui" },
 ]
+provides-extras = ["ai"]
 
 [package.metadata.requires-dev]
 dev = [

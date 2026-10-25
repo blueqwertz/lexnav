@@ -5,6 +5,9 @@ description = "Schneller Zugang zum österreichischen RIS (OGD) – TUI + GUI"
 requires-python = ">=3.12"
 dependencies = ["ris-core", "ris-tui"]
 
+[project.optional-dependencies]
+ai = ["ris-core[ai]"]
+
 [tool.uv.workspace]
 members = ["packages/ris_core", "apps/tui"]
 
