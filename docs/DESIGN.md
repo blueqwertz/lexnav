@@ -1,8 +1,7 @@
 # ris-navigator – Design
 
 Schneller Laptop-Zugang zum österreichischen RIS (OGD-API v2.6): Gesetze, Entscheidungen,
-BGBl, Regierungsvorlagen. Zuerst eine Terminal-App (TUI), danach eine grafische Oberfläche.
-Beide Apps teilen sich einen Kern.
+BGBl, Regierungsvorlagen. Terminal-App (TUI); eine GUI ist vorerst zurückgestellt.
 
 ## Repo-Layout (uv-Workspace)
 
@@ -16,7 +15,6 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   store.py              # SQLite: Cache, Gesetzes-Index, Markierungen, Projekte
   service.py            # Fassade: resolve(), open_law(), prefetch, …
 apps/tui/               # Textual-App  (ris-tui)
-apps/gui/               # später: grafische Oberfläche auf demselben Kern
 ```
 
 ## Quick Search – Prinzip
