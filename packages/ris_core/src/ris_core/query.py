@@ -41,6 +41,10 @@ RE_RV_NR = re.compile(
     r"(?:([ivxl]+|\d{1,2})\.?\s*(?:gp\.?)?)?$", re.I)
 # Findok
 RE_BFG = re.compile(r"^(rv|rs|fsrv|ro|vh|ah|av|rd|rr)\s*/\s*(\d{7})\s*/\s*(\d{4})$", re.I)
+# old UFS numbers: RV/0123-W/09, FSRV/0012-L/08
+RE_UFS = re.compile(r"^(rv|fsrv|zrv|rd)\s*/\s*(\d{4})-([wlgsikf])/(\d{2})$", re.I)
+# BMF business numbers: BMF-010203/0252-VI/6/2013, 2025-0.445.567
+RE_BMF_GZ = re.compile(r"^(?:gz\s+)?(bmf-\d{6}/\d{4}-[ivx]+/\d+/\d{4}|20\d{2}-0\.\d{3}\.\d{3})$", re.I)
 RICHTLINIEN = {"estr": "EStR", "lstr": "LStR", "kstr": "KStR", "ustr": "UStR", "lrl": "LRL",
                "umgrstr": "UmgrStR", "vpr": "VPR", "invfr": "InvFR", "gebr": "GebR", "stiftr": "StiftR",
                "grestr": "GrEStR", "kr": "KR", "bao-rl": "BAO-RL", "rae": "RAE", "dba-rl": "DBA-RL"}
@@ -93,6 +97,12 @@ def parse(raw: str) -> list[Query]:
     if m := RE_BFG.match(compact):
         gz = f"{m.group(1).upper()}/{m.group(2)}/{m.group(3)}"
         return [Query(Kind.FINDOK, gz=gz, court="BFG", note="GZ BFG (Findok)")]
+    if m := RE_UFS.match(compact):
+        gz = f"{m.group(1).upper()}/{m.group(2)}-{m.group(3).upper()}/{m.group(4)}"
+        return [Query(Kind.FINDOK, gz=gz, court="BFG", note="GZ UFS (Findok)")]
+    if m := RE_BMF_GZ.match(compact):
+        gz = m.group(1).upper() if m.group(1).lower().startswith("bmf") else m.group(1)
+        return [Query(Kind.FINDOK, gz=gz, court="BMF", note="GZ BMF (Findok)")]
     if RE_RV_HINT.search(compact) and (m := RE_RV_NR.match(compact)):
         from .parlament import norm_gp
         return [Query(Kind.REGV, doc_nr=m.group(1), gp=norm_gp(m.group(2)), note="RV (Parlament)")]

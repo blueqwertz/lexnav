@@ -255,17 +255,23 @@ class Navigator:
             if not d:
                 return Outcome(q, message=f"Richtlinie '{q.law}' nicht in Findok gefunden")
             abk = (d.get("titel") or q.law).split(",")[0].strip()
-            law = LawRef("findok:" + abk, abk, d.get("titel"), "Richtlinie")
+            law = LawRef("findok:" + abk, abk, findok.clean_title(d.get("titel")), "Richtlinie")
             if q.section:
                 items = findok.toc(d)
                 rz = int(re.match(r"\d+", q.section).group())
                 t = findok.find_rz(items, rz)
                 if t:
                     hit = Hit(t.segment_id, Kind.FINDOK, law.title or abk, t.label,
-                              gesetzesnummer=law.gesetzesnummer, abbr=abk, section=t.label)
+                              gesetzesnummer=law.gesetzesnummer, abbr=abk, section=t.label,
+                              meta={"anchor": f"Rz {q.section}"})
                     return Outcome(q, open_hit=hit, law=law)
                 return Outcome(q, law=law, message=f"Rz {q.section} nicht gefunden – Inhaltsverzeichnis")
             return Outcome(q, law=law)
+        if q.gz and q.court == "BMF":
+            res = await findok.search(self.http, gz=q.gz, size=30)
+            hits = [h for _, hs in res.values() for h in hs]
+            return Outcome(q, hits=hits, open_hit=hits[0] if len(hits) == 1 else None,
+                           message="" if hits else f"GZ {q.gz} nicht in Findok gefunden")
         if q.gz:
             d = await findok.by_gz(self.http, q.gz)
             if d:
@@ -276,6 +282,10 @@ class Navigator:
                           web_url=findok.web_url(ids), court_app="Bfg", gz=q.gz,
                           meta={"findok": ids})
                 return Outcome(q, open_hit=hit)
+            res = await findok.search(self.http, gz=q.gz, size=30)
+            hits = [h for _, hs in res.values() for h in hs]
+            if hits:
+                return Outcome(q, hits=hits, open_hit=hits[0] if len(hits) == 1 else None)
         typen = (q.court,) if q.court else ("BMF", "BFG")
         res = await findok.search(self.http, text=q.text or q.gz, typen=typen, size=30)
         hits = [h for _, hs in res.values() for h in hs]
@@ -387,7 +397,7 @@ class Navigator:
             d = await self._findok_rl(law.gesetzesnummer.split(":", 1)[1])
             if not d:
                 return LawSession(law, [], complete=True)
-            law.title = law.title or d.get("titel")
+            law.title = law.title or findok.clean_title(d.get("titel"))
             ids = {"dokumentId": d.get("dokumentId"), "konsehId": d.get("konsehId"),
                    "indexName": d.get("indexName")}
             seen: dict[str, TocEntry] = {}
@@ -547,17 +557,21 @@ class Navigator:
             _, meta = await self._findok_html(hit.meta["findok"])
         except (RisError, httpx.HTTPError):
             return hit
-        if meta.get("hasToc") and meta.get("indexName") == "findok-bmf" and meta.get("titel"):
-            abk = meta["titel"].split(",")[0].strip()
-            if await self._findok_rl(abk):
+        if meta.get("indexName") == "findok-bmf" and meta.get("titel"):
+            abk = re.split(r"\s+-\s+|,", meta["titel"])[0].strip()
+            if re.search(r"\d{4}$", abk) and (d := await self._findok_rl(abk)):
                 hit.gesetzesnummer = "findok:" + abk
                 hit.abbr = abk
+                hit.title = findok.clean_title(d.get("titel")) or hit.title
                 hit.doc_id = meta.get("segmentId") or hit.doc_id
         return hit
 
     async def document(self, hit: Hit) -> Document:
         if hit.kind is Kind.FINDOK and hit.meta.get("findok"):
             html, meta = await self._findok_html(hit.meta["findok"])
+            if not hit.gz and (m := re.search(r"\b([A-Z]{2,4}/\d{7}/\d{4}|[A-Z]{2,4}/\d{4}-[A-Z]/\d{2})\b",
+                                              meta.get("doktitel") or "")):
+                hit.gz = m.group(1)
             return Document(hit.doc_id, hit.kind, meta.get("titel") or hit.title, html_blocks(html), hit,
                             None, [("Dokument", meta.get("doktitel") or ""),
                                    ("Gültig", meta.get("inkraft") or "")])
