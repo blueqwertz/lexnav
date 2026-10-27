@@ -162,3 +162,73 @@ async def test_highlight_delete_in_overview():
         await pilot.press("delete")
         await pilot.pause()
         assert app.store.highlights_all() == []
+
+
+# ---------------------------------------------------------------- Findok Richtlinie (fixtures)
+RL = {"titel": "EStR 2000, Einkommensteuerrichtlinien 2000 - Inhaltsverzeichnis", "dokumentId": "D",
+      "konsehId": "K", "indexName": "findok-bmf",
+      "inhaltsdokumentData": {"ueberschriften": [
+          {"segmentId": "s1", "linkText": "1 Steuerpflicht", "randzahlen": "(Rz 1 - 99)",
+           "childrenUeberschrifte": [{"segmentId": "s2", "linkText": "2.2 Liebhaberei",
+                                      "randzahlen": "(Rz 100 - 110)"}]},
+          {"segmentId": "s3", "linkText": "3 Einkünfte", "randzahlen": "(Rz 111 - 200)"}]}}
+
+
+def rl_html(seg: str) -> str:
+    rz = {"s1": range(1, 4), "s2": range(100, 104), "s3": range(111, 113)}[seg]
+    body = "".join(f'<div class="randzahl">{n}</div><p>Absatz zu Randzahl {n}. ' + "Text " * 60 + "</p>"
+                   for n in rz)
+    return f"<h2>Abschnitt {seg}</h2>{body}"
+
+
+class FindokNav(FakeNav):
+    async def _findok_rl(self, abkz):
+        return RL if abkz.lower().startswith("estr") else None
+
+    async def _findok_html(self, ids):
+        seg = ids.get("segmentId")
+        return rl_html(seg), {"titel": RL["titel"], "inkraft": "gültig ab 2025", "doktitel": "RL"}
+
+    async def search(self, text, use_ai=True):
+        return await self.run(__import__("ris_core").parse(text)[0])
+
+
+async def test_findok_richtlinie_rz_jump_highlight_and_griffband():
+    store = Store(":memory:")
+    store.set_setting("start_search", "0")
+    app = RisApp(store, nav=FindokNav(store))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.press("slash", *"estr rz 102", "enter")
+        await pilot.pause(0.5)
+        s = app.session
+        assert s is not None and s.law.gesetzesnummer == "findok:EStR 2000"
+        assert s.law.title == "EStR 2000, Einkommensteuerrichtlinien 2000"
+        assert [e.doc_id for e in s.entries] == ["s1", "s2", "s3"]
+        r = app.reader
+        assert r.flat[r.cursor.fb].b.text == "Rz 102"
+        assert r.cursor_part().doc.doc_id == "s2"
+        # mark the paragraph under the cursor (yellow) -> stored with Richtlinie + section
+        await pilot.press("j", "1")
+        await pilot.pause()
+        hl = app.store.highlights_all()
+        assert len(hl) == 1 and hl[0]["gesetzesnummer"] == "findok:EStR 2000"
+        assert hl[0]["section"] == "2.2 Liebhaberei"
+        # n -> next section
+        await pilot.press("n")
+        await pilot.pause(0.3)
+        assert r.cursor_part().doc.doc_id == "s3"
+        # into the Griffband, reopen via alt+1 resumes at last position
+        await pilot.press("plus")
+        await pilot.pause()
+        assert app.griff.items[0].ref == "findok:EStR 2000"
+        app.session = None
+        await pilot.press("alt+1")
+        await pilot.pause(0.5)
+        assert app.session is not None and r.cursor_part().doc.doc_id == "s3"
+        # highlight overview reopens the marked section
+        await pilot.press("m")
+        await pilot.pause(0.2)
+        await pilot.press("enter")
+        await pilot.pause(0.5)
+        assert r.cursor_part().doc.doc_id == "s2"
+        assert r.cursor_part().highlights

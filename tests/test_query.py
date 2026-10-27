@@ -52,3 +52,23 @@ def test_rv_findok(text, kind, label):
     q = parse(text)[0]
     assert q.kind is kind
     assert q.label() == label
+
+
+@pytest.mark.parametrize("text,gz,court", [
+    ("RV/0123-W/09", "RV/0123-W/09", "BFG"),
+    ("fsrv/0012-l/08", "FSRV/0012-L/08", "BFG"),
+    ("BMF-010203/0252-VI/6/2013", "BMF-010203/0252-VI/6/2013", "BMF"),
+    ("2025-0.445.567", "2025-0.445.567", "BMF"),
+    ("RV/7100123/2019", "RV/7100123/2019", "BFG"),
+])
+def test_findok_gz(text, gz, court):
+    q = parse(text)[0]
+    assert q.kind is Kind.FINDOK and q.gz == gz and q.court == court
+
+
+def test_findok_clean_title():
+    from ris_core.findok import clean_title
+    assert clean_title("EStR 2000, Einkommensteuerrichtlinien\xa02000 - Inhaltsverzeichnis") == \
+        "EStR 2000, Einkommensteuerrichtlinien 2000"
+    assert clean_title("LRL 2012, Liebhabereirichtlinien 2012, Inhaltsverzeichnis") == \
+        "LRL 2012, Liebhabereirichtlinien 2012"
