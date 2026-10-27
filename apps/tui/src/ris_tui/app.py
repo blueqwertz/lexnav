@@ -22,6 +22,25 @@ from .widgets import Griffband, SummaryPanel, TocPanel
 BATCH = 4  # §§ loaded per extension of the reading stream
 
 
+def hit_info(h: Hit) -> str:
+    """Everything needed to reopen a single document later (Griffband, Markierungen)."""
+    meta = {k: v for k, v in h.meta.items() if k in ("findok", "register", "celex", "badge", "eu_type")}
+    return json.dumps({"xml_url": h.xml_url, "court_app": h.court_app, "kind": h.kind.value,
+                       "title": h.title, "subtitle": h.subtitle, "web_url": h.web_url, "gz": h.gz,
+                       "date": h.date, "doc_type": h.doc_type, "meta": meta}, ensure_ascii=False)
+
+
+def hit_from_info(doc_id: str, info: str, label: str = "") -> Hit:
+    d = json.loads(info or "{}")
+    try:
+        kind = Kind(d.get("kind", "decision"))
+    except ValueError:
+        kind = Kind.DECISION
+    return Hit(doc_id, kind, d.get("title") or label, d.get("subtitle") or "",
+               xml_url=d.get("xml_url"), web_url=d.get("web_url"), court_app=d.get("court_app"),
+               gz=d.get("gz"), date=d.get("date"), doc_type=d.get("doc_type"), meta=d.get("meta") or {})
+
+
 class RisApp(App):
     TITLE = "ris-navigator"
     ENABLE_COMMAND_PALETTE = False   # Strg+P = Projekte
@@ -217,6 +236,7 @@ class RisApp(App):
             return
         self.session = None
         self.single = doc
+        self.store.set_setting(f"doc:{doc.doc_id}", hit_info(hit))
         part = Part(doc)
         self.load_highlights(part)
         self.reader.set_parts([part])
@@ -243,7 +263,8 @@ class RisApp(App):
         if self.single and self.single.doc_id == hit.doc_id:
             self._summary.show_summary(s)
 
-    async def open_law(self, law: LawRef, focus: Hit | None = None, resume: bool = False) -> None:
+    async def open_law(self, law: LawRef, focus: Hit | None = None, resume: bool = False,
+                       focus_doc: str | None = None) -> None:
         self.set_status(f"öffne {law.label} …")
         self._summary.remove_class("visible")
         session = await self.nav.open_law(law, focus)
@@ -253,6 +274,8 @@ class RisApp(App):
         idx = 0
         if focus is not None:
             idx = session.index_of(focus.doc_id) or 0
+        elif focus_doc is not None:
+            idx = session.index_of(focus_doc) or 0
         elif resume and (doc_id := self.store.setting(f"pos:{law.gesetzesnummer}")):
             idx = session.index_of(doc_id) or 0
         self.session = session
@@ -264,6 +287,9 @@ class RisApp(App):
             self.load_highlights(p)
         focus_part = next((n for n, p in enumerate(parts) if p.key == idx), 0)
         self.reader.set_parts(parts, focus_part=focus_part)
+        anchor = focus.meta.get("anchor") if focus is not None else None
+        if anchor:
+            self.reader.goto_text(anchor, focus_part)
         self.refresh_toc()
         self.griff.set_active(law.gesetzesnummer)
         self.reader.focus()
@@ -467,9 +493,11 @@ class RisApp(App):
                 focus = Hit(e.doc_id, Kind.NORM, law.title or "", e.section, xml_url=e.xml_url,
                             gesetzesnummer=law.gesetzesnummer, abbr=law.abbr, section=e.section,
                             section_num=e.section_num)
-                await self.open_law(law, focus=focus)
+                await self.guarded(self.open_law(law, focus=focus))
                 return
-            await self.open_law(law)
+            await self.guarded(self.open_law(law, focus_doc=row["doc_id"]))
+        elif info := self.store.setting(f"doc:{row['doc_id']}"):
+            await self.guarded(self.open_hit(hit_from_info(row["doc_id"], info)))
         else:
             self.notify("Dokument über Quick Search öffnen (Markierung bleibt erhalten)")
 
@@ -504,10 +532,8 @@ class RisApp(App):
             self.notify(f"{law.label} → Griffband")
         elif self.single and self.single.hit:
             h = self.single.hit
-            info = json.dumps({"xml_url": h.xml_url, "court_app": h.court_app, "kind": h.kind.value,
-                               "title": h.title, "web_url": h.web_url, "gz": h.gz})
-            label = (h.gz or h.title)[:12]
-            self.store.project_add(self.project_id, "doc", h.doc_id, label, info)
+            label = (h.gz or h.abbr or h.title)[:12]
+            self.store.project_add(self.project_id, "doc", h.doc_id, label, hit_info(h))
             self.notify(f"{label} → Griffband")
         else:
             return
@@ -535,11 +561,7 @@ class RisApp(App):
         if item.kind == "law":
             await self.open_law(LawRef(item.ref, item.label, item.title), resume=True)
         else:
-            info = json.loads(item.title or "{}")
-            hit = Hit(item.ref, Kind(info.get("kind", "decision")), info.get("title", item.label),
-                      xml_url=info.get("xml_url"), web_url=info.get("web_url"),
-                      court_app=info.get("court_app"), gz=info.get("gz"))
-            await self.open_hit(hit)
+            await self.open_hit(hit_from_info(item.ref, item.title or "{}", item.label))
 
     def on_key(self, event) -> None:
         # Entf im Griffband: Register entfernen

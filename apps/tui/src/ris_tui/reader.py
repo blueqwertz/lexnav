@@ -226,6 +226,20 @@ class Reader(Widget, can_focus=True):
             return self.parts[self.flat[self.cursor.fb].part]
         return None
 
+    def goto_text(self, prefix: str, part_idx: int | None = None) -> bool:
+        """Put the cursor on the first block (of part `part_idx`) starting with `prefix`."""
+        pl = prefix.lower()
+        for i, f in enumerate(self.flat):
+            if part_idx is not None and f.part != part_idx:
+                continue
+            if f.b.text.lower().startswith(pl):
+                self.cursor = Pos(i, 0)
+                self._snap_top()       # page-wise in Kodex mode, line-wise in RIS mode
+                self._notify_part()
+                self.refresh()
+                return True
+        return False
+
     def scroll_to_part(self, idx: int) -> None:
         self.cursor = Pos(self._first_fb(idx), 0)
         self.top = self._line_of(self.cursor)
