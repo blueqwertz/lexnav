@@ -60,3 +60,35 @@ async def test_rv_by_number_overview_and_references(nav):
 async def test_rv_title_search(nav):
     out = await nav.search("rv kartell", use_ai=False)
     assert any("951 d.B. XXVII" in h.subtitle for h in out.hits)
+
+
+async def test_eu_article_consolidated(nav):
+    out = await nav.search("art 6 dsgvo", use_ai=False)
+    s = await nav.open_law(out.law, out.open_hit)
+    assert s.info["used"].startswith("02016R0679-")
+    d = await nav.law_document(s, s.index_of(out.open_hit.doc_id))
+    assert d.heading == "Rechtmäßigkeit der Verarbeitung"
+    assert any(b.style == "li" and b.text.startswith("a) ") for b in d.blocks)
+
+
+async def test_eu_treaty_article(nav):
+    out = await nav.search("art 47 grc", use_ai=False)
+    s = await nav.open_law(out.law, out.open_hit)
+    d = await nav.law_document(s, s.index_of(out.open_hit.doc_id))
+    assert d.heading and "Rechtsbehelf" in d.heading
+
+
+async def test_eu_case_and_ecli(nav):
+    out = await nav.search("C-311/18", use_ai=False)
+    assert out.open_hit.meta["celex"] == "62018CJ0311"
+    out = await nav.search("ECLI:EU:C:2020:559", use_ai=False)
+    assert out.open_hit.meta["celex"] == "62018CJ0311"
+    d = await nav.document(out.open_hit)
+    assert any(b.text.startswith("1  ") for b in d.blocks)
+
+
+async def test_eu_search_and_references(nav):
+    out = await nav.search("eu datenschutz-grundverordnung", use_ai=False)
+    assert any(h.meta["celex"] == "32016R0679" for h in out.hits)
+    refs = await nav.references(nav._eu_law("32016R0679", "DSGVO", None), None)
+    assert any(h.meta.get("badge") == "EuGH" for h in refs)
