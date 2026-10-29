@@ -136,8 +136,9 @@ class QuickSearchScreen(Overlay):
     HINTS = "Enter suchen · ↑↓ Verlauf · Tab Fokus · Esc schließen"
 
     def __init__(self, search: Callable[[str], Awaitable[Outcome]], history: list[tuple[str, str]],
-                 initial: str = "") -> None:
+                 initial: str = "", ai_name: str | None = None) -> None:
         super().__init__()
+        self.ai_name = ai_name
         self._search = search
         self.history = history          # [(query, label)] newest first
         self.initial = initial
@@ -174,6 +175,8 @@ class QuickSearchScreen(Overlay):
             t.append_text(describe(qs[0]))
             if len(qs) > 1:
                 t.append(f"  (sonst: {label_for_query(qs[1])})", style="dim")
+            if qs[-1].kind.value == "search" and self.ai_name:
+                t.append(f"  · {self.ai_name} versucht es genauer", style="dim")
             und.update(t)
         else:
             und.update(Text("Tippe ein Zitat, eine Geschäftszahl oder Stichworte.", style="dim"))
@@ -581,7 +584,8 @@ HELP = """\
           vo 2016/679 · rl 2019/1937 · beschluss 2020/1234
           C-311/18 · sa C-311/18 · T-604/18 · ECLI:EU:C:2020:559
           32016R0679 · COM(2020) 825 · erwg 26 dsgvo · eu <Stichwort>
- sonst    KI-Interpretation (falls konfiguriert) bzw. Volltext
+ sonst    Jev (TypeSafe) wählt Art/Gesetz/§ aus, falls TYPESAFE_API_KEY
+          gesetzt ist – sicher: öffnen, unsicher: Vorschläge, sonst Volltext
 
 [b]Lesen[/b]
  Leertaste Bild↓  Seite vor     Shift+Leertaste Bild↑  zurück

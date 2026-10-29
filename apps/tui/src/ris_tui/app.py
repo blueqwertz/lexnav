@@ -135,7 +135,7 @@ class RisApp(App):
         self.toc.set_items([], "Inhalt")
         self.reader.focus()
         if not self.nav.llm.available:
-            self.set_status("KI-Fallback aus – Regeln + Volltext aktiv")
+            self.set_status(f"KI-Fallback aus ({self.nav.llm.error}) – Regeln + Volltext aktiv")
         if self.store.setting("start_search", "1") == "1":
             self.call_after_refresh(self.action_focus_search)
 
@@ -173,7 +173,29 @@ class RisApp(App):
         if isinstance(self.screen, QuickSearchScreen):
             return
         hist = [(r["query"], r["label"] or "") for r in self.store.history(30)]
-        self.push_screen(QuickSearchScreen(self.nav.search, hist, initial), self._search_done)
+        ai = getattr(self.nav.llm, "name", None) if self.nav.llm.available else None
+        self.push_screen(QuickSearchScreen(lambda t: self.nav.search(t, context=self.search_context()),
+                                           hist, initial, ai_name=ai), self._search_done)
+
+    def search_context(self) -> dict:
+        """Compact context for the AI fallback: open document, Griffband, recent laws."""
+        ctx: dict = {}
+        part = self.reader.cursor_part() or self.reader.current_part()
+        if self.session:
+            ctx["offenes_gesetz"] = self.session.law.abbr or self.session.law.label
+            if part:
+                ctx["offenes_dokument"] = part.doc.title + (f" – {part.doc.heading}" if part.doc.heading else "")
+        elif self.single:
+            ctx["offenes_dokument"] = self.single.title[:120]
+        ctx["griffband"] = [i.label for i in self.griff.items if i.kind == "law"][:12]
+        recent = []
+        for r in self.store.history(20):
+            lab = (r["label"] or "").split(" (")[0]
+            m = lab.rsplit(" ", 1)
+            if lab.startswith(("§", "Art")) and len(m) == 2 and m[1] not in recent:
+                recent.append(m[1])
+        ctx["zuletzt_gesetze"] = recent[:8]
+        return {k: v for k, v in ctx.items() if v}
 
     def _search_done(self, out: Outcome | None) -> None:
         if out is not None:
@@ -231,6 +253,8 @@ class RisApp(App):
                     await self.handle_outcome(out2)
                 else:
                     await self.open_law(choice)
+            elif isinstance(choice, Hit) and choice.meta.get("jev_query") is not None:
+                await self.handle_outcome(await self.nav.run(choice.meta["jev_query"]))
             elif isinstance(choice, Hit):
                 await self.open_hit(choice)
         else:
