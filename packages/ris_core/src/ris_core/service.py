@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 from dataclasses import dataclass, field
 
@@ -12,6 +13,7 @@ import httpx
 from . import eurlex, findok, parlament, shrinkwrap
 from .api import DOC_BASE, RisClient, RisError
 from .htmlblocks import html_blocks
+from . import jev
 from .llm import Interpreter
 from .models import Block, Document, Hit, Kind, Query
 from .query import ARTIKEL_LAWS, parse
@@ -95,6 +97,24 @@ class LawSession:
         return None
 
 
+class _NoAI:
+    available = False
+    error = "KI-Fallback aus (RIS_NAVIGATOR_AI=off)"
+    name = None
+
+
+def make_interpreter(store):
+    """RIS_NAVIGATOR_AI = jev (default) | claude | off."""
+    mode = (os.environ.get("RIS_NAVIGATOR_AI") or "jev").strip().lower()
+    if mode == "claude":
+        it = Interpreter()
+        it.name = "Claude"
+        return it
+    if mode in ("off", "none", "0"):
+        return _NoAI()
+    return jev.Interpreter(store)
+
+
 def law_name_variants(name: str) -> list[str]:
     """Spelling variants of a law name as it appears inside a sentence (nominative after an
     article, genitive in 'Änderung des …'), most specific first."""
@@ -139,25 +159,30 @@ class Navigator:
             timeout=httpx.Timeout(30.0, connect=10.0),
             headers={"User-Agent": "ris-navigator/0.1"}, follow_redirects=True)
         self.ris = RisClient(self.http)
-        self.llm = Interpreter()
+        self.llm = make_interpreter(self.store)
         self._doc_locks: dict[str, asyncio.Lock] = {}
 
     async def aclose(self) -> None:
+        if hasattr(self.llm, "aclose"):
+            try:
+                await self.llm.aclose()
+            except Exception:  # noqa: BLE001
+                pass
         await self.http.aclose()
 
     # ================================================================ quick search
-    async def search(self, text: str, use_ai: bool = True) -> Outcome:
+    async def search(self, text: str, use_ai: bool = True, context: dict | None = None) -> Outcome:
         queries = parse(text)
         last: Outcome | None = None
         fuzzy: Outcome | None = None     # law-name candidates without an exact match
+        ai_tried = False
         for q in queries:
             if q.kind is Kind.SEARCH and use_ai and self.llm.available:
-                ai = await self.llm.interpret(text)
-                if ai is not None:
-                    out = await self.run(ai)
-                    if out.ok:
-                        self.store.history_add(text, ai.label())
-                        return out
+                ai_tried = True
+                out = await self._ai(text, context)
+                if out is not None and out.ok:
+                    self.store.history_add(text, out.query.label())
+                    return out
             out = await self.run(q)
             last = out
             if q.kind is Kind.LAW and out.laws and len(queries) > 1:
@@ -165,6 +190,14 @@ class Navigator:
                 continue
             if out.ok:
                 self.store.history_add(text, q.label())
+                return out
+        # rules produced something (e.g. 'was ist notwehr nach § 3' as a norm of a law called
+        # 'was ist notwehr nach') that found nothing: let the AI try before giving up
+        if not ai_tried and use_ai and self.llm.available and not (last and last.ok) and \
+                queries and queries[0].kind in (Kind.NORM, Kind.LAW):
+            out = await self._ai(text, context)
+            if out is not None and out.ok:
+                self.store.history_add(text, out.query.label())
                 return out
         if fuzzy is not None and not (last and last.ok):
             return fuzzy
@@ -177,6 +210,41 @@ class Navigator:
             if self.llm.error and use_ai:
                 last.message += f" (KI aus: {self.llm.error})"
         return last
+
+    async def _ai(self, text: str, context: dict | None) -> Outcome | None:
+        """AI fallback for input the rules don't understand. Jev: route by probability."""
+        if isinstance(self.llm, jev.Interpreter):
+            res = await self.llm.interpret(text, context, self._jev_extra_laws())
+            if res is None or res.best is None or res.route == "fulltext":
+                return None
+            if res.route == "open":
+                out = await self.run(res.best.query)
+                if out.ok:
+                    out.query.note = res.summary
+                    return out
+                return None
+            hits = []
+            for i, c in enumerate(res.candidates):
+                if c.query.kind is Kind.SEARCH:
+                    continue
+                hits.append(Hit(f"jev:{i}", c.query.kind, c.query.label(),
+                                f"Vorschlag von Jev · Wahrscheinlichkeit {c.p:.2f}",
+                                meta={"jev_query": c.query, "badge": c.query.badge}))
+            hits.append(Hit("jev:fulltext", Kind.SEARCH, f"Volltextsuche: {text}", "ohne Jev",
+                            meta={"jev_query": Query(Kind.SEARCH, text=text, note="Volltext")}))
+            q = Query(Kind.SEARCH, text=text, note=res.summary + " – unsicher, bitte wählen")
+            return Outcome(q, hits=hits)
+        ai = await self.llm.interpret(text)
+        if ai is None:
+            return None
+        return await self.run(ai)
+
+    def _jev_extra_laws(self) -> list:
+        """Laws the user actually opened (resolved cache) widen the Jev candidate list."""
+        from .lawcatalog import LawInfo
+        rows = self.store.db.execute(
+            "SELECT DISTINCT abbr, title FROM laws WHERE abbr IS NOT NULL LIMIT 200").fetchall()
+        return [LawInfo(r["abbr"], r["title"] or r["abbr"], "geöffnet") for r in rows]
 
     async def run(self, q: Query) -> Outcome:
         try:
