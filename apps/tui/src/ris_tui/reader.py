@@ -16,13 +16,35 @@ from textual.widget import Widget
 
 from ris_core import Block, Document
 
-HL_STYLES = {
-    1: Style(color="black", bgcolor="#ffe066"),   # gelb
-    2: Style(color="black", bgcolor="#8ce99a"),   # grün
-    3: Style(color="black", bgcolor="#74c0fc"),   # blau
-    4: Style(color="black", bgcolor="#faa2c1"),   # rosa
-}
+from .theme import color
+
+
+class _HlStyles(dict):
+    """Highlight colours 1–4 from the current theme ($hl-1 … $hl-4 on $hl-fg)."""
+
+    def __getitem__(self, n: int) -> Style:
+        n = n if n in (1, 2, 3, 4) else 1
+        return Style(color=color("hl-fg"), bgcolor=color(f"hl-{n}"))
+
+    def get(self, n, default=None):  # noqa: D401
+        return self[n]
+
+    def __contains__(self, n) -> bool:
+        return n in (1, 2, 3, 4)
+
+
+HL_STYLES = _HlStyles()
 HL_NAMES = {1: "gelb", 2: "grün", 3: "blau", 4: "rosa"}
+
+
+def block_style(style: str) -> Style | None:
+    if style == "rz":
+        return Style(bold=True, color=color("rz"))
+    if style == "note":
+        return Style(italic=True, color=color("note"))
+    return BLOCK_STYLES.get(style)
+
+
 BLOCK_STYLES = {
     "h1": Style(bold=True, underline=True),
     "h2": Style(bold=True),
@@ -31,10 +53,8 @@ BLOCK_STYLES = {
     "meta": Style(dim=True),
     "small": Style(dim=True),
     "table": Style(dim=True),
-    "note": Style(italic=True, color="yellow"),
     "quote": Style(italic=True),
     "partsep": Style(dim=True),
-    "rz": Style(bold=True, color="#e8590c"),
 }
 CENTERED = {"h1", "h2", "ptitle"}
 RE_LEAD = re.compile(r"^(§\s*\d+[a-z]*\.|Artikel\s+[\dIVXL]+[a-z]*\.|Art\.\s*\d+[a-z]*\.)|^\(\d+[a-z]?\)",
@@ -378,7 +398,7 @@ class Reader(Widget, can_focus=True):
         b = f.b
         raw = b.text[ln.start:ln.end]
         t = Text(ln.prefix + raw, no_wrap=True, overflow="crop")
-        base = BLOCK_STYLES.get(b.style)
+        base = block_style(b.style)
         p = len(ln.prefix)
         if base:
             t.stylize(base, p, p + len(raw))

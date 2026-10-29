@@ -9,8 +9,9 @@ from textual.widgets.option_list import Option
 
 from ris_core.store import ProjectItem
 
-TAB_COLORS = ["#e03131", "#1971c2", "#2f9e44", "#f08c00", "#9c36b5", "#0c8599", "#e8590c",
-              "#5c940d", "#c2255c", "#3b5bdb"]
+from .theme import color
+
+N_TABS = 10
 
 
 class Griffband(OptionList):
@@ -31,6 +32,9 @@ class Griffband(OptionList):
         self.border_title = project_name
         self._render_items()
 
+    def restyle(self) -> None:
+        self._render_items()
+
     def set_active(self, ref: str | None) -> None:
         self.active_ref = ref
         self._render_items()
@@ -40,12 +44,12 @@ class Griffband(OptionList):
         self.clear_options()
         opts = []
         for i, it in enumerate(self.items):
-            color = TAB_COLORS[i % len(TAB_COLORS)]
+            tab = color(f"tab-{i % N_TABS}")
             active = it.ref == self.active_ref
             label = (it.label or "?")[:9]
             t = Text()
-            t.append("▌", style=color)
-            t.append(f"{label:<9}", style=f"bold black on {color}" if active else f"bold {color}")
+            t.append("▌", style=tab)
+            t.append(f"{label:<9}", style=f"bold {color('hl-fg')} on {tab}" if active else f"bold {tab}")
             if i < 9:
                 t.append(f"{i + 1}", style="dim")
             opts.append(Option(t, id=f"item:{it.id}"))

@@ -24,6 +24,7 @@ from ris_core import Hit, Query, parse
 from ris_core.service import LawRef, Outcome
 
 from .badges import badge, hit_badge, label_for_query, query_badge
+from .theme import color
 
 SEARCH_TIMEOUT = 60.0
 WIDE = 110          # from this terminal width on, previews sit to the right of the list
@@ -412,7 +413,7 @@ class ProjectScreen(Overlay):
         for p in self.projects:
             t = Text(no_wrap=True, overflow="ellipsis")
             cur = p["id"] == self.current
-            t.append("● " if cur else "  ", style="bold #4dabf7" if cur else "")
+            t.append("● " if cur else "  ", style=f"bold {color('accent-text')}" if cur else "")
             t.append(p["name"], style="bold" if cur else "")
             n = self.counts.get(p["id"])
             if n is not None:
@@ -452,7 +453,7 @@ class ProjectScreen(Overlay):
             self._confirm = pid
             name = self.projects[ol.highlighted]["name"]
             msg = self.query_one("#msg", Static)
-            msg.update(Text(f"„{name}“ löschen? Nochmal Entf drücken.", style="bold red"))
+            msg.update(Text(f"„{name}“ löschen? Nochmal Entf drücken.", style=f"bold {color('rz')}"))
             msg.display = True
 
 
@@ -609,6 +610,7 @@ HELP = """\
 [b]Sonst[/b]
  Tab              Fokus: Griffband → Inhalt → Text
  s                Zusammenfassung ein/aus (Entscheidungen)
+ Strg+T           hell ↔ dunkel   F2  Befehle (Theme …)
  ?  F1            diese Hilfe        q  Beenden
 
 [b]Overlays[/b]  Esc schließt immer · ↑↓ Bild↑↓ wählen

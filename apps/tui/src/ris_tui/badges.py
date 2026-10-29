@@ -6,13 +6,17 @@ from rich.text import Text
 
 from ris_core import Hit, Kind, Query
 
+from .theme import color
+
 WIDTH = 9
+# badge label -> theme variable ($badge-*)
 COLORS = {
-    "Gesetz": "#1971c2", "§": "#1971c2", "Entsch.": "#2f9e44", "RS": "#5c940d", "BGBl": "#f08c00",
-    "RV": "#9c36b5", "Findok": "#0c8599", "BFG": "#0b7285", "Richtl.": "#0c8599", "EU": "#3b5bdb",
-    "EU-VO": "#3b5bdb", "EU-RL": "#3b5bdb", "Beschl.": "#3b5bdb", "EU-Vtr": "#364fc7",
-    "EuGH": "#4c6ef5", "EuG": "#4c6ef5", "GA": "#748ffc", "COM": "#5f3dc4", "EU-Empf": "#3b5bdb",
-    "EU-kons": "#364fc7", "Volltext": "#868e96", "Projekt": "#e8590c",
+    "Gesetz": "badge-law", "§": "badge-law", "Entsch.": "badge-dec", "RS": "badge-rs",
+    "BGBl": "badge-bgbl", "RV": "badge-rv", "Findok": "badge-findok", "BFG": "badge-bfg",
+    "Richtl.": "badge-findok", "EU": "badge-eu", "EU-VO": "badge-eu", "EU-RL": "badge-eu",
+    "Beschl.": "badge-eu", "EU-Vtr": "badge-eu", "EU-Empf": "badge-eu", "EU-kons": "badge-eu",
+    "EuGH": "badge-eucase", "EuG": "badge-eucase", "GA": "badge-ga", "COM": "badge-com",
+    "Volltext": "badge-text", "Projekt": "badge-project",
 }
 
 KIND_LABEL = {
@@ -48,8 +52,8 @@ def label_for_query(q: Query) -> str:
 
 
 def badge(label: str) -> Text:
-    color = COLORS.get(label, "#495057")
-    return Text(f" {label[:WIDTH - 2]:<{WIDTH - 2}} ", style=f"bold white on {color}")
+    bg = color(COLORS.get(label, "badge-text"))
+    return Text(f" {label[:WIDTH - 2]:<{WIDTH - 2}} ", style=f"bold {color('badge-fg')} on {bg}")
 
 
 def hit_badge(hit: Hit) -> Text:
