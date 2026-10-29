@@ -13,7 +13,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal
 from textual.widgets import Footer, OptionList, Static
 
-from ris_core import Document, Hit, Kind, LawSession, Navigator, Store
+from ris_core import Block, Document, Hit, Kind, LawSession, Navigator, Store
 from ris_core.service import LawRef, Outcome
 
 from . import theme as th
@@ -91,6 +91,7 @@ class RisApp(App):
         self.session: LawSession | None = None
         self.single: Document | None = None
         self._extending = False
+        self._doc_errors: set[tuple[str, str]] = set()
         self.project_id: int | None = None
 
     # ------------------------------------------------------------------ layout
@@ -342,12 +343,33 @@ class RisApp(App):
         res = await asyncio.gather(*[self.nav.law_document(session, i) for i in idxs],
                                    return_exceptions=True)
         out = []
+        new_errors: list[str] = []
         for i, d in zip(idxs, res):
             if isinstance(d, Exception):
-                self.notify(f"{session.entries[i].section}: {d}", severity="error")
-                continue
+                d = self._error_doc(session, i, d, new_errors)
             out.append((i, d))
+        if new_errors:   # one toast per batch, each § only once per session
+            more = f" (+{len(new_errors) - 1} weitere)" if len(new_errors) > 1 else ""
+            self.notify(new_errors[0] + more, title="Bestimmung nicht ladbar", severity="error", timeout=6)
         return out
+
+    def _error_doc(self, session: LawSession, i: int, err: Exception, new_errors: list[str]) -> Document:
+        """A failing § becomes a placeholder in the stream (so paging moves past it instead of
+        retrying it forever); the reason is shown in the text, the toast only once."""
+        e = session.entries[i]
+        msg = f"{err.__class__.__name__}: {err}"
+        key = (session.law.gesetzesnummer, e.doc_id)
+        same = (session.law.gesetzesnummer, msg)           # identical error already reported
+        if key not in self._doc_errors and same not in self._doc_errors:
+            new_errors.append(f"{e.section}: {msg}")
+        self._doc_errors.update({key, same})
+        hit = Hit(e.doc_id, Kind.NORM, session.law.title or "", e.section, xml_url=e.xml_url,
+                  gesetzesnummer=session.law.gesetzesnummer, abbr=session.law.abbr, section=e.section,
+                  section_num=e.section_num)
+        return Document(e.doc_id, Kind.NORM, f"{e.section} {session.law.label}",
+                        [Block("ptitle", e.section),
+                         Block("note", f"Diese Bestimmung konnte nicht geladen werden ({msg}). "
+                                       "o öffnet sie im Browser.")], hit)
 
     @work(group="toc")
     async def load_full_toc(self, session: LawSession) -> None:

@@ -412,3 +412,43 @@ async def test_eu_recital_opens_oj_text():
         assert s.info["used"] == "32016R0679"
         r = app.reader
         assert r.flat[r.cursor.fb].b.text.startswith("(1)")
+
+
+# ---------------------------------------------------------------- failing §§: no toast flood
+async def test_failing_paragraphs_become_placeholders_and_toast_once():
+    from ris_core.service import LawRef, LawSession, TocEntry
+
+    class BrokenNav(FakeNav):
+        calls: dict[int, int] = {}
+
+        async def open_law(self, law, focus=None):
+            return LawSession(law, [TocEntry(f"D{i}", f"§ {i}", str(i)) for i in range(1, 30)], complete=True)
+
+        async def law_document(self, session, idx):
+            self.calls[idx] = self.calls.get(idx, 0) + 1
+            if idx in (2, 3, 4):
+                raise ValueError("invalid literal for int() with base 10: '0.5'")
+            e = session.entries[idx]
+            return Document(e.doc_id, Kind.NORM, e.section, [Block("abs", f"{e.section}. Text " * 30)])
+
+        async def prefetch(self, session, idx, radius=6):
+            return None
+
+    store = Store(":memory:")
+    store.set_setting("start_search", "0")
+    app = RisApp(store, nav=BrokenNav(store))
+    toasts: list[str] = []
+    orig = app.notify
+    app.notify = lambda msg, **kw: (toasts.append(str(msg)), orig(msg, **kw))[1]
+    async with app.run_test(size=(100, 30)) as pilot:
+        await app.open_law(LawRef("123", "KStG 1988", "KStG"))
+        await pilot.pause(0.3)
+        for _ in range(12):
+            await pilot.press("n")
+            await pilot.pause(0.1)
+        errs = [t for t in toasts if "0.5" in t]
+        assert len(errs) == 1                                   # one toast for §§ 3–5
+        texts = [f.b.text for f in app.reader.flat]
+        assert any("konnte nicht geladen werden" in t for t in texts)
+        assert app.reader.cursor_part().doc.doc_id not in ("D2", "D3", "D4")   # moved past
+        assert max(BrokenNav.calls[i] for i in (2, 3, 4)) <= 2  # no endless retries
