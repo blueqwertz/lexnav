@@ -452,3 +452,50 @@ async def test_failing_paragraphs_become_placeholders_and_toast_once():
         assert any("konnte nicht geladen werden" in t for t in texts)
         assert app.reader.cursor_part().doc.doc_id not in ("D2", "D3", "D4")   # moved past
         assert max(BrokenNav.calls[i] for i in (2, 3, 4)) <= 2  # no endless retries
+
+
+# ---------------------------------------------------------------- '27 estg': repealed law picked
+async def test_empty_law_returns_to_choice_and_is_not_cached():
+    from ris_core.service import LawRef, LawSession, TocEntry
+    E72, E88 = LawRef("10004110", "EStG 1972", "Einkommensteuergesetz 1972", "BG · aufgehoben"), \
+        LawRef("10004570", "EStG 1988", "Einkommensteuergesetz 1988", "BG")
+
+    class LawNav(FakeNav):
+        async def search(self, text, use_ai=True, context=None):
+            q = Query(Kind.NORM, law="estg", section="27", note="Normzitat")
+            return Outcome(q, laws=[E72, E88], message="Mehrere Gesetze – bitte wählen")
+
+        async def run_norm_in(self, q, law):
+            hit = Hit(f"{law.gesetzesnummer}-27", Kind.NORM, law.title, "§ 27", section="§ 27",
+                      gesetzesnummer=law.gesetzesnummer, abbr=law.abbr)
+            return Outcome(q, law=law, open_hit=hit if law is E88 else None,
+                           message="" if law is E88 else "27 nicht in EStG 1972 gefunden")
+
+        async def open_law(self, law, focus=None):
+            if law.gesetzesnummer == E72.gesetzesnummer:
+                return LawSession(law, [], complete=True)          # repealed: 0 provisions
+            return LawSession(law, [TocEntry(f"{law.gesetzesnummer}-27", "§ 27", "27")], complete=True)
+
+        async def law_document(self, session, idx):
+            e = session.entries[idx]
+            return Document(e.doc_id, Kind.NORM, e.section, [Block("abs", "§ 27. Text")])
+
+        async def prefetch(self, session, idx, radius=6):
+            return None
+
+    store = Store(":memory:")
+    store.set_setting("start_search", "0")
+    app = RisApp(store, nav=LawNav(store))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.press("slash", *"27 estg", "enter")
+        await pilot.pause(0.4)
+        assert isinstance(app.screen, ResultsScreen)
+        await pilot.press("enter")                 # picks EStG 1972 (first) -> empty
+        await pilot.pause(0.4)
+        assert isinstance(app.screen, ResultsScreen)            # back to the choice …
+        assert [x.abbr for x in app.screen.items] == ["EStG 1988"]   # … without the empty law
+        assert store.law_get("estg") is None                     # bad pick not cached
+        await pilot.press("enter")
+        await pilot.pause(0.4)
+        assert app.session and app.session.law.abbr == "EStG 1988" and app.reader.parts
+        assert store.law_get("estg")["gesetzesnummer"] == "10004570"

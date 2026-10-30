@@ -72,3 +72,43 @@ def test_findok_clean_title():
         "EStR 2000, Einkommensteuerrichtlinien 2000"
     assert clean_title("LRL 2012, Liebhabereirichtlinien 2012, Inhaltsverzeichnis") == \
         "LRL 2012, Liebhabereirichtlinien 2012"
+
+
+def test_rank_laws_prefers_current_federal_law():
+    """'27 estg': EStG 1972 (repealed) / EStG 1988 / VO 'Bausparen gemäß § 108 EStG 1988'."""
+    from ris_core import Navigator, Store
+    from ris_core.service import LawRef
+    nav = Navigator(Store(":memory:"))
+    e72 = LawRef("10004110", "EStG 1972", "Einkommensteuergesetz 1972", "BG")
+    e88 = LawRef("10004570", "EStG 1988", "Einkommensteuergesetz 1988", "BG")
+    vo = LawRef("20004310", None, "Bausparen gemäß § 108 EStG 1988", "V")
+    got = nav._rank_laws("estg", [(e72, True, ["EStG 1972"]), (e88, False, ["EStG 1988"]),
+                                   (vo, False, ["", "Bausparen gemäß § 108 EStG 1988"])])
+    assert got == [e88] and nav.store.law_get("estg")["gesetzesnummer"] == "10004570"
+    # two current laws with the same base name: list, repealed + VO at the end and marked
+    a = LawRef("1", "XG 2001", "X-Gesetz 2001", "BG")
+    b = LawRef("2", "XG 2010", "X-Gesetz 2010", "BG")
+    old = LawRef("3", "XG 1990", "X-Gesetz 1990", "BG")
+    v = LawRef("4", None, "Verordnung zum XG", "V")
+    got = nav._rank_laws("xg", [(old, True, ["XG 1990"]), (v, False, ["", "Verordnung zum XG"]),
+                                 (a, False, ["XG 2001"]), (b, False, ["XG 2010"])])
+    assert [x.gesetzesnummer for x in got] == ["1", "2", "4", "3"]
+    assert got[2].typ == "Verordnung" and got[3].typ == "BG · aufgehoben"
+
+
+@pytest.mark.parametrize("text,label", [
+    ("kstg 1988", "KStG 1988 (Gesetz)"), ("11 kstg 1988", "§ 11 KStG 1988"),
+    ("§ 11 KStG 1988", "§ 11 KStG 1988"), ("estg 1988 § 24", "§ 24 EStG 1988"),
+    ("1295 abgb", "§ 1295 ABGB"), ("§ 2000 abgb", "§ 2000 ABGB"),
+])
+def test_year_belongs_to_law_name(text, label):
+    assert parse(text)[0].label().lower() == label.lower()
+
+
+def test_rank_laws_drops_appendix_twin():
+    from ris_core import Navigator, Store
+    from ris_core.service import LawRef
+    nav = Navigator(Store(":memory:"))
+    main = LawRef("10004873", "UStG 1994", "Umsatzsteuergesetz 1994", "BG")
+    anh = LawRef("10004929", "UStG 1994", "Umsatzsteuergesetz 1994 – Anhang (Binnenmarkt)", "BG")
+    assert nav._rank_laws("ustg", [(main, False, ["UStG 1994"]), (anh, False, ["UStG 1994"])]) == [main]
