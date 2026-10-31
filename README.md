@@ -125,7 +125,7 @@ werden sie im neuen Text wiedergefunden.
 
 ```
 packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI
-apps/tui            Textual-App (ris-tui)
+apps/tui-textual    Textual-App (ris-tui, Referenz bis zur Parität der Go-App)
 apps/macos          SwiftUI/AppKit-App mit gebündeltem ris_core-Prozess
 tests/              pytest (offline; Netz-Smoke-Tests: uv run pytest -m network)
 ```

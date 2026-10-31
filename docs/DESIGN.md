@@ -20,7 +20,7 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   htmlblocks.py         # HTML (Findok, Parlament) -> Blöcke
   store.py              # SQLite: Cache, Gesetzes-Index, Markierungen, Projekte
   service.py            # Fassade: resolve(), open_law(), prefetch, …
-apps/tui/               # Textual-App  (ris-tui)
+apps/tui-textual/       # Textual-App (ris-tui), Referenz bis zur Parität
 apps/macos/             # SwiftUI-Fenster, AppKit-Textansicht, Python-Brücke zum Kern
 ```
 
