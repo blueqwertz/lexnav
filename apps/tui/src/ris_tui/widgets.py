@@ -17,8 +17,9 @@ class Griffband(OptionList):
     """Kodex-style register tabs: one coloured tab per project item."""
 
     DEFAULT_CSS = """
-    Griffband { width: 12; border: none; padding: 0; background: $panel; }
-    Griffband > .option-list--option { padding: 0; }
+    Griffband { width: 16; border: none; padding: 0; background: $panel;
+                scrollbar-size-vertical: 1; text-wrap: nowrap; text-overflow: ellipsis; }
+    Griffband > .option-list--option { padding: 0 1; }
     """
 
     def __init__(self, **kw) -> None:
@@ -42,15 +43,13 @@ class Griffband(OptionList):
         for i, it in enumerate(self.items):
             color = TAB_COLORS[i % len(TAB_COLORS)]
             active = it.ref == self.active_ref
-            label = (it.label or "?")[:9]
-            t = Text()
-            t.append("▌", style=color)
-            t.append(f"{label:<9}", style=f"bold black on {color}" if active else f"bold {color}")
-            if i < 9:
-                t.append(f"{i + 1}", style="dim")
+            label = it.label or "?"
+            t = Text(no_wrap=True, overflow="ellipsis")
+            t.append(f"{i + 1} " if i < 9 else "  ", style="dim")
+            t.append(label, style=f"bold black on {color}" if active else f"bold {color}")
             opts.append(Option(t, id=f"item:{it.id}"))
         if not opts:
-            opts.append(Option(Text(" + Gesetz\n   hinzu-\n   fügen", style="dim"), id="empty",
+            opts.append(Option(Text("+ Hinzufügen", style="dim"), id="empty",
                                disabled=True))
         self.add_options(opts)
         if hl is not None and hl < len(opts):
@@ -59,52 +58,44 @@ class Griffband(OptionList):
 
 class TocPanel(OptionList):
     DEFAULT_CSS = """
-    TocPanel { width: 34; border: none; padding: 0; }
+    TocPanel { width: 28; border: none; padding: 0; scrollbar-size-vertical: 1;
+               text-wrap: nowrap; text-overflow: ellipsis; }
     """
 
     def __init__(self, **kw) -> None:
         super().__init__(**kw)
-        self.payloads: list[object] = []
-        self._current: int | None = None
+        self._labels: dict[str, str] = {}
+        self._current: str | None = None
 
-    def set_items(self, items: list[tuple[str, object]], title: str, current: int | None = None,
+    def set_items(self, items: list[tuple[str, str]], title: str, current: str | None = None,
                   complete: bool = True) -> None:
-        self.payloads = [p for _, p in items]
         self.border_title = title + ("" if complete else " …")
-        self.clear_options()
-        opts = []
-        w = max(10, (self.size.width or 34) - 2)
-        for i, (label, _) in enumerate(items):
-            if len(label) > w:
-                label = label[: w - 1] + "…"
-            opts.append(Option(Text(label, no_wrap=True), id=str(i)))
-        self.add_options(opts)
-        self._current = None
-        if current is not None:
-            self.call_after_refresh(self.set_current, current)
+        labels = dict(items)
+        if list(labels) != list(self._labels):
+            highlighted = self.highlighted
+            previous = self.get_option_at_index(highlighted).id if highlighted is not None else None
+            self.clear_options()
+            self.add_options(
+                Option(Text(label, no_wrap=True, overflow="ellipsis"), id=key)
+                for key, label in labels.items()
+            )
+            self._current = current
+            target = previous if self.has_focus and previous in labels else current
+            if target in labels:
+                self.highlighted = self.get_option_index(target)
+        else:
+            for key, label in labels.items():
+                if label != self._labels[key]:
+                    self.replace_option_prompt(key, Text(label, no_wrap=True, overflow="ellipsis"))
+        self._labels = labels
+        self.set_current(current)
 
-    def set_current(self, idx: int | None) -> None:
-        if idx is None or idx == self._current or not (0 <= idx < len(self.payloads)):
+    def set_current(self, key: str | None) -> None:
+        if key == self._current:
             return
-        self._current = idx
-        self.highlighted = idx
-        self.center_current()
-
-    def center_current(self) -> None:
-        """Keep the active entry in the middle of the panel (labels are single-line)."""
-        if self._current is None:
-            return
-        h = self.scrollable_content_region.height or self.size.height or 1
-        self.scroll_to(y=max(0, self._current - h // 2), animate=False, force=True)
-
-    def on_resize(self) -> None:
-        self.call_after_refresh(self.center_current)
-
-    def index_of_payload(self, payload: object) -> int | None:
-        try:
-            return self.payloads.index(payload)
-        except ValueError:
-            return None
+        self._current = key
+        if key in self._labels and not self.has_focus:
+            self.highlighted = self.get_option_index(key)
 
 
 class SummaryPanel(VerticalScroll):

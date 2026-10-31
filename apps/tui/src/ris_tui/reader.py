@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
+from rich.cells import cell_len
 from rich.style import Style
 from rich.table import Table
 from rich.text import Text
@@ -46,7 +48,6 @@ GAP = 3
 @dataclass
 class Part:
     doc: Document
-    key: object = None          # e.g. TOC index for law streams
     highlights: list = field(default_factory=list)   # store.Highlight (re-anchored)
 
 
@@ -71,6 +72,7 @@ class Pos:
     off: int
 
 
+@lru_cache(maxsize=4096)
 def wrap_offsets(text: str, width: int, first_pad: int, rest_pad: int) -> list[tuple[int, int, int]]:
     """Greedy word wrap keeping char offsets: returns (start, end, pad) per line.
     The very first line gets first_pad, all following lines rest_pad (hanging indent)."""
@@ -83,13 +85,16 @@ def wrap_offsets(text: str, width: int, first_pad: int, rest_pad: int) -> list[t
             out.append((base, base, first_pad if not out else rest_pad))
         while i < n:
             pad = first_pad if not out else rest_pad
-            avail = max(8, width - pad)
-            if n - i <= avail:
+            avail = max(1, width - pad)
+            limit = min(n, i + avail)
+            while limit > i + 1 and cell_len(para[i:limit]) > avail:
+                limit -= 1
+            if limit == n:
                 out.append((base + i, base + n, pad))
                 break
-            cut = para.rfind(" ", i, i + avail + 1)
+            cut = para.rfind(" ", i, limit + 1)
             if cut <= i:
-                cut = i + avail
+                cut = limit
                 out.append((base + i, base + cut, pad))
                 i = cut
             else:
@@ -136,8 +141,18 @@ class Reader(Widget, can_focus=True):
             super().__init__()
             self.part = part
 
+    class ViewChanged(Message):
+        """Refresh the status after changing the viewport or selection."""
+
     class NeedMore(Message):
         """Ask the app to extend a law stream (direction +1 / -1)."""
+
+        def __init__(self, direction: int) -> None:
+            super().__init__()
+            self.direction = direction
+
+    class PartStep(Message):
+        """Advance to the adjacent provision in the law's index."""
 
         def __init__(self, direction: int) -> None:
             super().__init__()
@@ -160,30 +175,28 @@ class Reader(Widget, can_focus=True):
         self.parts: list[Part] = []
         self.flat: list[FlatBlock] = []
         self.lines: list[Line] = []
+        self._block_starts: list[int] = []
+        self._line_ranges: list[range] = []
         self.mode = "kodex"
         self.col_width = 46
         self.ris_width = 96
         self.top = 0
         self.cursor = Pos(0, 0)
         self.anchor: Pos | None = None
+        self.search_pattern: re.Pattern[str] | None = None
         self._layout_key = None
         self._want_col: int | None = None
         self._mouse_down = False
         self.placeholder = "Strg+K / '/' → Quick Search  (z.B. 533 abgb · 4 Ob 8/25t · bgbl i 87/2015)"
-        self._last_part: int | None = None
+        self._last_part: Part | None = None
 
     # ------------------------------------------------------------------ content API
-    def set_parts(self, parts: list[Part], focus_part: int = 0) -> None:
+    def set_parts(self, parts: list[Part], *, block: int = 0, offset: int = 0,
+                  pattern: re.Pattern[str] | None = None) -> None:
         self.parts = parts
         self._rebuild_flat()
-        self.anchor = None
-        fb = self._first_fb(focus_part)
-        self.cursor = Pos(fb, 0)
         self._relayout(force=True)
-        self.top = self._line_of(self.cursor)
-        self._snap_top()
-        self._notify_part()
-        self.refresh()
+        self.scroll_to_part(0, block, offset, pattern)
 
     def append_parts(self, parts: list[Part]) -> None:
         if not parts:
@@ -208,26 +221,28 @@ class Reader(Widget, can_focus=True):
         self.top += len(self.lines) - old_lines
         self.refresh()
 
-    def refresh_part(self, part: Part) -> None:
-        self._relayout(force=True)
-        self.refresh()
-
     def current_part(self) -> Part | None:
-        if not self.lines or not self.parts:
-            return None
-        ln = self.lines[min(self.top, len(self.lines) - 1)]
-        fb = ln.fb if ln.fb >= 0 else self.cursor.fb
-        if 0 <= fb < len(self.flat):
-            return self.parts[self.flat[fb].part]
-        return None
+        position = self._first_visible_pos()
+        return self.parts[self.flat[position.fb].part] if position is not None else self.cursor_part()
 
     def cursor_part(self) -> Part | None:
         if 0 <= self.cursor.fb < len(self.flat):
             return self.parts[self.flat[self.cursor.fb].part]
         return None
 
-    def scroll_to_part(self, idx: int) -> None:
-        self.cursor = Pos(self._first_fb(idx), 0)
+    def scroll_to_part(self, idx: int, block: int = 0, offset: int = 0,
+                       pattern: re.Pattern[str] | None = None, *, keep_selection: bool = False) -> None:
+        if not keep_selection:
+            self.search_pattern = pattern
+        fb = self._block_starts[idx] + block if self.parts else 0
+        self.scroll_to_block(fb, offset, keep_selection=keep_selection)
+
+    def scroll_to_block(self, fb: int, offset: int = 0, *, keep_selection: bool = False) -> None:
+        if not keep_selection:
+            self.anchor = None
+        self._want_col = None
+        fb = max(0, min(fb, len(self.flat) - 1))
+        self.cursor = Pos(fb, min(offset, len(self.flat[fb].b.text)) if self.flat else 0)
         self.top = self._line_of(self.cursor)
         self._snap_top()
         self._notify_part()
@@ -236,21 +251,16 @@ class Reader(Widget, can_focus=True):
     # ------------------------------------------------------------------ layout
     def _rebuild_flat(self) -> None:
         self.flat = []
+        self._block_starts = []
         for pi, p in enumerate(self.parts):
+            self._block_starts.append(len(self.flat))
             for bi, b in enumerate(p.doc.blocks):
                 self.flat.append(FlatBlock(pi, bi, b))
 
-    def _first_fb(self, part_idx: int) -> int:
-        for i, f in enumerate(self.flat):
-            if f.part >= part_idx:
-                return i
-        return max(0, len(self.flat) - 1)
-
     @property
     def text_width(self) -> int:
-        if self.mode == "kodex":
-            return self.col_width
-        return max(20, min(self.ris_width, self.content_size.width or 80))
+        preferred = self.col_width if self.mode == "kodex" else self.ris_width
+        return min(preferred, self.content_size.width or preferred)
 
     @property
     def n_cols(self) -> int:
@@ -270,6 +280,7 @@ class Reader(Widget, can_focus=True):
         self._layout_key = key
         width = self.text_width
         lines: list[Line] = []
+        ranges: list[range] = []
         last_part = None
         for i, f in enumerate(self.flat):
             if last_part is not None and f.part != last_part:
@@ -286,29 +297,45 @@ class Reader(Widget, can_focus=True):
                 rest_pad = first_pad + min(sym, 6)
             elif b.indent:
                 first_pad = rest_pad = 2 * b.indent
+            first_pad, rest_pad = min(first_pad, width // 2), min(rest_pad, width // 2)
+            start = len(lines)
             for s, e, pad in wrap_offsets(b.text, width, first_pad, rest_pad):
                 if b.style in CENTERED:
-                    pad = max(0, (width - (e - s)) // 2)
+                    pad = max(0, (width - cell_len(b.text[s:e])) // 2)
                 lines.append(Line(i, s, e, " " * pad))
+            ranges.append(range(start, len(lines)))
             if b.style in ("h1", "h2") or (b.style == "meta" and i + 1 < len(self.flat)
                                            and self.flat[i + 1].b.style != "meta"):
                 lines.append(Line(-1, 0, 0, ""))
         self.lines = lines
+        self._line_ranges = ranges
+
+    def _first_visible_pos(self) -> Pos | None:
+        for index in range(self.top, len(self.lines)):
+            line = self.lines[index]
+            if line.fb >= 0:
+                return Pos(line.fb, line.start)
+        return None
 
     def on_resize(self, event: events.Resize) -> None:
+        visible = self._first_visible_pos()
         self._relayout()
-        self._snap_top()
+        if visible is not None:
+            self.top = self._line_of(visible)
+        self.request_neighbours()
+        self._notify_part()
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     def _line_of(self, pos: Pos) -> int:
-        best = 0
-        for i, ln in enumerate(self.lines):
-            if ln.fb == pos.fb:
-                if ln.start <= pos.off <= ln.end:
-                    return i
-                best = i
-            elif ln.fb > pos.fb:
+        if not 0 <= pos.fb < len(self._line_ranges):
+            return 0
+        best = self._line_ranges[pos.fb].start
+        for i in self._line_ranges[pos.fb]:
+            ln = self.lines[i]
+            if pos.off < ln.start:
                 break
+            best = i
         return best
 
     def _snap_top(self) -> None:
@@ -326,11 +353,11 @@ class Reader(Widget, can_focus=True):
             if cl < self.top:
                 self.top = max(0, cl - 2)
             elif cl >= self.top + h:
-                self.top = cl - h + 3
+                self.top = cl - h + 1
         self.top = max(0, min(self.top, max(0, n - 1)))
-        self._maybe_need_more()
+        self.request_neighbours()
 
-    def _maybe_need_more(self) -> None:
+    def request_neighbours(self) -> None:
         n = len(self.lines)
         if n and self.top + 2 * self.page_lines >= n:
             self.post_message(self.NeedMore(1))
@@ -339,9 +366,8 @@ class Reader(Widget, can_focus=True):
 
     def _notify_part(self) -> None:
         cp = self.current_part()
-        idx = self.parts.index(cp) if cp in self.parts else None
-        if idx != self._last_part:
-            self._last_part = idx
+        if cp is not self._last_part:
+            self._last_part = cp
             self.post_message(self.PartChanged(cp))
 
     # ------------------------------------------------------------------ rendering
@@ -374,6 +400,12 @@ class Reader(Widget, can_focus=True):
                 s, e = max(hl.start, ln.start), min(hl.end, ln.end)
                 if s < e:
                     t.stylize(HL_STYLES.get(hl.color, HL_STYLES[1]), p + s - ln.start, p + e - ln.start)
+        if self.search_pattern is not None:
+            for match in self.search_pattern.finditer(b.text):
+                s, e = max(match.start(), ln.start), min(match.end(), ln.end)
+                if s < e:
+                    t.stylize(Style(bold=True, underline=True, reverse=True),
+                              p + s - ln.start, p + e - ln.start)
         if sel:
             a, z = sel
             if a.fb <= ln.fb <= z.fb:
@@ -414,12 +446,11 @@ class Reader(Widget, can_focus=True):
             grid.add_column(width=self.col_width, no_wrap=True, overflow="crop")
             if c < self.n_cols - 1:
                 grid.add_column(width=GAP, no_wrap=True)
-        sep = Text("\n".join([" │ "] * h), style="dim")
         row = []
         for c, col in enumerate(cols):
             row.append(col)
             if c < self.n_cols - 1:
-                row.append(sep)
+                row.append("")
         grid.add_row(*row)
         return grid
 
@@ -430,9 +461,10 @@ class Reader(Widget, can_focus=True):
         pl = self.page_lines
         page = self.top // pl + 1
         pages = max(1, (len(self.lines) + pl - 1) // pl)
-        mode = f"Kodex {self.col_width}×{self.n_cols}" if self.mode == "kodex" else "RIS"
-        sel = " · Auswahl aktiv (1-4 färben)" if self.anchor else ""
-        return f"{mode} · S. {page}/{pages}{sel}"
+        mode = f"Kodex {self.n_cols}×{self.text_width}" if self.mode == "kodex" else "RIS"
+        position = f" · S. {page}/{pages} (geladen)" if self.mode == "kodex" else ""
+        selection = " · Auswahl aktiv" if self.anchor is not None else ""
+        return mode + position + selection
 
     # ------------------------------------------------------------------ actions
     def _set_cursor(self, pos: Pos) -> None:
@@ -498,37 +530,21 @@ class Reader(Widget, can_focus=True):
     def action_page(self, d: int) -> None:
         if not self.lines:
             return
-        step = self.page_lines if self.mode == "kodex" else max(1, self.content_size.height - 2)
-        n = len(self.lines)
-        new_top = max(0, min(self.top + d * step, max(0, n - 1)))
-        if new_top == self.top:
+        if self.mode == "ris":
+            self._scroll_lines(d * max(1, self.content_size.height - 2))
+            return
+        new_top = max(0, self.top + d * self.page_lines)
+        last_line = self._line_ranges[-1].stop - 1 if self._line_ranges else -1
+        if new_top == self.top or new_top > last_line:
             self.post_message(self.NeedMore(d))
             return
         self.top = new_top
-        i = self.top
-        while i < n and self.lines[i].fb < 0:
-            i += 1
-        if i < n:
-            self.cursor = Pos(self.lines[i].fb, self.lines[i].start)
-        self._maybe_need_more()
-        self._notify_part()
-        self.refresh()
+        self._viewport_moved()
 
     def action_part(self, d: int) -> None:
         if not self.flat:
             return
-        cur = self.flat[self.cursor.fb].part
-        tgt = cur + d
-        if 0 <= tgt < len(self.parts):
-            self.cursor = Pos(self._first_fb(tgt), 0)
-            self.top = self._line_of(self.cursor)
-            if self.top > 0 and self.lines[self.top - 1].fb < 0:
-                self.top -= 1
-            self._maybe_need_more()
-            self._notify_part()
-            self.refresh()
-        else:
-            self.post_message(self.NeedMore(d))
+        self.post_message(self.PartStep(d))
 
     def action_edge(self, d: int) -> None:
         if not self.flat:
@@ -537,10 +553,15 @@ class Reader(Widget, can_focus=True):
 
     def action_select(self) -> None:
         self.anchor = None if self.anchor else Pos(self.cursor.fb, self.cursor.off)
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     def action_clear_selection(self) -> None:
-        self.anchor = None
+        if self.anchor is not None:
+            self.anchor = None
+        else:
+            self.search_pattern = None
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     def _selection_spans(self) -> list[tuple[int, int, int]]:
@@ -574,6 +595,7 @@ class Reader(Widget, can_focus=True):
             if s < e:
                 self.post_message(self.MarkRequest(self.parts[f.part], f.block, s, e, color, text[s:e]))
         self.anchor = None
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     def action_unmark(self) -> None:
@@ -605,6 +627,8 @@ class Reader(Widget, can_focus=True):
         self._relayout(force=True)
         self.top = self._line_of(self.cursor)
         self._snap_top()
+        self._notify_part()
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     def action_width(self, d: int) -> None:
@@ -615,6 +639,8 @@ class Reader(Widget, can_focus=True):
         self._relayout(force=True)
         self.top = self._line_of(self.cursor)
         self._snap_top()
+        self._notify_part()
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     # ------------------------------------------------------------------ mouse
@@ -623,19 +649,27 @@ class Reader(Widget, can_focus=True):
             return None
         h = max(1, self.content_size.height)
         x -= 1  # padding
+        if x < 0 or not 0 <= y < h:
+            return None
         if self.mode == "kodex":
-            c = max(0, min(self.n_cols - 1, x // (self.col_width + GAP)))
-            xin = x - c * (self.col_width + GAP)
+            c, xin = divmod(x, self.text_width + GAP)
         else:
             c, xin = 0, x
+        if c >= self.n_cols or xin >= self.text_width:
+            return None
         i = self.top + c * h + y
         if not (0 <= i < len(self.lines)):
             return None
         ln = self.lines[i]
         if ln.fb < 0:
             return None
-        off = ln.start + max(0, min(xin - len(ln.prefix), ln.end - ln.start))
-        return Pos(ln.fb, off)
+        cell = len(ln.prefix)
+        text = self.flat[ln.fb].b.text
+        for offset in range(ln.start, ln.end):
+            cell += cell_len(text[offset])
+            if xin < cell:
+                return Pos(ln.fb, offset)
+        return Pos(ln.fb, ln.end)
 
     def on_mouse_down(self, event: events.MouseDown) -> None:
         self.focus()
@@ -664,6 +698,7 @@ class Reader(Widget, can_focus=True):
         self.release_mouse()
         if self.anchor == self.cursor:
             self.anchor = None
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     def on_mouse_scroll_down(self, event: events.MouseScrollDown) -> None:
@@ -679,9 +714,21 @@ class Reader(Widget, can_focus=True):
             self._scroll_lines(-3)
 
     def _scroll_lines(self, d: int) -> None:
-        self.top = max(0, min(self.top + d, max(0, len(self.lines) - 1)))
-        self._maybe_need_more()
+        last_top = max(self.top, len(self.lines) - max(1, self.content_size.height))
+        new_top = max(0, min(self.top + d, last_top))
+        if new_top == self.top:
+            self.post_message(self.NeedMore(1 if d > 0 else -1))
+            return
+        self.top = new_top
+        self._viewport_moved()
+
+    def _viewport_moved(self) -> None:
+        if (position := self._first_visible_pos()) is not None:
+            self.cursor = position
+        self._want_col = None
+        self.request_neighbours()
         self._notify_part()
+        self.post_message(self.ViewChanged())
         self.refresh()
 
     def on_focus(self) -> None:

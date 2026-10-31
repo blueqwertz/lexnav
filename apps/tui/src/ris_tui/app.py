@@ -10,13 +10,17 @@ from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal
+from textual.events import Resize
 from textual.widgets import Footer, Input, OptionList, Static
+from textual.worker import Worker, WorkerCancelled
 
 from ris_core import Document, Hit, Kind, LawSession, Navigator, Store
 from ris_core.service import LawRef, Outcome
 
 from .reader import Part, Reader
-from .screens import HelpScreen, HighlightsScreen, ProjectScreen, ResultsScreen
+from .screens import (
+    HelpScreen, HighlightsScreen, LawNavigationScreen, LawTarget, ProjectScreen, ResultsScreen,
+)
 from .widgets import Griffband, SummaryPanel, TocPanel
 
 BATCH = 4  # §§ loaded per extension of the reading stream
@@ -26,17 +30,25 @@ class RisApp(App):
     TITLE = "ris-navigator"
     CSS = """
     Screen { layout: vertical; }
-    #top { height: 3; padding: 0 1; }
-    #search { width: 1fr; }
-    #status { width: auto; max-width: 70; padding: 1 1 0 2; color: $text-muted; }
+    #top { height: 1; background: $panel; }
+    #search-label { width: auto; padding: 0 1; color: $text-muted; }
+    #search { width: 1fr; height: 1; border: none; background: $panel; padding: 0 1; }
+    #search:focus { border: none; background: $accent 16%; }
+    #status { height: 1; padding: 0 1; color: $text-muted;
+              text-wrap: nowrap; text-overflow: ellipsis; }
     #main { height: 1fr; }
-    Griffband, TocPanel { border-right: tall $panel-lighten-1; }
-    Griffband:focus, TocPanel:focus { border-right: tall $accent; }
-    #toc.hidden { display: none; }
+    Griffband, TocPanel { border-right: solid $panel-lighten-1; }
+    Griffband:focus, TocPanel:focus { border-right: solid $accent; }
+    #toc.hidden, #toc.narrow, #griff.narrow { display: none; }
+    #toc.narrow.show-narrow { display: block; }
+    #summary.narrow { width: 40%; }
     Reader { width: 1fr; height: 1fr; }
     """
     BINDINGS = [
-        Binding("slash,ctrl+k", "focus_search", "Suche"),
+        Binding("slash", "focus_search", "Suche"),
+        Binding("ctrl+k", "focus_search", "Suche", show=False, priority=True),
+        Binding("ctrl+f", "law_navigation(False)", "Im Gesetz", priority=True),
+        Binding("ctrl+g", "law_navigation(True)", "Springen", priority=True),
         Binding("ctrl+p", "projects", "Projekte"),
         Binding("plus", "add_to_project", "+Projekt"),
         Binding("s", "toggle_summary", "Zusammenf.", show=False),
@@ -54,15 +66,18 @@ class RisApp(App):
         self.nav = Navigator(self.store)
         self.session: LawSession | None = None
         self.single: Document | None = None
-        self._extending = False
+        self._extensions: set[tuple[int, int]] = set()
+        self._toc_worker: Worker[None] | None = None
+        self._law_query = ""
         self.project_id: int | None = None
 
     # ------------------------------------------------------------------ layout
     def compose(self) -> ComposeResult:
         with Horizontal(id="top"):
-            yield Input(placeholder="Quick Search: 533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · rv …",
-                        id="search")
-            yield (status := Static("", id="status"))
+            yield Static("Quick Search /", id="search-label")
+            yield Input(placeholder="533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · rv …",
+                        id="search", compact=True)
+        yield (status := Static("", id="status", markup=False))
         self._status_widget = status
         with Horizontal(id="main"):
             self._griff = Griffband(id="griff")
@@ -118,6 +133,12 @@ class RisApp(App):
     def set_status(self, text: str) -> None:
         self._status_widget.update(text)
 
+    def on_resize(self, event: Resize) -> None:
+        width = event.size.width
+        self.griff.set_class(width < 70, "narrow")
+        self.toc.set_class(width < 88, "narrow")
+        self._summary.set_class(width < 134, "narrow")
+
     def update_status(self) -> None:
         r = self.reader
         part = r.current_part()
@@ -131,7 +152,14 @@ class RisApp(App):
     def action_focus_search(self) -> None:
         inp = self.query_one("#search", Input)
         inp.focus()
-        inp.select_all() if hasattr(inp, "select_all") else None
+        inp.select_all()
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if action in ("focus_search", "law_navigation") and len(self.screen_stack) > 1:
+            return False
+        if action == "law_navigation" and not self.session:
+            return False
+        return True
 
     @on(Input.Submitted, "#search")
     def search_submitted(self, ev: Input.Submitted) -> None:
@@ -142,8 +170,13 @@ class RisApp(App):
     @work(exclusive=True, group="search")
     async def do_search(self, text: str) -> None:
         self.set_status(f"suche „{text}“ …")
-        out = await self.nav.search(text)
-        await self.handle_outcome(out)
+        try:
+            out = await self.nav.search(text)
+            await self.handle_outcome(out)
+        except Exception as e:
+            self.notify(f"Suche fehlgeschlagen: {e}", severity="error")
+        finally:
+            self.update_status()
 
     async def handle_outcome(self, out: Outcome) -> None:
         q = out.query
@@ -188,8 +221,9 @@ class RisApp(App):
             doc = await self.nav.document(hit)
         except Exception as e:  # noqa: BLE001 – show any network/parse error
             self.notify(f"Fehler: {e}", severity="error")
+            self.update_status()
             return
-        self.session = None
+        self.set_session(None)
         self.single = doc
         part = Part(doc)
         self.load_highlights(part)
@@ -199,7 +233,7 @@ class RisApp(App):
         items = []
         for fb, f in enumerate(self.reader.flat):
             if f.b.style in ("h1", "h2"):
-                items.append((f.b.text[:60], ("fb", fb)))
+                items.append((f"block:{fb}", f.b.text))
         self.toc.set_items(items, "Gliederung")
         summary = self._summary
         if hit.kind is Kind.DECISION:
@@ -219,162 +253,215 @@ class RisApp(App):
 
     async def open_law(self, law: LawRef, focus: Hit | None = None, resume: bool = False) -> None:
         self.set_status(f"öffne {law.label} …")
-        self._summary.remove_class("visible")
-        session = await self.nav.open_law(law, focus)
+        try:
+            session = await self.nav.open_law(law, focus)
+        except Exception as e:
+            self.notify(f"{law.label}: {e}", severity="error")
+            self.update_status()
+            return
         if not session.entries:
             self.notify(f"{law.label}: keine Bestimmungen gefunden", severity="error")
+            self.update_status()
             return
         idx = 0
         if focus is not None:
             idx = session.index_of(focus.doc_id) or 0
         elif resume and (doc_id := self.store.setting(f"pos:{law.gesetzesnummer}")):
             idx = session.index_of(doc_id) or 0
-        self.session = session
+        part = await self.load_law_part(session, idx)
+        if part is None:
+            self.update_status()
+            return
+        self.set_session(session)
         self.single = None
-        lo, hi = max(0, idx - 1), min(len(session.entries), idx + BATCH)
-        docs = await self._law_docs(session, range(lo, hi))
-        parts = [Part(d, key=i) for i, d in docs]
-        for p in parts:
-            self.load_highlights(p)
-        focus_part = next((n for n, p in enumerate(parts) if p.key == idx), 0)
-        self.reader.set_parts(parts, focus_part=focus_part)
+        self._summary.remove_class("visible")
+        self.reader.set_parts([part])
         self.refresh_toc()
         self.griff.set_active(law.gesetzesnummer)
         self.reader.focus()
         self.update_status()
         if not session.complete:
-            self.load_full_toc(session)
-        self.prefetch(session, idx)
+            self._toc_worker = self.load_full_toc(session)
 
-    async def _law_docs(self, session: LawSession, idxs) -> list[tuple[int, Document]]:
-        idxs = list(idxs)
-        res = await asyncio.gather(*[self.nav.law_document(session, i) for i in idxs],
-                                   return_exceptions=True)
-        out = []
-        for i, d in zip(idxs, res):
-            if isinstance(d, Exception):
-                self.notify(f"{session.entries[i].section}: {d}", severity="error")
-                continue
-            out.append((i, d))
-        return out
+    def set_session(self, session: LawSession | None) -> None:
+        self.workers.cancel_group(self, "toc")
+        self.workers.cancel_group(self, "extend")
+        self._extensions.clear()
+        self._toc_worker = None
+        self._law_query = ""
+        self.session = session
 
-    @work(group="toc")
+    async def load_law_part(self, session: LawSession, idx: int) -> Part | None:
+        section = session.entries[idx].section
+        try:
+            part = Part(await self.nav.law_document(session, idx))
+        except Exception as e:
+            self.notify(f"{section}: {e}", severity="error")
+            return None
+        self.load_highlights(part)
+        return part
+
+    @work(group="toc", exclusive=True)
     async def load_full_toc(self, session: LawSession) -> None:
         try:
             await self.nav.load_toc(session)
         except Exception as e:  # noqa: BLE001
             self.notify(f"Inhaltsverzeichnis unvollständig: {e}", severity="warning")
             return
-        if self.session is not session:
-            return
-        for p in self.reader.parts:     # TOC indices changed: re-key loaded parts
-            p.key = session.index_of(p.doc.doc_id)
-        self.refresh_toc()
-        self.prefetch_headings(session)
-
-    @work(group="prefetch", exclusive=True)
-    async def prefetch(self, session: LawSession, idx: int) -> None:
-        await self.nav.prefetch(session, idx, radius=8)
         if self.session is session:
             self.refresh_toc()
+            self.reader.request_neighbours()
 
-    @work(group="headings", exclusive=True)
-    async def prefetch_headings(self, session: LawSession) -> None:
-        """Slowly fill § headings into the TOC (cached forever, so this pays off once)."""
-        missing = [i for i, e in enumerate(session.entries) if e.heading is None]
-        cur = self.reader.current_part()
-        start = cur.key if cur and isinstance(cur.key, int) else 0
-        missing.sort(key=lambda i: abs(i - start))
-        for n in range(0, min(len(missing), 400), 8):
-            if self.session is not session:
+    async def ensure_index(self, session: LawSession) -> None:
+        if self.session is session and not session.complete:
+            if self._toc_worker is None or self._toc_worker.is_finished:
+                self._toc_worker = self.load_full_toc(session)
+            try:
+                await asyncio.shield(self._toc_worker.wait())
+            except WorkerCancelled:
                 return
-            await asyncio.gather(*[self.nav.law_document(session, i) for i in missing[n:n + 8]],
-                                 return_exceptions=True)
-            if n % 40 == 0:
-                self.refresh_toc()
-        self.refresh_toc()
 
     def refresh_toc(self) -> None:
         s = self.session
         if not s:
             return
         cur = self.reader.current_part()
-        items = [("  " * e.depth + e.label, ("law", i)) for i, e in enumerate(s.entries)]
+        items = [(e.doc_id, "  " * e.depth + e.label) for e in s.entries]
         title = f"{s.law.label} · {len(s.entries)}"
-        self.toc.set_items(items, title, current=cur.key if cur else None, complete=s.complete)
+        self.toc.set_items(items, title, current=cur.doc.doc_id if cur else None, complete=s.complete)
 
     # ------------------------------------------------------------------ reader events
     @on(Reader.PartChanged)
     def part_changed(self, ev: Reader.PartChanged) -> None:
-        if ev.part is not None and self.session and isinstance(ev.part.key, int):
-            self.toc.set_current(ev.part.key)
-            self.store.set_setting(f"pos:{self.session.law.gesetzesnummer}", ev.part.doc.doc_id)
+        current = self.reader.current_part()
+        if ev.part is not current:
+            return
+        if current is not None and self.session:
+            self.toc.set_current(current.doc.doc_id)
+            self.store.set_setting(f"pos:{self.session.law.gesetzesnummer}", current.doc.doc_id)
+        self.update_status()
+
+    @on(Reader.ViewChanged)
+    def view_changed(self) -> None:
         self.update_status()
 
     @on(Reader.NeedMore)
     def need_more(self, ev: Reader.NeedMore) -> None:
-        if self.session and not self._extending:
-            self.extend(ev.direction)
+        session, parts = self.session, self.reader.parts
+        if not session or not parts:
+            return
+        direction = ev.direction
+        key = id(parts), direction
+        if key in self._extensions:
+            return
+        edge = parts[-1] if direction > 0 else parts[0]
+        index = session.index_of(edge.doc.doc_id)
+        if index is None or not 0 <= index + direction < len(session.entries):
+            return
+        stop = min(index + 1 + BATCH, len(session.entries)) if direction > 0 else max(-1, index - 1 - BATCH)
+        indices = range(index + direction, stop, direction)
+        self._extensions.add(key)
+        self.extend(session, parts, indices, direction)
 
     @work(group="extend")
-    async def extend(self, direction: int) -> None:
-        s = self.session
-        parts = self.reader.parts
-        keys = [p.key for p in parts if isinstance(p.key, int)]
-        if not s or not keys:
-            return
-        self._extending = True
+    async def extend(self, session: LawSession, parts: list[Part], indices: range, direction: int) -> None:
+        snapshot = LawSession(session.law, session.entries, session.complete)
+        key = id(parts), direction
         try:
-            if direction > 0:
-                hi = max(keys) + 1
-                idxs = range(hi, min(len(s.entries), hi + BATCH))
-            else:
-                lo = min(keys)
-                idxs = range(max(0, lo - BATCH), lo)
-            if not idxs:
+            docs = await asyncio.gather(*(self.nav.law_document(snapshot, i) for i in indices),
+                                        return_exceptions=True)
+            if self.session is not session or self.reader.parts is not parts or snapshot.entries is not session.entries:
                 return
-            docs = await self._law_docs(s, idxs)
-            if self.session is not s:
-                return
-            new = [Part(d, key=i) for i, d in docs]
-            for p in new:
-                self.load_highlights(p)
+            new = []
+            for doc in docs:
+                if isinstance(doc, BaseException):
+                    break
+                part = Part(doc)
+                self.load_highlights(part)
+                new.append(part)
             if direction > 0:
                 self.reader.append_parts(new)
             else:
-                self.reader.prepend_parts(new)
-            self.prefetch(s, idxs[-1] if direction > 0 else idxs[0])
+                self.reader.prepend_parts(new[::-1])
+            if new:
+                self.refresh_toc()
+                self.update_status()
         finally:
-            self._extending = False
-        self.update_status()
+            self._extensions.discard(key)
+            if self.session is session and self.reader.parts is parts and snapshot.entries is not session.entries:
+                self.reader.request_neighbours()
+
+    @on(Reader.PartStep)
+    def step_part(self, ev: Reader.PartStep) -> None:
+        if self.session and (part := self.reader.cursor_part()):
+            self.open_law_target(self.session, LawTarget(part.doc.doc_id), step=ev.direction)
 
     @on(OptionList.OptionSelected, "#toc")
-    async def toc_selected(self, ev: OptionList.OptionSelected) -> None:
-        payload = self.toc.payloads[int(ev.option.id)]
-        kind, val = payload
-        if kind == "fb":
-            r = self.reader
-            from .reader import Pos
-            r.cursor = Pos(val, 0)
-            r.top = r._line_of(r.cursor)
-            r.refresh()
+    def toc_selected(self, ev: OptionList.OptionSelected) -> None:
+        key = ev.option.id
+        if key is None:
             return
-        if kind == "law" and self.session:
-            for n, p in enumerate(self.reader.parts):
-                if p.key == val:
-                    self.reader.scroll_to_part(n)
-                    self.reader.focus()
-                    return
-            s = self.session
-            lo, hi = max(0, val - 1), min(len(s.entries), val + BATCH)
-            docs = await self._law_docs(s, range(lo, hi))
-            parts = [Part(d, key=i) for i, d in docs]
-            for p in parts:
-                self.load_highlights(p)
-            fp = next((n for n, p in enumerate(parts) if p.key == val), 0)
-            self.reader.set_parts(parts, focus_part=fp)
+        if self.session:
+            self.open_law_target(self.session, LawTarget(key))
+        elif key.startswith("block:"):
+            self.reader.scroll_to_block(int(key.partition(":")[2]))
             self.reader.focus()
-            self.prefetch(s, val)
+
+    @work(exclusive=True, group="law-dialog")
+    async def action_law_navigation(self, jump: bool) -> None:
+        session = self.session
+        if session is None:
+            return
+        self.workers.cancel_group(self, "search")
+        self.update_status()
+        current = self.reader.current_part()
+        screen = LawNavigationScreen(
+            session, lambda: self.ensure_index(session),
+            lambda index: self.nav.law_document(session, index),
+            current.doc.doc_id if current else None, jump=jump,
+            initial_query="" if jump else self._law_query,
+        )
+        target = await self.push_screen_wait(screen)
+        if self.session is session and target is not None:
+            if not jump:
+                self._law_query = screen.query_in_progress or ""
+            self.open_law_target(session, target)
+
+    @work(exclusive=True, group="search")
+    async def open_law_target(self, session: LawSession, target: LawTarget, step: int = 0) -> None:
+        if self.session is not session:
+            return
+        index = session.index_of(target.doc_id)
+        if step:
+            if not session.complete and (index is None or not 0 <= index + step < len(session.entries)):
+                await self.ensure_index(session)
+                index = session.index_of(target.doc_id)
+            if index is None or not 0 <= index + step < len(session.entries):
+                return
+            index += step
+            target = LawTarget(session.entries[index].doc_id)
+        elif index is None:
+            return
+        for pos, part in enumerate(self.reader.parts):
+            if part.doc.doc_id == target.doc_id:
+                self.reader.scroll_to_part(
+                    pos, target.block, target.offset, target.pattern, keep_selection=bool(step),
+                )
+                break
+        else:
+            self.set_status(f"lade {session.entries[index].section} …")
+            part = await self.load_law_part(session, index)
+            if self.session is not session:
+                return
+            if part is None:
+                self.update_status()
+                return
+            self.workers.cancel_group(self, "extend")
+            self._extensions.clear()
+            self.reader.set_parts([part], block=target.block, offset=target.offset, pattern=target.pattern)
+            self.refresh_toc()
+        self.reader.focus()
+        self.update_status()
 
     # ------------------------------------------------------------------ highlights
     def load_highlights(self, part: Part) -> None:
@@ -406,14 +493,14 @@ class RisApp(App):
         sec = d.hit.section if d.hit else None
         self.store.highlight_add(d.doc_id, gnr, sec, ev.block, ev.start, ev.end, ev.color, ev.text)
         self.load_highlights(ev.part)
-        self.reader.refresh_part(ev.part)
+        self.reader.refresh()
 
     @on(Reader.UnmarkRequest)
     def unmark(self, ev: Reader.UnmarkRequest) -> None:
         for i in ev.hl_ids:
             self.store.highlight_delete(i)
         self.load_highlights(ev.part)
-        self.reader.refresh_part(ev.part)
+        self.reader.refresh()
         self.notify("Markierung entfernt", timeout=1.5)
 
     @work
@@ -521,7 +608,9 @@ class RisApp(App):
         self._summary.toggle_class("visible")
 
     def action_toggle_toc(self) -> None:
-        self.toc.toggle_class("hidden")
+        visible = self.toc.display
+        self.toc.set_class(visible, "hidden")
+        self.toc.set_class(not visible, "show-narrow")
 
     def action_open_browser(self) -> None:
         part = self.reader.current_part()
