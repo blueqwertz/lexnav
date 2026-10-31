@@ -1,7 +1,7 @@
 # ris-navigator – Design
 
 Schneller Laptop-Zugang zum österreichischen RIS (OGD-API v2.6): Gesetze, Entscheidungen,
-BGBl, Regierungsvorlagen. Terminal-App (TUI); eine GUI ist vorerst zurückgestellt.
+BGBl, Regierungsvorlagen. Native macOS-App und Terminal-App (TUI) mit gemeinsamem Kern.
 
 ## Repo-Layout (uv-Workspace)
 
@@ -21,7 +21,17 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   store.py              # SQLite: Cache, Gesetzes-Index, Markierungen, Projekte
   service.py            # Fassade: resolve(), open_law(), prefetch, …
 apps/tui/               # Textual-App  (ris-tui)
+apps/macos/             # SwiftUI-Fenster, AppKit-Textansicht, Python-Brücke zum Kern
 ```
+
+Die macOS-App startet einen mitgelieferten, dauerhaften Python-Prozess beim ersten Zugriff.
+Die Oberfläche sendet asynchrone JSON-Anfragen über Pipes. Suche und Dokumentzugriffe
+können abgebrochen werden. Beim Lesen lädt der Reader jeweils eine angrenzende Bestimmung,
+sobald sie sich dem sichtbaren Bereich nähert. Der Text wird in die bestehende AppKit-Ansicht
+eingefügt. Beim Einfügen oberhalb der Leseposition bleibt die sichtbare Zeile stehen.
+Treffervorschauen bei der Gesetzessuche erscheinen in Gruppen,
+während der Prozess weitere Bestimmungen durchsucht. Beide Oberflächen greifen direkt auf
+dieselbe SQLite-Datenbank zu. Der App-Build bündelt den Kern unabhängig von der TUI.
 
 ## Quick Search – Prinzip
 
@@ -62,10 +72,11 @@ Titelsuche über die RV-Listen der letzten Gesetzgebungsperioden, ältere über 
 
 ## Gesetze lesen
 
-* Öffnen von § 533 lädt sofort § 533 und die Nachbarn (Bereichsabfrage) und baut im
-  Hintergrund das ganze Inhaltsverzeichnis (alle §§ des Gesetzes, seitenweise, gecacht).
-* Ein Hintergrund-Worker holt fortlaufend die umliegenden Paragraphen (±N) – Weiterblättern
-  ohne Wartezeit. Der Reader zeigt einen durchgehenden Textstrom.
+* Beim Öffnen erscheint die Zielbestimmung, sobald ihr Text geladen ist. Der Reader ergänzt
+  die Nachbarbestimmungen in beiden Richtungen, während das Inhaltsverzeichnis im Hintergrund
+  vervollständigt und gecacht wird.
+* `Strg+G` filtert das Inhaltsverzeichnis nach Nummer oder Überschrift. `Strg+F` durchsucht
+  die Texte des offenen Gesetzes in kleinen Gruppen und zeigt die Treffer fortlaufend an.
 * Darstellung umschaltbar:
   * **Kodex-Style**: schmale Spalten (~42 Zeichen), mehrspaltig, seitenweises Blättern.
   * **RIS-Style**: eine Spalte, breiter, zeilenweises Scrollen.
