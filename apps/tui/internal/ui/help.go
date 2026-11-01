@@ -1,0 +1,61 @@
+package ui
+
+// HelpText is the `?` overlay ("# " lines are section titles).
+const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Verlauf
+ RIS      533 abgb · § 1295 ff ABGB · art 7 b-vg · abgb
+          4 Ob 8/25t · Ra 2020/01/0001 · G 123/2020 · RS0014510
+          ECLI:AT:… · bgbl i 87/2015 · jud zu 879 abgb
+ RV       rv 958 xxvii · 958 d.B. 27. GP · rv erbrechts-änderung
+ Findok   estr rz 102 · lstr · RV/3100783/2020 (BFG)
+          findok liebhaberei · bfg vermietung
+ EU       art 6 dsgvo · dsa · ai act · aeuv 267 · art 47 grc
+          vo 2016/679 · rl 2019/1937 · beschluss 2020/1234
+          C-311/18 · sa C-311/18 · T-604/18 · ECLI:EU:C:2020:559
+          32016R0679 · COM(2020) 825 · erwg 26 dsgvo · eu <Stichwort>
+ sonst    Jev (TypeSafe) wählt Art/Gesetz/§ aus, falls TYPESAFE_API_KEY
+          gesetzt ist – sicher: öffnen, unsicher: Vorschläge, sonst Volltext
+
+# Lesen
+ Leertaste Bild↓  Seite vor     Shift+Leertaste Bild↑  zurück
+ n / p            nächster / voriger § · Artikel · Abschnitt
+ g / G            Anfang / Ende
+ j k h l Pfeile   Cursor        w / b  Wort vor / zurück
+ t                Kodex-Spalten ↔ RIS-Ansicht   [ ]  Breite
+ o                im Browser öffnen (über SSH: Link kopieren)
+ r                Verweise: § → geändert durch BGBl + Judikatur,
+                  RV → betroffene Gesetze + BGBl, EU → Fassungen
+ Strg+G           Sprung zu §: 1295 · § 5a · Art. 7 · Überschrift
+ Strg+F           Volltext im offenen Gesetz (Esc hebt Fundstelle auf)
+ Strg+B           Inhaltsverzeichnis ein/aus
+
+# Fassungen · Judikatur · Watchlist
+ f                Fassungen dieses §: Historie, [ ] frühere/spätere,
+                  d Diff zur aktuellen Fassung
+ D                Fassung zum Stichtag (Gesetz bzw. §), TT.MM.JJJJ
+ J                Judikatur zum § (OGH, VwGH, VfGH, BVwG)
+ W                § beobachten ein/aus (Shift+W: ganzes Gesetz)
+ Strg+W           Watchlist: geändert seit letztem Besuch → Diff
+ y                Zitat kopieren: § 879 ABGB idF BGBl I 2018/32
+
+# Markieren
+ v                Auswahl starten/beenden (oder Maus ziehen)
+ 1 2 3 4          färben: gelb grün blau rosa
+                  (ohne Auswahl: ganzer Absatz)
+ x                Markierung unter dem Cursor entfernen
+ c                Auswahl kopieren (OSC 52)
+ m                alle Markierungen (Entf löscht)
+
+# Projekte / Griffband
+ Strg+P           Projekt wählen / anlegen (Entf 2×: löschen)
+ +                aktuelles Gesetz / Dokument ins Projekt
+ Alt+1 … Alt+9    Register öffnen (Griffband: Entf entfernt)
+
+# Sonst
+ Tab              Fokus: Griffband → Inhalt → Text
+ s                Zusammenfassung ein/aus (Entscheidungen)
+ Strg+T           hell ↔ dunkel   F2  Befehle (Theme …)
+ ?  F1            diese Hilfe        q  Beenden
+
+# Overlays   Esc schließt immer · ↑↓ Bild↑↓ wählen
+          Enter öffnet · tippen filtert
+`
