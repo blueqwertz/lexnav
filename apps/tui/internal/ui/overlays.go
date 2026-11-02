@@ -325,6 +325,10 @@ func newRefsResults(title string, hits []rpc.Hit) *resultsOverlay {
 		if it.hit.MetaString("history") != "" && (k == "enter" || k == "right" || k == "space") {
 			return a.expandHistory(r, it), true
 		}
+		if it.hit.MetaString("history") != "" && k == "d" {
+			a.pop()
+			return a.diffPrevious(), true
+		}
 		if _, ok := hitVersion(*it.hit); ok && k == "d" {
 			// versions are listed newest first: the next version entry is the older one
 			pos := -1
@@ -352,7 +356,7 @@ func newRefsResults(title string, hits []rpc.Hit) *resultsOverlay {
 					return a.openDiff(old, cur, list, idx), true
 				}
 			}
-			return a.toastCmd("", "Das ist die älteste Fassung im RIS", "info"), true
+			return a.noEarlier(cur), true
 		}
 		return nil, false
 	}

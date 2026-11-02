@@ -34,6 +34,7 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
                   „Fassungen dieses §“ aufklappen
  f                Fassungen dieses §: Enter öffnet, d Diff zur vorigen,
                   c Diff zur geltenden Fassung
+ d                Diff des § zur vorigen Fassung (was die letzte Novelle änderte)
  < >              in einer Fassung / einem Diff: ältere / neuere
  Esc              zurück zum § im Gesetz
  D                Fassung zum Stichtag (ganzes Gesetz, am selben §)

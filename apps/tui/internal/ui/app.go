@@ -547,6 +547,8 @@ func (a *App) readerKey(s string) tea.Cmd {
 		if !hadTemp && a.vview != nil {
 			return a.backToLaw()
 		}
+	case "d":
+		return a.diffPrevious()
 	case "<":
 		return a.stepVersion(-1)
 	case ">":

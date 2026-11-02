@@ -195,7 +195,7 @@ func (a *App) showVersions(vs []rpc.Version, base string) tea.Cmd {
 		switch k {
 		case "d":
 			if i == 0 {
-				return a.toastCmd("", "Das ist die älteste Fassung im RIS", "info"), true
+				return a.noEarlier(vs[0]), true
 			}
 			a.pop()
 			return a.openDiff(vs[i-1], vs[i], vs, i), true
@@ -258,11 +258,14 @@ func (a *App) stepVersion(d int) tea.Cmd {
 	}
 	i := v.idx + d
 	if i < 0 || i >= len(v.versions) {
-		return a.toastCmd("", "Keine weitere Fassung", "info")
+		if i < 0 {
+			return a.noEarlier(v.versions[0])
+		}
+		return a.toastCmd("", "Keine spätere Fassung im RIS", "info")
 	}
 	if v.diff {
 		if i == 0 {
-			return a.toastCmd("", "Das ist die älteste Fassung im RIS", "info")
+			return a.noEarlier(v.versions[0])
 		}
 		return a.openDiff(v.versions[i-1], v.versions[i], v.versions, i)
 	}
@@ -675,4 +678,57 @@ func versionSpan(v rpc.Version) string {
 		return germanDate(v.ValidFrom) + " – heute"
 	}
 	return "ab " + germanDate(v.ValidFrom)
+}
+
+// noEarlier: toast for `d` when the RIS has no earlier version of the §.
+func (a *App) noEarlier(v rpc.Version) tea.Cmd {
+	msg := "Keine frühere Fassung im RIS"
+	if v.Section != "" {
+		msg += " – " + v.Section + " gilt in dieser Fassung seit " + germanDate(v.ValidFrom)
+	}
+	return a.toastCmd("", msg, "info")
+}
+
+// diffPrevious: `d` in the text – what the last amendment changed in the § under the cursor
+// (in a version view: the shown version against the one before it).
+func (a *App) diffPrevious() tea.Cmd {
+	if v := a.vview; v != nil && len(v.versions) > 0 {
+		if v.idx <= 0 {
+			return a.noEarlier(v.versions[0])
+		}
+		return a.openDiff(v.versions[v.idx-1], v.versions[v.idx], v.versions, v.idx)
+	}
+	p := a.normPart()
+	if p == nil {
+		return a.toastCmd("", "Diff gibt es für Bestimmungen eines Gesetzes (§ / Artikel)", "warning")
+	}
+	docID := p.Doc.DocID
+	a.loading++
+	return tea.Batch(a.startSpin(), a.call("norm_history", map[string]any{"doc_id": docID}, typed(func(a *App, vs []rpc.Version, err error) tea.Cmd {
+		a.loading--
+		if err != nil {
+			return a.toastCmd("", "Fassungen nicht ladbar: "+errText(err), "error")
+		}
+		idx := -1
+		for i, v := range vs {
+			if v.DocID == docID {
+				idx = i
+			}
+		}
+		if idx < 0 {
+			for i, v := range vs {
+				if v.Current {
+					idx = i
+				}
+			}
+		}
+		switch {
+		case len(vs) == 0:
+			return a.toastCmd("", "Keine Fassungen im RIS gefunden", "info")
+		case idx <= 0:
+			v := vs[max(0, idx)]
+			return a.noEarlier(v)
+		}
+		return a.openDiff(vs[idx-1], vs[idx], vs, idx)
+	})))
 }
