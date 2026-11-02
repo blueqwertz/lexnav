@@ -165,6 +165,9 @@ func (f *fake) withStPO() []string {
 		if fo, ok := d["focus"].(map[string]any); ok {
 			idx = index(strings.TrimPrefix(fmt.Sprint(fo["section"]), "§ "))
 		}
+		if fd, ok := d["focus_doc"].(string); ok && fd != "" {
+			idx = max(0, index(strings.TrimPrefix(fd, "NOR")))
+		}
 		var w []int
 		for i := max(0, idx-1); i < min(len(secs), idx+batch); i++ {
 			w = append(w, i)

@@ -318,6 +318,45 @@ func newRefsResults(title string, hits []rpc.Hit) *resultsOverlay {
 		r.items = append(r.items, resultItem{hit: &hits[i]})
 	}
 	r.init()
+	r.extra = func(a *App, it resultItem, k string) (tea.Cmd, bool) {
+		if it.hit == nil {
+			return nil, false
+		}
+		if it.hit.MetaString("history") != "" && (k == "enter" || k == "right" || k == "space") {
+			return a.expandHistory(r, it), true
+		}
+		if _, ok := hitVersion(*it.hit); ok && k == "d" {
+			// versions are listed newest first: the next version entry is the older one
+			pos := -1
+			for i, x := range r.items {
+				if x.hit == it.hit {
+					pos = i
+				}
+			}
+			var list []rpc.Version
+			for _, x := range r.items {
+				if v, ok := hitVersion(*x.hit); ok {
+					list = append([]rpc.Version{v}, list...)
+				}
+			}
+			cur, _ := hitVersion(*it.hit)
+			for i := pos + 1; i < len(r.items); i++ {
+				if old, ok := hitVersion(*r.items[i].hit); ok {
+					idx := 0
+					for n := range list {
+						if list[n].DocID == cur.DocID {
+							idx = n
+						}
+					}
+					a.pop()
+					return a.openDiff(old, cur, list, idx), true
+				}
+			}
+			return a.toastCmd("", "Das ist die älteste Fassung im RIS", "info"), true
+		}
+		return nil, false
+	}
+	r.hints = "Enter öffnen/aufklappen · d Diff zur vorigen Fassung · Esc schließen"
 	return r
 }
 
@@ -876,7 +915,9 @@ func (a *App) paletteCommands() []paletteCmd {
 		{"Fassung zum Stichtag", "D – Gesetz/§ zu einem Datum", func(a *App) tea.Cmd { return a.openLawAt() }},
 		{"Judikatur zum §", "J – OGH/VwGH/VfGH/BVwG, neueste zuerst", func(a *App) tea.Cmd { return a.openJudikatur() }},
 		{"Beobachten ein/aus", "W – § bzw. Gesetz auf der Watchlist", func(a *App) tea.Cmd { return a.watchToggle() }},
+		{"Gesetz beobachten ein/aus", "ganzes offenes Gesetz auf der Watchlist", func(a *App) tea.Cmd { return a.watchToggleWhat(true) }},
 		{"Watchlist", "Strg+W – geändert seit letztem Besuch", func(a *App) tea.Cmd { return a.openWatchlist() }},
+		{"Watchlist jetzt prüfen", "neue BGBl seit dem letzten Besuch?", func(a *App) tea.Cmd { return a.watchCheck(true) }},
 		{"Zitat kopieren", "y – z. B. § 879 ABGB idF BGBl I 2018/32 (OSC 52)", func(a *App) tea.Cmd { return a.copyCitation() }},
 		{"Inhaltsverzeichnis ein/aus", "Strg+B", func(a *App) tea.Cmd { a.tocHidden = !a.tocHidden; return nil }},
 		{"Hilfe", "alle Tasten", func(a *App) tea.Cmd { a.push(newHelp()); return nil }},

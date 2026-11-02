@@ -213,6 +213,9 @@ func (a *App) openDoc(h rpc.Hit, ctx openCtx) tea.Cmd {
 // applyOpened shows a session window or a single document.
 func (a *App) applyOpened(o rpc.Opened, ctx openCtx) tea.Cmd {
 	var cmds []tea.Cmd
+	if o.Kind != "none" && !o.Empty {
+		a.vview, a.viewBadge = nil, ""
+	}
 	switch o.Kind {
 	case "none":
 		return a.toastCmd("", o.Message, "info")

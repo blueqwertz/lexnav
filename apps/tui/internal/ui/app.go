@@ -89,6 +89,9 @@ type App struct {
 	errorsSeen  map[string]bool
 
 	watchChanged int
+	watches      []rpc.Watch
+	vview        *versionView
+	viewBadge    string
 	mouseDown    bool
 	startSearch  bool
 	quitting     bool
@@ -519,10 +522,21 @@ func (a *App) readerKey(s string) tea.Cmd {
 	case "v":
 		r.ToggleSelect()
 	case "esc":
+		hadTemp := r.Anchor != nil
 		r.Anchor = nil
 		for _, p := range r.Parts {
+			if p.Temp != nil {
+				hadTemp = true
+			}
 			p.Temp = nil
 		}
+		if !hadTemp && a.vview != nil {
+			return a.backToLaw()
+		}
+	case "<":
+		return a.stepVersion(-1)
+	case ">":
+		return a.stepVersion(1)
 	case "1", "2", "3", "4":
 		return a.mark(int(s[0] - '0'))
 	case "x":
@@ -868,6 +882,10 @@ func (a *App) renderHeader(g geometry) string {
 	l.Add("  ", base)
 	if a.fassung != "" {
 		l.Add(" Fassung vom "+germanDate(a.fassung)+" ", Attr{Fg: t.BadgeFg, Bg: t.Badges["badge-bgbl"], Bold: true})
+		l.Add(" ", base)
+	}
+	if a.viewBadge != "" {
+		l.Add(" "+a.viewBadge+" ", Attr{Fg: t.BadgeFg, Bg: t.Badges["badge-text"], Bold: true})
 		l.Add(" ", base)
 	}
 	if a.watchChanged > 0 {
