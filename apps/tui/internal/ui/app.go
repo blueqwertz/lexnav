@@ -92,6 +92,9 @@ type App struct {
 	watches      []rpc.Watch
 	vview        *versionView
 	viewBadge    string
+	lastSearch   *lawNav // Strg+F: last query + hits (n/N)
+	hitIdx       int
+	hitsOn       bool
 	mouseDown    bool
 	startSearch  bool
 	quitting     bool
@@ -505,7 +508,17 @@ func (a *App) readerKey(s string) tea.Cmd {
 			a.pendingPage = -1
 			cmd = a.extend(-1)
 		}
-	case "n":
+	case "n", "N":
+		if a.hitsOn && a.lastSearch != nil {
+			d := 1
+			if s == "N" {
+				d = -1
+			}
+			return a.gotoHit(a.hitIdx + d)
+		}
+		if s == "N" {
+			return nil
+		}
 		if !r.PartStep(1) {
 			a.pendingStep = 1
 			cmd = a.extend(1)
@@ -522,7 +535,8 @@ func (a *App) readerKey(s string) tea.Cmd {
 	case "v":
 		r.ToggleSelect()
 	case "esc":
-		hadTemp := r.Anchor != nil
+		hadTemp := r.Anchor != nil || a.hitsOn
+		a.hitsOn = false
 		r.Anchor = nil
 		for _, p := range r.Parts {
 			if p.Temp != nil {
@@ -897,6 +911,9 @@ func (a *App) renderHeader(g geometry) string {
 		l.Add(d.Title, Attr{Fg: t.Fg, Bg: t.Panel, Bold: true})
 		if d.Heading != nil && *d.Heading != "" {
 			l.Add(" – "+*d.Heading, base)
+		}
+		if hs := a.hitStatus(); hs != "" {
+			l.Add("  "+hs+" ", Attr{Fg: t.HlFg, Bg: t.Accent, Bold: true})
 		}
 		if st := a.reader.Status(); st != "" {
 			l.Add(" · "+st, Attr{Fg: t.Muted, Bg: t.Panel})

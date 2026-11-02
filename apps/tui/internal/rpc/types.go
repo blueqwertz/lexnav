@@ -268,17 +268,25 @@ type FindTarget struct {
 	Label string `json:"label"`
 }
 
+// SearchMatch is one Strg+F hit. Kind: "section" (the § / Artikel / Anlage designation),
+// "heading" (TOC heading or a heading block), "text". Block -1: hit in the TOC (jump to the
+// start of the §). ExcerptStart/End mark the hit inside Excerpt (code points).
 type SearchMatch struct {
-	Index   int    `json:"index"`
-	DocID   string `json:"doc_id"`
-	Block   int    `json:"block"`
-	Start   int    `json:"start"`
-	End     int    `json:"end"`
-	Excerpt string `json:"excerpt"`
-	Entry   Entry  `json:"entry"`
+	Index        int    `json:"index"`
+	DocID        string `json:"doc_id"`
+	Kind         string `json:"kind"`
+	Label        string `json:"label"`
+	Block        int    `json:"block"`
+	Start        int    `json:"start"`
+	End          int    `json:"end"`
+	Excerpt      string `json:"excerpt"`
+	ExcerptStart int    `json:"excerpt_start"`
+	ExcerptEnd   int    `json:"excerpt_end"`
+	Entry        Entry  `json:"entry"`
 }
 
 type SearchDone struct {
+	Matches  int  `json:"matches"`
 	Checked  int  `json:"checked"`
 	Total    int  `json:"total"`
 	Failures int  `json:"failures"`

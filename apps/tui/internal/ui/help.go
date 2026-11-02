@@ -25,7 +25,8 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
  r                Verweise: § → geändert durch BGBl + Judikatur,
                   RV → betroffene Gesetze + BGBl, EU → Fassungen
  Strg+G           Sprung zu §: 1295 · § 5a · Art. 7 · Überschrift
- Strg+F           Volltext im offenen Gesetz (Esc hebt Fundstelle auf)
+ Strg+F           ganzes Gesetz: § · Überschrift · Text; im Text
+                  n / N nächster / voriger Treffer, Esc beendet
  Strg+B           Inhaltsverzeichnis ein/aus
 
 # Fassungen · Judikatur · Watchlist
