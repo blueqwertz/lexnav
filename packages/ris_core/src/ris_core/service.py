@@ -955,6 +955,18 @@ class Navigator:
             for ref in parlament.bgbl_refs(c):
                 q = parse(ref)[0]
                 out.append(Hit(f"q:{ref}", Kind.BGBL, q.label(), "Kundmachung", meta={"query": ref}))
+        elif doc is not None and doc.kind is Kind.BGBL and doc.hit:
+            m = doc.hit.meta or {}
+            gp = m.get("Gesetzgebungsperiode")
+            for nr in [x.strip() for x in (m.get("Regierungsvorlage") or "").split(",") if x.strip()]:
+                if gp:
+                    out.append(Hit(f"q:rv {nr} {gp}", Kind.REGV, f"RV {nr} d.B. {gp}. GP",
+                                   "Regierungsvorlage (Materialien)", meta={"query": f"rv {nr} {gp.lower()}"}))
+            for nr in [x.strip() for x in (m.get("AusschussberichtNationalrat") or "").split(",") if x.strip()]:
+                if gp:
+                    out.append(Hit(f"ab:{nr}", Kind.REGV, f"AB {nr} d.B. {gp}. GP", "Ausschussbericht Nationalrat",
+                                   web_url=f"https://www.parlament.gv.at/gegenstand/{gp}/I/{nr}",
+                                   meta={"badge": "RV"}))
         elif law and src == "ris" and doc is not None and doc.hit and doc.hit.section_num:
             sec = doc.hit.section_num
             name = law.abbr or law.title or ""

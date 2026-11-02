@@ -30,7 +30,8 @@ def _items(x: Any) -> list[str]:
 
 def _urls(data: dict) -> dict[str, str]:
     out: dict[str, str] = {}
-    refs = _as_list(data.get("Dokumentliste", {}).get("ContentReference"))
+    dl = data.get("Dokumentliste")
+    refs = _as_list(dl.get("ContentReference")) if isinstance(dl, dict) else []
     main = next((r for r in refs if r.get("ContentType") == "MainDocument"), refs[0] if refs else None)
     if main:
         for u in _as_list(main.get("Urls", {}).get("ContentUrl")):
@@ -145,7 +146,9 @@ class RisClient:
 
     # ---------------------------------------------------------------- BGBl / RV
     async def bgbl(self, teil: str, nr: str, jahr: str) -> list[Hit]:
-        app = "BgblAuth" if int(jahr) >= 2004 else "BgblAlt"
+        if int(jahr) < 2004:
+            return await self.bgbl_pdf(teil, nr, jahr)
+        app = "BgblAuth"
         _, rows = await self.search("Bundesrecht", {
             "Applikation": app, "Bgblnummer": f"{nr}/{jahr}",
             "Teil": {"I": "1", "II": "2", "III": "3"}.get(teil, teil),
@@ -154,6 +157,38 @@ class RisClient:
         want = f"_{jahr}_{teil}_{nr}"
         exact = [h for h in hits if h.doc_id.endswith(want)]
         return exact or hits
+
+    async def bgbl_pdf(self, teil: str, nr: str, jahr: str) -> list[Hit]:
+        """BGBl 1945–2003 (BgblPdf, ID '1992_275_0' – Teil 0 before 1997). The OGD search
+        ignores the number for these applications, so the document is addressed directly."""
+        y = int(jahr)
+        t = {"I": "1", "II": "2", "III": "3", "1": "1", "2": "2", "3": "3"}.get(teil or "", "1") if y >= 1997 else "0"
+        doc_id = f"{y}_{int(nr)}_{t}"
+        xml = f"{DOC_BASE}/BgblPdf/{doc_id}/{doc_id}.xml"
+        async with self._sem:
+            try:
+                r = await self.http.get(xml)
+            except httpx.TransportError as e:
+                raise RisError(f"RIS nicht erreichbar: {e}") from e
+        if r.status_code == 404:
+            return []
+        r.raise_for_status()
+        label = f"BGBl. {'' if t == '0' else ('I' * int(t)) + ' '}Nr. {int(nr)}/{y}"
+        return [Hit(doc_id, Kind.BGBL, label, "Bundesgesetzblatt (PDF-Archiv 1945–2003)", xml_url=xml,
+                    web_url=f"https://www.ris.bka.gv.at/Dokument.wxe?Abfrage=BgblPdf&Dokumentnummer={doc_id}",
+                    date=jahr, meta={"Bgblnummer": label})]
+
+    async def norm_versions(self, gesetzesnummer: str, num: str, typ: str | None = None) -> list[Hit]:
+        """Every version (Fassung) the OGD has of a § / Artikel: no Fassung filter."""
+        params = {"Applikation": "BrKons", "Gesetzesnummer": gesetzesnummer,
+                  "Abschnitt.Von": num, "Abschnitt.Bis": num, "Abschnitt.Typ": typ or "Paragraph"}
+        total, rows = await self.search("Bundesrecht", params, page=1, size=100)
+        pages = (total + 99) // 100
+        rest = await asyncio.gather(*[self.search("Bundesrecht", params, page=p, size=100)
+                                      for p in range(2, min(pages, 10) + 1)])
+        for _, more in rest:
+            rows.extend(more)
+        return [parse_brkons(d) for d in rows]
 
     async def regv(self, titel: str | None = None, suchworte: str | None = None) -> list[Hit]:
         _, rows = await self.search("Bundesrecht", {
@@ -212,7 +247,8 @@ def parse_brkons(d: dict) -> Hit:
         date=k.get("Inkrafttretensdatum"),
         meta={"kundmachung": k.get("Kundmachungsorgan", "").strip(),
               "typ": k.get("Typ"), "dokumenttyp": k.get("Dokumenttyp"),
-              "ausser_kraft": k.get("Ausserkrafttretensdatum")},
+              "ausser_kraft": k.get("Ausserkrafttretensdatum"),
+              "geaendert": m.get("Allgemein", {}).get("Geaendert")},
     )
 
 
@@ -253,5 +289,6 @@ def parse_generic(d: dict, kind: Kind) -> Hit:
         xml_url=urls.get("Xml"), html_url=urls.get("Html"),
         web_url=m.get("Allgemein", {}).get("DokumentUrl"),
         date=sub.get("Beschlussdatum") or sub.get("Ausgabedatum"),
-        meta={"titel": br.get("Titel", ""), **{k: v for k, v in sub.items() if isinstance(v, str)}},
+        meta={"titel": br.get("Titel", ""), **{k: v for k, v in sub.items() if isinstance(v, str)},
+              **{k: ", ".join(_items(v)) for k, v in sub.items() if isinstance(v, dict) and "item" in v}},
     )
