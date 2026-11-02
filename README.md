@@ -37,7 +37,8 @@ Go-Versionen laden die passende Toolchain automatisch, `GOTOOLCHAIN=auto`).
 ```bash
 uv sync                         # Kern + Bridge (oder: uv sync --extra jev   für den Jev-Fallback)
 cd apps/tui && go build -o ris ./cmd/ris && cd -
-apps/tui/ris                    # oder: go install ./apps/tui/cmd/ris  →  ~/go/bin/ris
+apps/tui/ris                    # findet das Repo selbst (liegt darin)
+# global: (cd apps/tui && go install ./cmd/ris)  und  export RIS_NAVIGATOR_REPO=~/projects/ris-navigator
 ```
 
 `ris` startet den Kern als Kindprozess (`uv run --project <repo> python -m ris_core.bridge`) und
