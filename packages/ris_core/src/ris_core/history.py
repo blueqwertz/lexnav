@@ -389,7 +389,7 @@ async def judikatur(nav, doc: Document, refresh: bool = False, emit=None) -> lis
     norm = norm_query(doc)
     if not norm:
         return []
-    key = f"jud:{norm}"
+    key = f"jud2:{norm}"          # v2: Rechtssatz dates fixed (old entries ignored)
     cached = None if refresh else nav.store.cache_get_json(key, max_age=JUD_MAX_AGE)
     if cached is not None:
         return [_hit_from_cache(d) for d in cached]

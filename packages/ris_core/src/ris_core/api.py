@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import datetime as dt
 from typing import Any
 
@@ -264,14 +265,29 @@ def parse_judikatur(d: dict) -> Hit:
     court = sub.get("Gericht") or m["Technisch"].get("Organ", app)
     rs = _items(sub.get("Rechtssatznummern"))
     title = f"{court} {gz}" + (f" ({rs[0]})" if doc_type == "Rechtssatz" and rs else "")
+    date = j.get("Entscheidungsdatum")
+    subtitle = f"{doc_type} · {date or ''}"
+    latest = None
+    if doc_type == "Rechtssatz":
+        # The top-level "Entscheidungsdatum" of a Rechtssatz is the date it was last amended
+        # (RS0038461 to 4 Ob 12/63: 2026-09-30). The decision dates are in Entscheidungstexte;
+        # the GZ shown is the first one (Stammentscheidung).
+        texts = [t for t in _as_list((sub.get("Entscheidungstexte") or {}).get("item")) if isinstance(t, dict)]
+        dates = sorted(t["Entscheidungsdatum"] for t in texts if t.get("Entscheidungsdatum"))
+        first = texts[0].get("Entscheidungsdatum") if texts else None
+        if not first and (mm := re.match(r"JJR_(\d{4})(\d{2})(\d{2})_", m["Technisch"]["ID"])):
+            first = "-".join(mm.groups())
+        date = first or (dates[0] if dates else date)
+        latest = dates[-1] if dates else None
+        subtitle = f"Rechtssatz · {date or ''}" + (f" · zuletzt angewendet {latest}" if latest and latest != date else "")
     return Hit(
         doc_id=m["Technisch"]["ID"], kind=Kind.DECISION,
-        title=title, subtitle=f"{doc_type} · {j.get('Entscheidungsdatum', '')}",
+        title=title, subtitle=subtitle,
         xml_url=urls.get("Xml"), html_url=urls.get("Html"),
         web_url=m.get("Allgemein", {}).get("DokumentUrl"),
-        court_app=app, gz=gz, date=j.get("Entscheidungsdatum"), doc_type=doc_type,
+        court_app=app, gz=gz, date=date, doc_type=doc_type,
         meta={"normen": _items(j.get("Normen")), "ecli": j.get("EuropeanCaseLawIdentifier"),
-              "rechtssaetze": rs, "gericht": court},
+              "rechtssaetze": rs, "gericht": court, "zuletzt": latest},
     )
 
 
