@@ -214,26 +214,19 @@ async def test_navigator_routes():
     await nav.aclose()
 
 
-async def test_app_offers_jev_suggestions_and_runs_pick():
-    from ris_tui.app import RisApp
-    from ris_tui.screens import QuickSearchScreen, ResultsScreen
+async def test_bridge_offers_jev_suggestions_and_runs_pick():
+    """Frontend flow over the bridge: unsure Jev → suggestions; the pick round-trips its query."""
+    import json
+    from ris_core.bridge import Bridge
     store = Store(":memory:")
-    store.set_setting("start_search", "0")
     nav = JevNav(store, dict(NORM_ANSWERS, art=ch(norm=0.6, gesetz=0.4)))
-    app = RisApp(store, nav=nav)
-    async with app.run_test(size=(100, 30)) as pilot:
-        await pilot.press("slash", *"notwehr frage")
-        await pilot.pause()
-        assert isinstance(app.screen, QuickSearchScreen)
-        assert "Jev versucht es genauer" in str(app.screen.query_one("#understood").render())
-        await pilot.press("enter")
-        await pilot.pause(0.4)
-        assert isinstance(app.screen, ResultsScreen)
-        assert "Jev:" in app.screen.title_text
-        nav.ran.clear()
-        await pilot.press("enter")
-        await pilot.pause(0.4)
-        assert nav.ran and nav.ran[0].law == "StGB" and nav.ran[0].section == "3"
+    b = Bridge(nav)
+    out = json.loads(json.dumps(await b.dispatch("search", {"text": "notwehr frage"}, None)))
+    assert "Jev:" in out["note"] and out["hits"][0]["meta"]["jev_query"]["law"] == "StGB"
+    nav.ran.clear()
+    await b.dispatch("run_query", {"query": out["hits"][0]["meta"]["jev_query"]}, None)
+    assert nav.ran and nav.ran[0].law == "StGB" and nav.ran[0].section == "3"
+    await nav.aclose()
 
 
 def test_eval_set_is_answerable():

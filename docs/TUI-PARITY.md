@@ -1,6 +1,7 @@
 # TUI-Parität: Textual → Bubble Tea
 
-Abnahmekriterium für die Go-App (`apps/tui`, Binary `ris`). Quelle: Textual-App
+Abnahmekriterium für die Go-App (`apps/tui`, Binary `ris`). Quelle: Textual-App (nach Parität
+entfernt; Stand vorher: `git show d12b913:apps/tui-textual/...`)
 (`apps/tui-textual/src/ris_tui/*`, Stand tui-eurlex) plus die TUI-Änderungen aus `mac-wip`
 (Commit 282143a; dort nur in Textual umgesetzt, beim Merge nicht übernommen, sondern hier
 inventarisiert und direkt in Go gebaut).
