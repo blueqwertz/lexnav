@@ -20,6 +20,12 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   htmlblocks.py         # HTML (Findok, Parlament) -> Blöcke
   store.py              # SQLite: Cache, Gesetzes-Index, Markierungen, Projekte
   service.py            # Fassade: resolve(), open_law(), prefetch, …
+  history.py            # Änderungs-BGBl je §, Fassungen, Diff, Stichtag, Judikatur zum §, Watchlist
+  bridge.py             # JSON-RPC über stdin/stdout für die Frontends (python -m ris_core.bridge)
+apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Binary ris
+  cmd/ris               # Start: Repo finden, Bridge starten, Programm laufen lassen
+  internal/rpc          # Bridge-Client (Prozess, Requests, Events, Cancel) + Datentypen
+  internal/ui           # Root-Model, Reader, Panels, Overlays, Theme, Abläufe
 apps/tui-textual/       # Textual-App (ris-tui), Referenz bis zur Parität
 apps/macos/             # SwiftUI-Fenster, AppKit-Textansicht, Python-Brücke zum Kern
 ```
@@ -32,6 +38,39 @@ eingefügt. Beim Einfügen oberhalb der Leseposition bleibt die sichtbare Zeile 
 Treffervorschauen bei der Gesetzessuche erscheinen in Gruppen,
 während der Prozess weitere Bestimmungen durchsucht. Beide Oberflächen greifen direkt auf
 dieselbe SQLite-Datenbank zu. Der App-Build bündelt den Kern unabhängig von der TUI.
+
+## Frontend ↔ Bridge ↔ ris_core
+
+```
+ ris (Go, Bubble Tea)  ──stdin──▶  python -m ris_core.bridge  ──▶  Navigator / Store / history
+   tea.Cmd je Aufruf   ◀─stdout──   ein asyncio-Task je Request      (RIS, Findok, Parlament, Cellar)
+```
+
+* **Ein Kern, keine Logik in Go.** Netz, Parsing, Quick-Search-Regeln, Jev, Store, Historie und
+  auch die Orchestrierung der alten Textual-App (Lesefenster ±§§, Fehler-Platzhalter mit
+  einmaligem Toast, Wiederfinden von Markierungen nach Novellen, Gesetzeswahl merken erst nach
+  Erfolg) liegen in Python. Go rendert und verwaltet nur UI-Zustand.
+* **Protokoll** (Version 1, `bridge.py`): eine JSON-Zeile je Nachricht.
+  Request `{"id","op","data"}` → genau eine Antwort `{"id","result"}` oder
+  `{"id","error","error_type"}`; dazwischen beliebig viele `{"id","event"}` (Fortschritt,
+  Streaming: Strg+F-Treffer, Überschriften, Judikatur je Gericht, Watchlist-Prüfung);
+  `{"cancel": id}` beendet einen Request ohne Antwort (Esc in der Suche). Jeder Request ist ein
+  eigener Task, langsame Netzaufrufe blockieren nichts. stdout gehört nur dem Protokoll
+  (Bibliotheks-Ausgaben werden auf stderr umgeleitet, Go zeigt die letzte stderr-Zeile, wenn die
+  Bridge stirbt).
+* **Einheiten:** Textoffsets (Markierungen, Suchtreffer, Diff-Marken) zählen je Block-Text in der
+  Einheit aus `hello {"units"}`: `utf16` (Standard, Swift/`NSString`) oder `codepoint`
+  (= Go-Runen = Python-`str`-Index; die Go-App nutzt das). Alle anderen Felder sind normales JSON.
+* **Kompatibilität:** Die Ops der macOS-App (`search`, `open_law`, `open_hit`, `open_entry`,
+  `toc`, `search_law`, `summary`, `library`, `add_marks`, …) behalten ihre Form;
+  `apps/macos/Backend/bridge.py` ist nur noch ein Einstieg in `ris_core.bridge`. Die Swift-App
+  schickt kein `hello`, bleibt also bei UTF-16 (auf der vps nicht baubar, nur so dokumentiert).
+* **Go-Seite:** ein Root-Model (`*ui.App`) mit Layout (Kopfzeile · Griffband · TOC · Reader ·
+  Zusammenfassung · Fußzeile), Overlay-Stack (Esc schließt immer, Tasten gehen nie an den Reader
+  durch) und Toasts; Overlays/Toasts werden mit dem Lip-Gloss-Compositor über den Hauptschirm
+  gelegt. Jeder Bridge-Aufruf ist ein `tea.Cmd`, Ergebnisse kommen als Nachricht zurück.
+  Der **Cursor** bestimmt den aktuellen § (TOC-Zeile, Kopfzeile, gemerkte Leseposition);
+  Scrollen zieht den Cursor in den sichtbaren Bereich nach.
 
 ## Quick Search – Prinzip
 
@@ -120,10 +159,31 @@ Urteile `coj-*`, COM `Titrearticle`) wird in Blöcke und Artikel zerlegt und gec
 Artikel-IDs (`eu:32016R0679#art6`) sind versionsunabhängig, Markierungen bleiben also über
 neue Fassungen hinweg erhalten (sonst Wiederfinden über den Text).
 
+## Änderungen, Fassungen, Watchlist (`history.py`)
+
+* **Letzte Änderung je §:** `Kundmachungsorgan` des §-Dokuments (`JGS Nr. 946/1811 zuletzt
+  geändert durch BGBl. I Nr. 110/2025`) + `Inkrafttretensdatum` → „geändert durch … (in Kraft …)“,
+  Zitat „§ 879 ABGB idF BGBl 1992/275“. BGBl vor 2004 öffnen direkt aus dem PDF-Archiv
+  (`BgblPdf`, ID `1992_275_0`; `BgblAlt` filtert die Nummer nicht). Vom BGBl führt `r` zur RV
+  (Metadaten `Regierungsvorlage` + `Gesetzgebungsperiode`).
+* **Historie:** BrKons-Suche nach Gesetzesnummer + § **ohne** `Fassung.FassungVom` liefert alle
+  Fassungen (je eigenes Kundmachungsorgan, In-/Außerkrafttreten). Geltend = heute in Kraft;
+  künftige und „nie in Kraft“ (gleichtägig ersetzt) werden markiert. Gecacht 24 h (`hist:`).
+* **Diff:** `difflib` über Wort-Token beider Fassungen mit Block-Trennern → Blöcke mit
+  `=`/`-`/`+`-Segmenten; Go zeigt sie im Reader (rot/durchgestrichen, grün/unterstrichen).
+* **Stichtag:** TOC mit `Fassung.FassungVom` – wird nicht als TOC des Gesetzes gespeichert.
+* **Judikatur zum §:** RIS-Judikatur `Norm=ABGB §879` für Justiz, VwGH, VfGH, BVwG parallel,
+  gestreamt, neueste zuerst, gecacht 24 h.
+* **Watchlist:** Tabelle `watch`; § = Dokumentnummer der geltenden Fassung (neue Fassung → neue
+  Nummer), Gesetz = Menge der Dokumentnummern. Prüfung beim Start im Hintergrund (≤ alle 6 h),
+  „gesehen“ übernimmt den neuen Stand; aus der Übersicht führt Enter zum Diff alt → neu.
+
 ## Darstellung
 
-`ris_tui/theme.py`: Themes `ris-dark`/`ris-light`; alle Farben (Markierungen, Badges,
-Register, Rz) sind Theme-Variablen. Kontraste werden in `tests/test_theme.py` geprüft.
+`apps/tui/internal/ui/theme.go`: Themes `ris-dark`/`ris-light` (Paletten wie zuvor in Textual)
+plus Diff-Farben; alle Farben (Markierungen, Badges, Register, Rz, Diff) kommen aus dem Theme.
+Kontraste prüft `TestThemeToggleAndContrast`. Modus: `RIS_NAVIGATOR_THEME` > gespeichert >
+`COLORFGBG` > Terminal-Hintergrund (OSC 11 über Bubble Tea) > dunkel.
 
 ## Speicherort
 
