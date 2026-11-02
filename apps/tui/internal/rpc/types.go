@@ -319,7 +319,9 @@ type Version struct {
 	WebURL      *string `json:"web_url"`
 	Current     bool    `json:"current"`
 	Never       bool    `json:"never"`
+	Future      bool    `json:"future"`
 	Label       string  `json:"label"`
+	Span        string  `json:"span"` // "30.07.2026 – 31.12.2026", "01.07.1992 – heute", "ab 01.01.2027"
 	Hit         *Hit    `json:"hit"`
 }
 

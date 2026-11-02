@@ -120,14 +120,11 @@ func (a *App) openVersion(v rpc.Version, list []rpc.Version, idx int) tea.Cmd {
 		}
 		cmd := a.applyOpened(rpc.Opened{Kind: "doc", Doc: &d}, openCtx{})
 		a.vview = &versionView{versions: list, idx: idx, law: back, lawDoc: backDoc}
-		span := germanDate(v.ValidFrom) + " – "
-		if v.ValidTo != nil {
-			span += germanDate(*v.ValidTo)
-		} else {
-			span += "heute"
-		}
-		a.viewBadge = "Fassung " + span
-		if v.Current {
+		a.viewBadge = "Fassung " + versionSpan(v)
+		switch {
+		case v.Future:
+			a.viewBadge += " (künftig)"
+		case v.Current:
 			a.viewBadge += " (geltend)"
 		}
 		return cmd
@@ -664,4 +661,18 @@ func (a *App) copyCitation() tea.Cmd {
 		c = p.Doc.Title
 	}
 	return tea.Batch(tea.SetClipboard(c), a.toastCmd("", "Zitat kopiert: "+c, "info"))
+}
+
+// versionSpan: the bridge's span; older bridges: same rule ("– heute" only if in force).
+func versionSpan(v rpc.Version) string {
+	if v.Span != "" {
+		return v.Span
+	}
+	switch {
+	case v.ValidTo != nil:
+		return germanDate(v.ValidFrom) + " – " + germanDate(*v.ValidTo)
+	case v.Current:
+		return germanDate(v.ValidFrom) + " – heute"
+	}
+	return "ab " + germanDate(v.ValidFrom)
 }
