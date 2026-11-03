@@ -448,6 +448,9 @@ func sortByDate(items []resultItem) {
 func (a *App) watchToggle() tea.Cmd { return a.watchToggleWhat(false) }
 
 func (a *App) watchToggleWhat(law bool) tea.Cmd {
+	if a.fassung != "" || a.vview != nil {
+		return a.toastCmd("", "Beobachten geht nur in der geltenden Fassung (Esc bzw. § neu öffnen)", "warning")
+	}
 	data := map[string]any{}
 	if law {
 		if a.session == nil || a.session.Law.Source != "ris" {

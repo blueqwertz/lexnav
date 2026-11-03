@@ -92,9 +92,7 @@ type App struct {
 	watches      []rpc.Watch
 	vview        *versionView
 	viewBadge    string
-	lastSearch   *lawNav // Strg+F: last query + hits (n/N)
-	hitIdx       int
-	hitsOn       bool
+	lastFind     *findBar // Strg+F: last query + hits
 	mouseDown    bool
 	startSearch  bool
 	quitting     bool
@@ -199,6 +197,9 @@ type geometry struct {
 
 func (a *App) geom() geometry {
 	g := geometry{griffW: 12, tocW: 34, sumW: 56, mainH: max(1, a.h-2)}
+	if f := a.find(); f != nil {
+		g.mainH = max(3, g.mainH-f.Dock(a))
+	}
 	if a.w < 70 {
 		g.griffW = 6
 	}
@@ -247,7 +248,7 @@ func (a *App) geom() geometry {
 func (a *App) layout() {
 	g := a.geom()
 	a.reader.SetSize(max(1, g.readerW-2), g.mainH)
-	a.reader.Focused = a.focus == "reader" && len(a.overlays) == 0
+	a.reader.Focused = a.focus == "reader" && (len(a.overlays) == 0 || a.find() != nil)
 	a.toc.Clamp(g.mainH - 1)
 	a.griff.Clamp(g.mainH - 1)
 }
@@ -429,7 +430,7 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 	case "ctrl+g":
 		return a.openLawNav(true)
 	case "ctrl+f":
-		return a.openLawNav(false)
+		return a.openFind()
 	case "tab":
 		a.cycleFocus(1)
 		return nil
@@ -508,17 +509,7 @@ func (a *App) readerKey(s string) tea.Cmd {
 			a.pendingPage = -1
 			cmd = a.extend(-1)
 		}
-	case "n", "N":
-		if a.hitsOn && a.lastSearch != nil {
-			d := 1
-			if s == "N" {
-				d = -1
-			}
-			return a.gotoHit(a.hitIdx + d)
-		}
-		if s == "N" {
-			return nil
-		}
+	case "n":
 		if !r.PartStep(1) {
 			a.pendingStep = 1
 			cmd = a.extend(1)
@@ -535,8 +526,7 @@ func (a *App) readerKey(s string) tea.Cmd {
 	case "v":
 		r.ToggleSelect()
 	case "esc":
-		hadTemp := r.Anchor != nil || a.hitsOn
-		a.hitsOn = false
+		hadTemp := r.Anchor != nil
 		r.Anchor = nil
 		for _, p := range r.Parts {
 			if p.Temp != nil {
@@ -816,7 +806,11 @@ func (a *App) Render() string {
 		panels = append(panels, a.sep(true, g.mainH), a.renderSummary(g))
 	}
 	main := lipgloss.JoinHorizontal(lipgloss.Top, panels...)
-	screen := header + "\n" + main + "\n" + a.renderFooter()
+	dock := 0
+	if f := a.find(); f != nil {
+		dock = f.Dock(a)
+	}
+	screen := header + "\n" + main + "\n" + strings.Repeat(Text("", Attr{}).Fit(a.w, Attr{Bg: t.Bg}).Render(Attr{})+"\n", dock) + a.renderFooter()
 	if len(a.overlays) == 0 && len(a.toasts) == 0 {
 		return screen
 	}
@@ -824,6 +818,10 @@ func (a *App) Render() string {
 	for i, o := range a.overlays {
 		box := o.View(a)
 		bw, bh := lipgloss.Width(box), lipgloss.Height(box)
+		if _, ok := o.(interface{ Dock(*App) int }); ok && i == len(a.overlays)-1 {
+			layers = append(layers, lipgloss.NewLayer(box).X(0).Y(max(1, a.h-1-dock)).Z(10+i))
+			continue
+		}
 		x := max(0, (a.w-bw)/2)
 		y := 2
 		if a.h < 30 {
@@ -834,7 +832,7 @@ func (a *App) Render() string {
 		}
 		layers = append(layers, lipgloss.NewLayer(box).X(x).Y(y).Z(10+i))
 	}
-	ty := a.h - 2
+	ty := a.h - 2 - dock
 	for i := len(a.toasts) - 1; i >= 0; i-- {
 		box := a.renderToast(a.toasts[i])
 		bh := lipgloss.Height(box)
@@ -914,8 +912,8 @@ func (a *App) renderHeader(g geometry) string {
 		if d.Heading != nil && *d.Heading != "" {
 			l.Add(" – "+*d.Heading, base)
 		}
-		if hs := a.hitStatus(); hs != "" {
-			l.Add("  "+hs+" ", Attr{Fg: t.HlFg, Bg: t.Accent, Bold: true})
+		if f := a.find(); f != nil && f.Counter() != "" {
+			l.Add("  Treffer "+f.Counter()+" · n/p ", Attr{Fg: t.HlFg, Bg: t.Accent, Bold: true})
 		}
 		if st := a.reader.Status(); st != "" {
 			l.Add(" · "+st, Attr{Fg: t.Muted, Bg: t.Panel})
@@ -929,8 +927,12 @@ func (a *App) renderHeader(g geometry) string {
 func (a *App) renderFooter() string {
 	t := a.theme
 	base := Attr{Fg: t.Muted, Bg: t.Panel}
+	npLabel := "§"
+	if a.FindActive() {
+		npLabel = "Treffer"
+	}
 	keys := [][2]string{{"/", "Suche"}, {"^P", "Projekte"}, {"+", "Griffband"}, {"m", "Markierungen"},
-		{"r", "Verweise"}, {"n/p", "§"}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"t", "Kodex/RIS"},
+		{"r", "Verweise"}, {"n/p", npLabel}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"t", "Kodex/RIS"},
 		{"F2", "Befehle"}, {"?", "Hilfe"}, {"q", "Ende"}}
 	switch a.focus {
 	case "toc":

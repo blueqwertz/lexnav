@@ -2,7 +2,6 @@ package ui
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -913,7 +912,7 @@ func (a *App) paletteCommands() []paletteCmd {
 		{"Projekte", "Projekt wählen / anlegen", func(a *App) tea.Cmd { return a.openProjects() }},
 		{"Markierungen", "alle Markierungen", func(a *App) tea.Cmd { return a.openHighlights() }},
 		{"Im Gesetz springen", "Strg+G – § nach Nummer oder Überschrift", func(a *App) tea.Cmd { return a.openLawNav(true) }},
-		{"Im Gesetz suchen", "Strg+F – Volltext im offenen Gesetz", func(a *App) tea.Cmd { return a.openLawNav(false) }},
+		{"Im Gesetz suchen", "Strg+F – §, Überschrift, Text im ganzen Gesetz", func(a *App) tea.Cmd { return a.openFind() }},
 		{"Verweise", "r – BGBl, Judikatur, RV, EU", func(a *App) tea.Cmd { return a.references() }},
 		{"Fassungen dieses §", "f – Historie, frühere/spätere Fassung, Diff", func(a *App) tea.Cmd { return a.openFassungen() }},
 		{"Fassung zum Stichtag", "D – Gesetz/§ zu einem Datum", func(a *App) tea.Cmd { return a.openLawAt() }},
@@ -1024,14 +1023,8 @@ func (a *App) openLawNav(jump bool) tea.Cmd {
 	if a.session == nil {
 		return a.toastCmd("", "Zuerst ein Gesetz öffnen", "warning")
 	}
-	if !jump && a.lastSearch != nil && a.lastSearch.key == a.session.Key {
-		n := a.lastSearch // reopen with the previous query and hits
-		n.list.N = len(n.matches)
-		if a.hitIdx >= 0 && a.hitIdx < len(n.matches) {
-			n.list.Cursor = a.hitIdx
-		}
-		a.push(n)
-		return nil
+	if !jump {
+		return a.openFind()
 	}
 	n := &lawNav{jump: jump, key: a.session.Key, label: a.session.Law.Label}
 	if jump {
@@ -1084,55 +1077,6 @@ func (n *lawNav) find(a *App) tea.Cmd {
 		})))
 }
 
-func (n *lawNav) search(a *App) tea.Cmd {
-	n.stop()
-	text := strings.TrimSpace(n.in.String())
-	if text == "" {
-		return nil
-	}
-	n.matches, n.list, n.busy, n.status = nil, List{Cursor: -1}, true, "sucht …"
-	start := ""
-	if p := a.reader.CursorPart(); p != nil {
-		start = p.Doc.DocID
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	n.cancel = cancel
-	return tea.Batch(a.startSpin(), a.stream(ctx, "session_search", map[string]any{"key": n.key, "start": start, "text": text},
-		func(a *App, raw json.RawMessage) tea.Cmd {
-			var ms []rpc.SearchMatch
-			if json.Unmarshal(raw, &ms) == nil {
-				n.matches = append(n.matches, ms...)
-				n.list.N = len(n.matches)
-				if n.list.Cursor < 0 && len(n.matches) > 0 {
-					n.list.Cursor = 0
-				}
-				return nil
-			}
-			var pr struct{ Progress, Total int }
-			if json.Unmarshal(raw, &pr) == nil && pr.Total > 0 {
-				n.status = fmt.Sprintf("durchsucht %d/%d Bestimmungen …", pr.Progress, pr.Total)
-			}
-			return nil
-		},
-		typed(func(a *App, d rpc.SearchDone, err error) tea.Cmd {
-			n.busy = false
-			if err != nil {
-				if !errors.Is(err, context.Canceled) {
-					n.status = "Fehler: " + errText(err)
-				}
-				return nil
-			}
-			n.status = fmt.Sprintf("%d Treffer im ganzen Gesetz (%d Bestimmungen durchsucht)", len(n.matches), d.Checked)
-			if d.Limited {
-				n.status += " (erste 250)"
-			}
-			if d.Failures > 0 {
-				n.status += fmt.Sprintf(" · %d nicht ladbar", d.Failures)
-			}
-			return nil
-		})))
-}
-
 func (n *lawNav) Update(a *App, msg tea.Msg) tea.Cmd {
 	m, ok := msg.(tea.KeyPressMsg)
 	if !ok {
@@ -1162,15 +1106,7 @@ func (n *lawNav) Update(a *App, msg tea.Msg) tea.Cmd {
 			}
 			return nil
 		}
-		if n.list.Cursor >= 0 && n.list.Cursor < len(n.matches) && !n.inputDirty() {
-			// the search keeps running in the background: n/N walk through all hits
-			a.pop()
-			a.lastSearch, a.hitsOn = n, true
-			return a.gotoHit(n.list.Cursor)
-		}
-		n.searched = n.in.String()
-		a.hitsOn = false
-		return n.search(a)
+		return nil
 	}
 	if changed, _ := n.in.Key(s, m.Text); changed && n.jump {
 		return n.find(a)

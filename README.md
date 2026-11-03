@@ -114,11 +114,11 @@ Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis ob
 |---|---|
 | `/` `Strg+K` | Quick Search (Live-Deutung mit Typ-Badge, ↑↓ Verlauf, Esc bricht ab) |
 | `Leertaste` `Bild↓` / `Bild↑` (`Shift+Leertaste`) | Seite vor / zurück |
-| `n` / `p` | nächster / voriger § (Artikel, Abschnitt, RV-Dokument) |
+| `n` / `p` | nächster / voriger § (Artikel, Abschnitt, RV-Dokument); während einer Strg+F-Suche: Treffer |
 | `j k h l` Pfeile · `w` `b` · `g` `G` | Cursor · Wort · Anfang/Ende |
 | `t` · `[` `]` | Kodex-Spalten ↔ RIS-Ansicht · Breite |
 | `Strg+G` | zu einer Bestimmung springen (`1295`, `§ 5a`, `Art. 7`, Wort aus der Überschrift) |
-| `Strg+F` | Suche im **ganzen** Gesetz ab der Leseposition: §-/Artikel-Bezeichnungen (`879a`, `Art. 7`), Überschriften, Text – auch noch nicht geladene §§; Trefferliste mit Typ und Kontext, Enter springt, im Text `n`/`N` nächster/voriger Treffer, Esc beendet |
+| `Strg+F` | Suchleiste fürs **ganze** Gesetz (§-/Artikel-Bezeichnungen wie `879a`/`Art. 7`, Überschriften, Text – auch nicht geladene §§). Enter springt zum nächsten Treffer hinter dem Cursor, dann `n`/↓/Enter bzw. `p`/↑/Shift+Enter nächster/voriger Treffer (Zähler 3/17); Esc beendet, `n`/`p` sind wieder § |
 | `Strg+B` · `Tab` | Inhaltsverzeichnis ein/aus · Fokus Griffband → Inhalt → Text |
 | `v`, dann `1`–`4` · `x` · `c` · `m` | markieren (ohne Auswahl: Absatz) · entfernen · kopieren · Übersicht |
 | `Strg+P` · `+` · `Alt+1…9` | Projekte · ins Griffband · Register öffnen (Griffband: Entf entfernt) |

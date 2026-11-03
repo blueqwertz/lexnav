@@ -18,6 +18,7 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
 # Lesen
  Leertaste Bild↓  Seite vor     Shift+Leertaste Bild↑  zurück
  n / p            nächster / voriger § · Artikel · Abschnitt
+                  (während einer Strg+F-Suche: nächster / voriger Treffer)
  g / G            Anfang / Ende
  j k h l Pfeile   Cursor        w / b  Wort vor / zurück
  t                Kodex-Spalten ↔ RIS-Ansicht   [ ]  Breite
@@ -25,8 +26,10 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
  r                Verweise: § → geändert durch BGBl + Judikatur,
                   RV → betroffene Gesetze + BGBl, EU → Fassungen
  Strg+G           Sprung zu §: 1295 · § 5a · Art. 7 · Überschrift
- Strg+F           ganzes Gesetz: § · Überschrift · Text; im Text
-                  n / N nächster / voriger Treffer, Esc beendet
+ Strg+F           Suchleiste: ganzes Gesetz (§ · Überschrift · Text);
+                  Enter springt zum nächsten Treffer nach dem Cursor,
+                  n ↓ Enter / p ↑ Shift+Enter nächster / voriger Treffer,
+                  Zähler 3/17, Esc beendet (Cursor bleibt beim Treffer)
  Strg+B           Inhaltsverzeichnis ein/aus
 
 # Fassungen · Judikatur · Watchlist
