@@ -610,15 +610,35 @@ func (a *App) syncTOC(force bool) {
 		return
 	}
 	a.toc.N = len(a.tocOutline)
+	if cur := a.outlineCurrent(); cur >= 0 && (a.focus != "toc" || force || a.toc.Cursor < 0) {
+		a.toc.Cursor = cur
+		a.toc.Center(h)
+		return
+	}
 	a.toc.Clamp(h)
 }
 
 // TOCCurrent is the TOC index of the § under the cursor (-1 if none).
 func (a *App) TOCCurrent() int {
+	if a.session == nil {
+		return a.outlineCurrent()
+	}
 	if p := a.reader.CursorPart(); p != nil {
 		return p.Index
 	}
 	return -1
+}
+
+// outlineCurrent: single document – the outline heading (h1/h2) the cursor is under.
+func (a *App) outlineCurrent() int {
+	_, block, _ := a.reader.CursorBlock()
+	cur := -1
+	for i, it := range a.tocOutline {
+		if it.block <= block {
+			cur = i
+		}
+	}
+	return cur
 }
 
 func (a *App) saveView() tea.Cmd {
@@ -906,14 +926,16 @@ func (a *App) renderHeader(g geometry) string {
 		l.Add(fmt.Sprintf(" ● %d geändert ", a.watchChanged), Attr{Fg: t.BadgeFg, Bg: t.Badges["badge-watch"], Bold: true})
 		l.Add(" ", base)
 	}
+	if f := a.find(); f != nil && f.Counter() != "" {
+		// before the title: long titles (EuGH) would cut it off
+		l.Add(" Treffer "+f.Counter()+" · n/p ", Attr{Fg: t.HlFg, Bg: t.Accent, Bold: true})
+		l.Add(" ", base)
+	}
 	if p := a.reader.CursorPart(); p != nil {
 		d := p.Doc
 		l.Add(d.Title, Attr{Fg: t.Fg, Bg: t.Panel, Bold: true})
 		if d.Heading != nil && *d.Heading != "" {
 			l.Add(" – "+*d.Heading, base)
-		}
-		if f := a.find(); f != nil && f.Counter() != "" {
-			l.Add("  Treffer "+f.Counter()+" · n/p ", Attr{Fg: t.HlFg, Bg: t.Accent, Bold: true})
 		}
 		if st := a.reader.Status(); st != "" {
 			l.Add(" · "+st, Attr{Fg: t.Muted, Bg: t.Panel})
