@@ -118,7 +118,7 @@ Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis ob
 | `j k h l` Pfeile · `w` `b` · `g` `G` | Cursor · Wort · Anfang/Ende |
 | `t` · `[` `]` | Kodex-Spalten ↔ RIS-Ansicht · Breite |
 | `Strg+G` | zu einer Bestimmung springen (`1295`, `§ 5a`, `Art. 7`, Wort aus der Überschrift) |
-| `Strg+F` | Suchleiste fürs **ganze** Gesetz (§-/Artikel-Bezeichnungen wie `879a`/`Art. 7`, Überschriften, Text – auch nicht geladene §§). Enter springt zum nächsten Treffer hinter dem Cursor, dann `n`/↓/Enter bzw. `p`/↑/Shift+Enter nächster/voriger Treffer (Zähler 3/17); Esc beendet, `n`/`p` sind wieder § |
+| `Strg+F` | Suchleiste fürs **ganze Dokument** – Gesetz, Entscheidung, Rechtssatz, BGBl, RV (alle Teile), Findok, EU-Rechtsakt, EuGH-Urteil: Bezeichnungen (`879a`, `Art. 7`, `Rz 102`, `Rn 45`), Überschriften, Text, auch noch nicht geladene Teile. Enter springt zum nächsten Treffer hinter dem Cursor, dann `n`/↓/Enter bzw. `p`/↑/Shift+Enter (Zähler 3/17); Esc beendet, `n`/`p` sind wieder normal |
 | `Strg+B` · `Tab` | Inhaltsverzeichnis ein/aus · Fokus Griffband → Inhalt → Text |
 | `v`, dann `1`–`4` · `x` · `c` · `m` | markieren (ohne Auswahl: Absatz) · entfernen · kopieren · Übersicht |
 | `Strg+P` · `+` · `Alt+1…9` | Projekte · ins Griffband · Register öffnen (Griffband: Entf entfernt) |

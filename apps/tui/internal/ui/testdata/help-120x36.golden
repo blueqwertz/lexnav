@@ -26,11 +26,11 @@
           │  r                Verweise: § → geändert durch BGBl + Judikatur,                                 │der       
           │                   RV → betroffene Gesetze + BGBl, EU → Fassungen                                 │          
           │  Strg+G           Sprung zu §: 1295 · § 5a · Art. 7 · Überschrift                                │          
-          │  Strg+F           Suchleiste: ganzes Gesetz (§ · Überschrift · Text);                            │der       
+          │  Strg+F           Suchleiste: ganzes Dokument (Gesetz, Entscheidung, BGBl,                       │der       
+          │                   RV, Findok, EU …): § · Art. · Rz · Rn · Überschrift · Text;                    │          
           │                   Enter springt zum nächsten Treffer nach dem Cursor,                            │          
-          │                   n ↓ Enter / p ↑ Shift+Enter nächster / voriger Treffer,                        │          
-          │                   Zähler 3/17, Esc beendet (Cursor bleibt beim Treffer)                          │der       
-          │  Strg+B           Inhaltsverzeichnis ein/aus                                                     │          
+          │                   n ↓ Enter / p ↑ Shift+Enter nächster / voriger Treffer,                        │der       
+          │                   Zähler 3/17, Esc beendet (Cursor bleibt beim Treffer)                          │          
           │ ↑↓ scrollen · Esc / q / ? schließen                                                              │          
           ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯          
  / Suche  ^P Projekte  + Griffband  m Markierungen  r Verweise  n/p §  v Auswahl  1-4 Marker  t Kodex/RIS  F2 Befehle  …

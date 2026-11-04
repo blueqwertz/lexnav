@@ -215,7 +215,13 @@ func (a *App) applyOpened(o rpc.Opened, ctx openCtx) tea.Cmd {
 	var cmds []tea.Cmd
 	if o.Kind != "none" && !o.Empty {
 		a.vview, a.viewBadge = nil, ""
-		if o.Session == nil || a.lastFind == nil || a.lastFind.key != o.Session.Key {
+		newKey := ""
+		if o.Session != nil {
+			newKey = o.Session.Key
+		} else if o.Doc != nil {
+			newKey = "doc:" + o.Doc.DocID
+		}
+		if a.lastFind == nil || a.lastFind.key != newKey {
 			if a.lastFind != nil {
 				a.lastFind.stop()
 			}

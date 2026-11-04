@@ -1,0 +1,152 @@
+{
+ "query": "Handelsstatistisch",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "parl:XXVII:I:958#info",
+    "section": "Überblick",
+    "section_num": null,
+    "heading": null,
+    "xml_url": "info",
+    "depth": 0
+   },
+   "index": 0,
+   "doc_id": "parl:XXVII:I:958#info",
+   "kind": "heading",
+   "label": "Überblick",
+   "kind_label": "Überschrift",
+   "block": 0,
+   "start": 0,
+   "end": 18,
+   "excerpt": "Handelsstatistisches Gesetz 1995, Änderung",
+   "excerpt_start": 0,
+   "excerpt_end": 18
+  },
+  {
+   "entry": {
+    "doc_id": "parl:XXVII:I:958#info",
+    "section": "Überblick",
+    "section_num": null,
+    "heading": null,
+    "xml_url": "info",
+    "depth": 0
+   },
+   "index": 0,
+   "doc_id": "parl:XXVII:I:958#info",
+   "kind": "text",
+   "label": "Überblick",
+   "kind_label": "Text",
+   "block": 2,
+   "start": 26,
+   "end": 44,
+   "excerpt": "Bundesgesetz, mit dem das Handelsstatistische Gesetz 1995 geändert wird",
+   "excerpt_start": 26,
+   "excerpt_end": 44
+  },
+  {
+   "entry": {
+    "doc_id": "parl:XXVII:I:958#info",
+    "section": "Überblick",
+    "section_num": null,
+    "heading": null,
+    "xml_url": "info",
+    "depth": 0
+   },
+   "index": 0,
+   "doc_id": "parl:XXVII:I:958#info",
+   "kind": "text",
+   "label": "Überblick",
+   "kind_label": "Text",
+   "block": 5,
+   "start": 25,
+   "end": 43,
+   "excerpt": "Gänzliche Umstellung der handelsstatistischen Anmeldungen auf die elektronische Meldeschiene",
+   "excerpt_start": 25,
+   "excerpt_end": 43
+  },
+  {
+   "entry": {
+    "doc_id": "parl:XXVII:I:958#info",
+    "section": "Überblick",
+    "section_num": null,
+    "heading": null,
+    "xml_url": "info",
+    "depth": 0
+   },
+   "index": 0,
+   "doc_id": "parl:XXVII:I:958#info",
+   "kind": "text",
+   "label": "Überblick",
+   "kind_label": "Text",
+   "block": 8,
+   "start": 2,
+   "end": 20,
+   "excerpt": "• Handelsstatistische Gesetz 1995 (geändert)",
+   "excerpt_start": 2,
+   "excerpt_end": 20
+  },
+  {
+   "entry": {
+    "doc_id": "parl:XXVII:I:958#0",
+    "section": "Gesetzestext",
+    "section_num": null,
+    "heading": null,
+    "xml_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985712.html",
+    "depth": 0
+   },
+   "index": 1,
+   "doc_id": "parl:XXVII:I:958#0",
+   "kind": "heading",
+   "label": "Gesetzestext",
+   "kind_label": "Überschrift",
+   "block": 2,
+   "start": 26,
+   "end": 44,
+   "excerpt": "Bundesgesetz, mit dem das Handelsstatistische Gesetz 1995 geändert wird",
+   "excerpt_start": 26,
+   "excerpt_end": 44
+  },
+  {
+   "entry": {
+    "doc_id": "parl:XXVII:I:958#0",
+    "section": "Gesetzestext",
+    "section_num": null,
+    "heading": null,
+    "xml_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985712.html",
+    "depth": 0
+   },
+   "index": 1,
+   "doc_id": "parl:XXVII:I:958#0",
+   "kind": "text",
+   "label": "Gesetzestext",
+   "kind_label": "Text",
+   "block": 4,
+   "start": 4,
+   "end": 22,
+   "excerpt": "Das Handelsstatistische Gesetz 1995, BGBl. Nr. 173/1995, zuletzt geändert durch das Bundesgesetz BGB…",
+   "excerpt_start": 4,
+   "excerpt_end": 22
+  },
+  {
+   "entry": {
+    "doc_id": "parl:XXVII:I:958#0",
+    "section": "Gesetzestext",
+    "section_num": null,
+    "heading": null,
+    "xml_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985712.html",
+    "depth": 0
+   },
+   "index": 1,
+   "doc_id": "parl:XXVII:I:958#0",
+   "kind": "text",
+   "label": "Gesetzestext",
+   "kind_label": "Text",
+   "block": 9,
+   "start": 9,
+   "end": 27,
+   "excerpt": "„(1) Die handelsstatistische Anmeldung hat, soweit nach § 1 Abs. 2 bis 4 nichts anderes bestimmt ist, ele…",
+   "excerpt_start": 9,
+   "excerpt_end": 27
+  }
+ ]
+}

@@ -1,0 +1,428 @@
+{
+ "kind": "session",
+ "query": "rv 958 xxvii",
+ "law": {
+  "gesetzesnummer": "parl:XXVII:I:958",
+  "abbr": "RV 958/XXVII",
+  "title": "Handelsstatistisches Gesetz 1995, Änderung"
+ },
+ "entries": [
+  {
+   "doc_id": "parl:XXVII:I:958#info",
+   "section": "Überblick",
+   "section_num": null,
+   "heading": null,
+   "xml_url": "info",
+   "depth": 0
+  },
+  {
+   "doc_id": "parl:XXVII:I:958#0",
+   "section": "Gesetzestext",
+   "section_num": null,
+   "heading": null,
+   "xml_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985712.html",
+   "depth": 0
+  },
+  {
+   "doc_id": "parl:XXVII:I:958#1",
+   "section": "Vorblatt und WFA",
+   "section_num": null,
+   "heading": null,
+   "xml_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985714.html",
+   "depth": 0
+  },
+  {
+   "doc_id": "parl:XXVII:I:958#2",
+   "section": "Erläuterungen",
+   "section_num": null,
+   "heading": null,
+   "xml_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985715.html",
+   "depth": 0
+  },
+  {
+   "doc_id": "parl:XXVII:I:958#3",
+   "section": "Textgegenüberstellung",
+   "section_num": null,
+   "heading": null,
+   "xml_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985716.html",
+   "depth": 0
+  }
+ ],
+ "docs": [
+  {
+   "index": 0,
+   "doc": {
+    "doc_id": "parl:XXVII:I:958#info",
+    "kind": "regv",
+    "title": "RV 958/XXVII · Überblick",
+    "heading": null,
+    "blocks": [
+     {
+      "style": "h1",
+      "text": "Handelsstatistisches Gesetz 1995, Änderung",
+      "indent": 0
+     },
+     {
+      "style": "meta",
+      "text": "958 d.B. XXVII. GP · Regierungsvorlage: Bundes(verfassungs)gesetz · eingelangt 23.06.2021 · Bundesministerium für Digitalisierung und Wirtschaftsstandort",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Bundesgesetz, mit dem das Handelsstatistische Gesetz 1995 geändert wird",
+      "indent": 0
+     },
+     {
+      "style": "h2",
+      "text": "Schwerpunkte der Regierungsvorlage",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "Anpassung der Begrifflichkeiten auf Grund der Vorgaben durch die VO (EU) 2019/2152 über europäische Unternehmensstatistiken, zur Aufhebung von zehn Rechtsakten im Bereich Unternehmensstatistiken (FRIBS) sowie an die Bundesministeriums- und Bundesministerbezeichnungen",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "Gänzliche Umstellung der handelsstatistischen Anmeldungen auf die elektronische Meldeschiene",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "Wertanpassung des Strafrahmens",
+      "indent": 1
+     },
+     {
+      "style": "h2",
+      "text": "Betroffene Gesetze",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "• Handelsstatistische Gesetz 1995 (geändert)",
+      "indent": 1
+     },
+     {
+      "style": "note",
+      "text": "r: zu einem betroffenen Gesetz / zum BGBl springen",
+      "indent": 0
+     },
+     {
+      "style": "h2",
+      "text": "Stand",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Beschlossen im Bundesrat 378/BNR",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Einhellig",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Beschlossen im Nationalrat 378/BNR, Dafür: ÖVP, SPÖ, FPÖ, GRÜNE, NEOS, dagegen: -",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "• BGBl. I Nr. 186/2021",
+      "indent": 1
+     },
+     {
+      "style": "h2",
+      "text": "Verfahren",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "23.06.2021  Einlangen im Nationalrat",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "28.06.2021  Vorgesehen für den Ausschuss für Wirtschaft, Industrie und Energie",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "07.07.2021  115. Sitzung des Nationalrates: Mitteilung des Einlangens",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "07.07.2021  116. Sitzung des Nationalrates: Zuweisung an den Ausschuss für Wirtschaft, Industrie und Energie",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "28.09.2021  Ausschuss für Wirtschaft, Industrie und Energie: auf Tagesordnung in der 10. Sitzung des Ausschusses",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "28.09.2021  Ausschuss für Wirtschaft, Industrie und Energie: Bericht 1057 d.B.",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "13.10.2021  Auf der Tagesordnung der 125. Sitzung des Nationalrates",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "13.10.2021  Wortmeldungen in der Debatte",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "13.10.2021  125. Sitzung des Nationalrates: Gesetzesvorschlag in zweiter Lesung angenommen\nDafür: ÖVP, SPÖ, FPÖ, GRÜNE, NEOS, dagegen: -",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "13.10.2021  125. Sitzung des Nationalrates: Gesetzesvorschlag in dritter Lesung angenommen\nDafür: ÖVP, SPÖ, FPÖ, GRÜNE, NEOS, dagegen: -",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "13.10.2021  Beschluss im Nationalrat 378/BNR",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "15.10.2021  Übermittlung des Beschlusses an den Bundesrat",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "15.10.2021  Einlangen im Bundesrat (Frist: 10.12.2021)",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "15.10.2021  Mitwirkungsrecht des Bundesrates",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "15.10.2021  Zuweisung an den Wirtschaftsausschuss des Bundesrates",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "19.10.2021  Wirtschaftsausschuss des Bundesrates: Bericht 10759/BR d.B.",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "19.10.2021  Wirtschaftsausschuss des Bundesrates: auf Tagesordnung in der 7. Sitzung des Ausschusses",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "21.10.2021  Auf der Tagesordnung der 931. Sitzung",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "21.10.2021  931. Sitzung: Berichterstattung durch die Bundesrätin Ing. Isabella Kaltenegger",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "21.10.2021  931. Sitzung: Debatte",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "21.10.2021  Wortmeldungen in der Debatte",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "21.10.2021  931. Sitzung: Antrag, keinen Einspruch zu erheben, angenommen\nEinhellig",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "21.10.2021  Beschluss im Bundesrat 378/BNR",
+      "indent": 1
+     },
+     {
+      "style": "h2",
+      "text": "Dokumente",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Gesetzestext · Vorblatt und WFA · Erläuterungen · Textgegenüberstellung   (n: nächstes Dokument)",
+      "indent": 0
+     }
+    ],
+    "meta": [],
+    "hit": {
+     "doc_id": "parl:XXVII:I:958#info",
+     "kind": "regv",
+     "title": "Handelsstatistisches Gesetz 1995, Änderung",
+     "subtitle": "Überblick",
+     "xml_url": null,
+     "html_url": null,
+     "web_url": "https://www.parlament.gv.at/gegenstand/XXVII/I/958",
+     "gesetzesnummer": "parl:XXVII:I:958",
+     "abbr": "RV 958/XXVII",
+     "section": "Überblick",
+     "section_num": null,
+     "court_app": null,
+     "gz": null,
+     "date": null,
+     "doc_type": null,
+     "meta": {}
+    }
+   }
+  },
+  {
+   "index": 1,
+   "doc": {
+    "doc_id": "parl:XXVII:I:958#0",
+    "kind": "regv",
+    "title": "RV 958/XXVII · Gesetzestext",
+    "heading": null,
+    "blocks": [
+     {
+      "style": "abs",
+      "text": "958 der Beilagen zu den Stenographischen Protokollen des Nationalrates XXVII. GP",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Regierungsvorlage",
+      "indent": 0
+     },
+     {
+      "style": "h3",
+      "text": "Bundesgesetz, mit dem das Handelsstatistische Gesetz 1995 geändert wird",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Der Nationalrat hat beschlossen:",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "Das Handelsstatistische Gesetz 1995, BGBl. Nr. 173/1995, zuletzt geändert durch das Bundesgesetz BGBl. I Nr. 104/2019, wird wie folgt geändert:",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "1. In § 1 Abs. 1 entfällt im ersten Satz die Wortfolge „im Rahmen des innergemeinschaftlichen Warenverkehrs“.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "2. In den §§ 1 Abs. 2 Z 2 und 25 Abs. 1 wird jeweils die Wortfolge „der Bundesminister für Wirtschaft und Arbeit“ durch die Wortfolge „der Bundesminister bzw. die Bundesministerin für Digitalisierung und Wirtschaftsstandort“ ersetzt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "3. In § 1 Abs. 4 wird die Wortfolge „Besondere Waren oder Warenbewegungen gemäß der Verordnung (EG) Nr. 638/2004 über die Gemeinschaftsstatistiken des Warenverkehrs zwischen Mitgliedstaaten, ABl. Nr. L 102 vom 07.04.2004, S. 1“ durch die Wortfolge „Bestimmte Waren oder Warenbewegungen gemäß Art. 12 Abs. 1 lit. b und Art. 13 Abs. 1 der Verordnung (EU) 2019/2152 über europäische Unternehmensstatistiken, zur Aufhebung von zehn Rechtsakten im Bereich Unternehmensstatistiken, ABl. Nr. L 327 vom 17.12.2019, S. 1“ ersetzt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "4. § 2 Abs. 1 lautet:",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "„(1) Die handelsstatistische Anmeldung hat, soweit nach § 1 Abs. 2 bis 4 nichts anderes bestimmt ist, elektronisch zu erfolgen. Sie hat alle für die Zwecke der amtlichen Handelsstatistik erforderlichen Daten zu enthalten.“",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "5. In den §§ 2 Abs. 2 und 9 Abs. 1 und 2 wird jeweils das Wort „Anmeldeformulare“ durch das Wort „Anmeldungen“ ersetzt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "6. In § 3 entfallen nach dem Zitat „§ 17 des Bundesstatistikgesetzes 2000, BGBl. I Nr. 163/1999“ der Beistrich und die Wortfolge „in der geltenden Fassung“.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "7. § 5 lautet:",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "„§ 5. Unbeschadet des Art. 13 Abs. 1 der Verordnung (EU) 2019/2152 und der Durchführungsrechtsakte gemäß dieser Verordnung zum Warenverkehr innerhalb der Europäischen Union hat der Bundesminister bzw. die Bundesministerin für Digitalisierung und Wirtschaftsstandort unter Bedachtnahme auf die Aussagekraft der Statistik sowie die Sparsamkeit der Verwaltung durch Verordnung festzulegen, welche der in diesen Bestimmungen als optional genannten Daten zu erheben sind.“",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "8. § 8 entfällt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "9. In § 9 Abs. 1 entfallen nach dem Zitat „§ 27 des Umsatzsteuergesetzes 1994 – UStG 1994, BGBl. Nr. 663/1994“ der Beistrich und die Wortfolge „in der geltenden Fassung,“.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "10. In § 11 Abs. 2 wird die Wortfolge „für Wirtschaft und Arbeit“ durch die Wortfolge „bzw. die Bundesministerin für Digitalisierung und Wirtschaftsstandort“ ersetzt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "11. In den §§ 12 Abs. 1 und 4, 21 Abs. 5 sowie 25 Abs. 2 wird die Wortfolge „Bundesminister für Finanzen“ durch die Wortfolge „Bundesminister bzw. die Bundesministerin für Finanzen“ ersetzt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "12. In § 23 Abs. 1 wird der Betrag „1 090 €“ durch den Betrag „1 700 €“ ersetzt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "13. In § 25 Abs. 3 wird die Wortfolge „der Bundesminister für Land- und Forstwirtschaft, Umwelt und Wasserwirtschaft“ durch die Wortfolge „der Bundesminister bzw. die Bundesministerin für Landwirtschaft, Regionen und Tourismus“ und die Wortfolge „diesem Bundesminister“ durch die Wortfolge „diesem Bundesminister bzw. dieser Bundesministerin“ sowie die Wortfolge „Außenhandelsgesetz 1995, BGBl. Nr. 172“ durch die Wortfolge „Außenwirtschaftsgesetz 2011, BGBl. I Nr. 26/2011“ ersetzt.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "14. In § 26 wird folgender Abs. 6 angefügt:",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "„(6) Die §§ 1, 2, 3, 5, 9, 11, 12, 21, 23 und 25 in der Fassung des Bundesgesetzes BGBl. I Nr. xxx/202x treten mit 1. Jänner 2022 in Kraft. § 8 tritt mit diesem Tag außer Kraft.“",
+      "indent": 0
+     }
+    ],
+    "meta": [],
+    "hit": {
+     "doc_id": "parl:XXVII:I:958#0",
+     "kind": "regv",
+     "title": "Handelsstatistisches Gesetz 1995, Änderung",
+     "subtitle": "Gesetzestext",
+     "xml_url": null,
+     "html_url": null,
+     "web_url": "https://www.parlament.gv.at/dokument/XXVII/I/958/fnameorig_985712.html",
+     "gesetzesnummer": "parl:XXVII:I:958",
+     "abbr": "RV 958/XXVII",
+     "section": "Gesetzestext",
+     "section_num": null,
+     "court_app": null,
+     "gz": null,
+     "date": null,
+     "doc_type": null,
+     "meta": {}
+    }
+   }
+  }
+ ]
+}

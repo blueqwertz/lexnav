@@ -1,0 +1,68 @@
+{
+ "query": "Rechtmäßigkeit",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "eu:32016R0679#art6",
+    "section": "Art 6",
+    "section_num": "6",
+    "heading": "Rechtmäßigkeit der Verarbeitung",
+    "xml_url": "sec:6",
+    "depth": 0
+   },
+   "index": 6,
+   "doc_id": "eu:32016R0679#art6",
+   "kind": "heading",
+   "label": "Art 6  Rechtmäßigkeit der Verarbeitung",
+   "kind_label": "Überschrift",
+   "block": -1,
+   "start": 0,
+   "end": 0,
+   "excerpt": "Art 6 Rechtmäßigkeit der Verarbeitung",
+   "excerpt_start": 6,
+   "excerpt_end": 20
+  },
+  {
+   "entry": {
+    "doc_id": "eu:32016R0679#art5",
+    "section": "Art 5",
+    "section_num": "5",
+    "heading": "Grundsätze für die Verarbeitung personenbezogener Daten",
+    "xml_url": "sec:5",
+    "depth": 0
+   },
+   "index": 5,
+   "doc_id": "eu:32016R0679#art5",
+   "kind": "text",
+   "label": "Art 5  Grundsätze für die Verarbeitung personenbezogener Daten",
+   "kind_label": "Text",
+   "block": 5,
+   "start": 132,
+   "end": 146,
+   "excerpt": "…on nachvollziehbaren Weise verarbeitet werden („Rechtmäßigkeit, Verarbeitung nach Treu und Glauben, Transparenz“);",
+   "excerpt_start": 49,
+   "excerpt_end": 63
+  },
+  {
+   "entry": {
+    "doc_id": "eu:32016R0679#art6",
+    "section": "Art 6",
+    "section_num": "6",
+    "heading": "Rechtmäßigkeit der Verarbeitung",
+    "xml_url": "sec:6",
+    "depth": 0
+   },
+   "index": 6,
+   "doc_id": "eu:32016R0679#art6",
+   "kind": "text",
+   "label": "Art 6  Rechtmäßigkeit der Verarbeitung",
+   "kind_label": "Text",
+   "block": 14,
+   "start": 521,
+   "end": 535,
+   "excerpt": "…he allgemeinen Bedingungen für die Regelung der Rechtmäßigkeit der Verarbeitung durch den Verantwortlichen gelten, welche Arten von Daten ve…",
+   "excerpt_start": 49,
+   "excerpt_end": 63
+  }
+ ]
+}
