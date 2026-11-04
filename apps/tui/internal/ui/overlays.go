@@ -14,12 +14,17 @@ import (
 
 const searchTimeout = 60 * time.Second
 
-// frame draws the common overlay box: title in the top border, hints in the bottom border.
+// frame draws the common overlay box: title in the top border, the body, the key hints as a
+// dimmed last line inside, and an unbroken bottom border. Input fields (Line.Full) span the
+// whole inner width up to the border.
 func (a *App) frame(title, hints string, width int, body []Line) string {
 	t := a.theme
 	width = max(20, min(width, a.w))
 	inner := width - 4
 	maxBody := max(3, a.h*92/100-2)
+	if hints != "" {
+		maxBody--
+	}
 	if len(body) > maxBody {
 		body = body[:maxBody]
 	}
@@ -32,19 +37,36 @@ func (a *App) frame(title, hints string, width int, body []Line) string {
 	topL.Add(strings.Repeat("─", max(0, width-1-topL.Width())), bc)
 	topL.Add("╮", bc)
 	out := []string{topL.Render(base)}
+	row := func(b Line) string {
+		l := Text("│", bc)
+		if b.Full {
+			fa := base
+			if f := b.Fit(inner, base); len(f.a) > 0 {
+				fa = f.a[len(f.a)-1]
+				fa.Reverse = false
+			}
+			first := fa
+			if len(b.a) > 0 && !b.a[0].Reverse {
+				first = b.a[0]
+			}
+			l.Add(" ", Attr{Fg: first.Fg, Bg: fa.Bg})
+			l.AddLine(b.Fit(inner, fa))
+			l.Add(" ", fa)
+		} else {
+			l.Add(" ", base)
+			l.AddLine(b.Fit(inner, base))
+			l.Add(" ", base)
+		}
+		l.Add("│", bc)
+		return l.Render(base)
+	}
 	for _, b := range body {
-		l := Text("│ ", bc)
-		l.AddLine(b.Fit(inner, base))
-		l.Add(" │", bc)
-		out = append(out, l.Render(base))
+		out = append(out, row(b))
 	}
-	bot := Text("╰─", bc)
 	if hints != "" {
-		bot.Add(" "+truncate(hints, inner-4)+" ", Attr{Fg: t.Muted, Bg: t.Surface})
+		out = append(out, row(Text(truncate(hints, inner), Attr{Fg: t.Muted, Bg: t.Surface, Faint: !t.Dark && false})))
 	}
-	bot.Add(strings.Repeat("─", max(0, width-1-bot.Width())), bc)
-	bot.Add("╯", bc)
-	out = append(out, bot.Render(base))
+	out = append(out, Text("╰"+strings.Repeat("─", width-2)+"╯", bc).Render(base))
 	return strings.Join(out, "\n")
 }
 

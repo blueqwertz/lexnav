@@ -27,7 +27,9 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
 
 ## Quick Search (`/`, `Strg+K`)
 
-- [x] (T) Overlay mit Rahmen, Titel oben, Tastenhinweise unten, Esc schließt immer
+- [x] (T) Overlay mit Rahmen, Titel oben, Tastenhinweise als gedimmte letzte Zeile im Rahmen
+      (unterer Rand durchgehend), Eingabefeld über die volle Innenbreite, Esc schließt immer
+      (`TestOverlayFramesClean`, alle Overlays bei 80×24 und 120×36)
 - [x] (T) Live-„verstanden als“ beim Tippen (offline-Parser) mit Typ-Badge, Alternativ-Deutung
       („sonst: …“), Hinweis „Jev versucht es genauer“ bei Volltext
 - [x] (T) Verlauf „Zuletzt gesucht“ (30), gefiltert nach Eingabe, ↑↓ wählt, Enter sucht

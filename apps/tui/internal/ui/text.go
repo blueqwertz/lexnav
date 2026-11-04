@@ -49,6 +49,14 @@ func (a Attr) sgr() string {
 type Line struct {
 	r []rune
 	a []Attr
+	// Full: an input field – the overlay frame draws it edge to edge (no inner padding).
+	Full bool
+}
+
+func init() {
+	// Box drawing, "…", "·", arrows are one cell in every terminal we target; never let a
+	// CJK locale make go-runewidth count them double (the frame would shift).
+	runewidth.DefaultCondition.EastAsianWidth = false
 }
 
 func (l *Line) Add(s string, a Attr) *Line {
@@ -292,7 +300,9 @@ func (in *Input) View(width int, a, placeholder Attr) Line {
 			l.Add(" ", c)
 		}
 		l.Add(in.Placeholder, placeholder)
-		return l.Fit(width, a)
+		out := l.Fit(width, a)
+		out.Full = true
+		return out
 	}
 	// scroll so that the cursor stays visible
 	start := 0
@@ -311,7 +321,9 @@ func (in *Input) View(width int, a, placeholder Attr) Line {
 		c.Reverse = true
 		l.Add(" ", c)
 	}
-	return l.Fit(width, a)
+	out := l.Fit(width, a)
+	out.Full = true
+	return out
 }
 
 // ---------------------------------------------------------------------- list
