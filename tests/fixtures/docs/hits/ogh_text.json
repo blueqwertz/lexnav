@@ -1,0 +1,236 @@
+{
+ "query": "Revisionsrekurs",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Kopf",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Kopf",
+   "kind_label": "Text",
+   "block": 4,
+   "start": 574,
+   "end": 589,
+   "excerpt": "…(Unterlassung, Streitwert 40.000 EUR), über den Revisionsrekurs der Gegner der gefährdeten Partei gegen den Beschluss des Oberlandesgerichts…",
+   "excerpt_start": 49,
+   "excerpt_end": 64
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Spruch",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Spruch",
+   "kind_label": "Text",
+   "block": 8,
+   "start": 4,
+   "end": 19,
+   "excerpt": "Der Revisionsrekurs wird zurückgewiesen.",
+   "excerpt_start": 4,
+   "excerpt_end": 19
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Spruch",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Spruch",
+   "kind_label": "Text",
+   "block": 9,
+   "start": 43,
+   "end": 58,
+   "excerpt": "Die gefährdete Partei hat die Kosten ihrer Revisionsrekursbeantwortung vorläufig selbst zu tragen.",
+   "excerpt_start": 43,
+   "excerpt_end": 58
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Text",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Text",
+   "kind_label": "Text",
+   "block": 22,
+   "start": 126,
+   "end": 141,
+   "excerpt": "…30.000 EUR übersteige. Es ließ den ordentlichen Revisionsrekurs zu, weil das Geschäftsmodell der Antragsgegner prominent beworben werde und e…",
+   "excerpt_start": 49,
+   "excerpt_end": 64
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Text",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Text",
+   "kind_label": "Text",
+   "block": 23,
+   "start": 47,
+   "end": 62,
+   "excerpt": "[12] Gegen diese Entscheidung richtet sich der Revisionsrekurs der Antragsgegner mit dem (erkennbaren) Antrag, den Sicherungsantrag hinsicht…",
+   "excerpt_start": 47,
+   "excerpt_end": 62
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Text",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Text",
+   "kind_label": "Text",
+   "block": 24,
+   "start": 45,
+   "end": 60,
+   "excerpt": "[13] Die Antragstellerin beantragte in ihrer Revisionsrekursbeantwortung, den Revisionsrekurs zurückzuweisen bzw ihm nicht Folge zu geben.",
+   "excerpt_start": 45,
+   "excerpt_end": 60
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Text",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Text",
+   "kind_label": "Text",
+   "block": 24,
+   "start": 78,
+   "end": 93,
+   "excerpt": "…ragte in ihrer Revisionsrekursbeantwortung, den Revisionsrekurs zurückzuweisen bzw ihm nicht Folge zu geben.",
+   "excerpt_start": 49,
+   "excerpt_end": 64
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Rechtliche Beurteilung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Rechtliche Beurteilung",
+   "kind_label": "Text",
+   "block": 26,
+   "start": 9,
+   "end": 24,
+   "excerpt": "[14] Der Revisionsrekurs ist ungeachtet des – den Obersten Gerichtshof nicht bindenden – Zulassungsaus…",
+   "excerpt_start": 9,
+   "excerpt_end": 24
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Rechtliche Beurteilung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Rechtliche Beurteilung",
+   "kind_label": "Text",
+   "block": 31,
+   "start": 1117,
+   "end": 1132,
+   "excerpt": "…as korrespondiert sogar mit den Ausführungen im Revisionsrekurs, in dem davon die Rede ist, dass „die Antragsgegner de facto als Prozessführe…",
+   "excerpt_start": 49,
+   "excerpt_end": 64
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Rechtliche Beurteilung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Rechtliche Beurteilung",
+   "kind_label": "Text",
+   "block": 38,
+   "start": 12,
+   "end": 27,
+   "excerpt": "[26] 5. Der Revisionsrekurs ist daher mangels Vorliegens einer Rechtsfrage von über den Einzelfall hinaus…",
+   "excerpt_start": 12,
+   "excerpt_end": 27
+  },
+  {
+   "entry": {
+    "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+    "section": "Rechtliche Beurteilung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJT_20240910_OGH0002_0040OB00144_24S0000_000",
+   "kind": "text",
+   "label": "Rechtliche Beurteilung",
+   "kind_label": "Text",
+   "block": 39,
+   "start": 45,
+   "end": 60,
+   "excerpt": "[27] 6. Die Entscheidung über die Kosten der Revisionsrekursbeantwortung beruht auf § 393 Abs 1 EO, §§ 41, 52 Abs 1 ZPO.",
+   "excerpt_start": 45,
+   "excerpt_end": 60
+  }
+ ]
+}

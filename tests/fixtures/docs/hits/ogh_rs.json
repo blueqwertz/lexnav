@@ -1,0 +1,131 @@
+{
+ "query": "Beschäftigung",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+    "section": "Rechtssatz",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+   "kind": "text",
+   "label": "Rechtssatz",
+   "kind_label": "Text",
+   "block": 11,
+   "start": 117,
+   "end": 130,
+   "excerpt": "…ausländischen Arbeitnehmer ohne Erteilung einer Beschäftigungsgenehmigung bzw Arbeitserlaubnis im Sinne der oben genannten Verordnung ist n…",
+   "excerpt_start": 49,
+   "excerpt_end": 62
+  },
+  {
+   "entry": {
+    "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+    "section": "Entscheidungstexte",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+   "kind": "text",
+   "label": "Entscheidungstexte",
+   "kind_label": "Text",
+   "block": 18,
+   "start": 18,
+   "end": 31,
+   "excerpt": "Beisatz: Wird die Beschäftigungsgenehmigung nachträglich nicht erteilt, ist der Arbeitsvertrag ex tunc nichti…",
+   "excerpt_start": 18,
+   "excerpt_end": 31
+  },
+  {
+   "entry": {
+    "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+    "section": "Entscheidungstexte",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+   "kind": "text",
+   "label": "Entscheidungstexte",
+   "kind_label": "Text",
+   "block": 22,
+   "start": 20,
+   "end": 33,
+   "excerpt": "Vgl; Beisatz: Hier: Beschäftigungsverbot nach KrankenpflegeG. (T2) Veröff: SozM ID,981 = Arb 9401",
+   "excerpt_start": 20,
+   "excerpt_end": 33
+  },
+  {
+   "entry": {
+    "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+    "section": "Entscheidungstexte",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+   "kind": "text",
+   "label": "Entscheidungstexte",
+   "kind_label": "Text",
+   "block": 24,
+   "start": 114,
+   "end": 127,
+   "excerpt": "…nde Antragstellung des Arbeitgebers ablaufenden Beschäftigungsgenehmigung. (T3) Veröff: EvBl 1977/51 S 127 = ImmZ 1976,287 = DRdA 1978,241…",
+   "excerpt_start": 49,
+   "excerpt_end": 62
+  },
+  {
+   "entry": {
+    "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+    "section": "Entscheidungstexte",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+   "kind": "text",
+   "label": "Entscheidungstexte",
+   "kind_label": "Text",
+   "block": 36,
+   "start": 68,
+   "end": 81,
+   "excerpt": "…: Die Nichtigkeit des Arbeitsverhältnisses ohne Beschäftigungswilligung tritt deshalb ein, weil der Zweck der Verbotsnorm dies erfordert (D…",
+   "excerpt_start": 49,
+   "excerpt_end": 62
+  },
+  {
+   "entry": {
+    "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+    "section": "Entscheidungstexte",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+   "kind": "text",
+   "label": "Entscheidungstexte",
+   "kind_label": "Text",
+   "block": 38,
+   "start": 105,
+   "end": 118,
+   "excerpt": "…österreichische Staatsbürger sind und die ohne Beschäftigungsbewilligung abgeschlossen wurden, sind nichtig (stRspr). (T7)",
+   "excerpt_start": 48,
+   "excerpt_end": 61
+  }
+ ]
+}

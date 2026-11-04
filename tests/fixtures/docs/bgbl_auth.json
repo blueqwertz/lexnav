@@ -1,0 +1,156 @@
+{
+ "kind": "doc",
+ "query": "bgbl i 110/2025",
+ "doc": {
+  "doc_id": "BGBLA_2025_I_110",
+  "kind": "bgbl",
+  "title": "Zivilrechtliches Indexierungs-Anpassungsgesetz",
+  "heading": null,
+  "blocks": [
+   {
+    "style": "h3",
+    "text": "BUNDESGESETZBLATT",
+    "indent": 0
+   },
+   {
+    "style": "h3",
+    "text": "FÜR DIE REPUBLIK ÖSTERREICH",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "Jahrgang 2025Ausgegeben am 29. Dezember 2025Teil I",
+    "indent": 0
+   },
+   {
+    "style": "h3",
+    "text": "110. Bundesgesetz: Zivilrechtliches Indexierungs-Anpassungsgesetz",
+    "indent": 0
+   },
+   {
+    "style": "h3",
+    "text": "(NR: GP XXVIII RV 279 AB 314 S. 57. BR: AB 11746 S. 984.)",
+    "indent": 0
+   },
+   {
+    "style": "h2",
+    "text": "110. Bundesgesetz, mit dem das Allgemeine bürgerliche Gesetzbuch und das Konsumentenschutzgesetz geändert werden (Zivilrechtliches Indexierungs-Anpassungsgesetz – ZIAG)",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "Der Nationalrat hat beschlossen:",
+    "indent": 0
+   },
+   {
+    "style": "h1",
+    "text": "Artikel 1",
+    "indent": 0
+   },
+   {
+    "style": "h2",
+    "text": "Änderung des Allgemeinen bürgerlichen Gesetzbuchs",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "Das Allgemeine bürgerliche Gesetzbuch, JGS Nr. 946/1811, zuletzt geändert durch das Bundesgesetz BGBl. I Nr. 75/2025, wird wie folgt geändert:",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "1. Nach § 879 wird folgender § 879a eingefügt:",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "„§ 879a. Bei Wertsicherungsvereinbarungen für Dauerschuldverhältnisse ist bei der Beurteilung der Frage, ob durch Bezugnahme auf eine vor dem Vertragsabschlusszeitpunkt liegende Indexzahl eine gröbliche Benachteiligung nach § 879 Abs. 3 vorliegt, neben dem zeitlichen Abstand auch zu berücksichtigen, ob wegen einer Vielzahl gleichartiger Verträge eine parallel laufende Wertsicherung all dieser Verträge zweckmäßig ist. Von einer gröblichen Benachteiligung nach § 879 Abs. 3 ist jedenfalls dann nicht auszugehen, wenn wegen zwingender gesetzlicher Vorgaben die bis zum Vertragsabschlusszeitpunkt verstrichene Zeit bei der Entgeltbemessung nicht berücksichtigt werden konnte.“",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "2. Dem § 1503 wird folgender Abs. 30 angefügt:",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "„(30) § 879a in der Fassung des Zivilrechtlichen Indexierungs-Anpassungsgesetzes, BGBl. I Nr. 110/2025, tritt mit 1. Jänner 2026 in Kraft und ist auch auf Verträge anzuwenden, die vor diesem Zeitpunkt geschlossen wurden.“",
+    "indent": 0
+   },
+   {
+    "style": "h1",
+    "text": "Artikel 2",
+    "indent": 0
+   },
+   {
+    "style": "h2",
+    "text": "Änderung des Konsumentenschutzgesetzes",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "Das Konsumentenschutzgesetz, BGBl. Nr. 140/1979, zuletzt geändert durch das Bundesgesetz BGBl. I Nr. 85/2024, wird wie folgt geändert:",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "1. In § 6 Abs. 2 Z 4 wird nach dem Wort „zusteht“ die Wortfolge „ , es sei denn, es handelt sich um ein Dauerschuldverhältnis, das darauf angelegt ist, dass die Leistung des Unternehmers nicht innerhalb von zwei Monaten nach der Vertragsschließung vollständig zu erbringen ist“ eingefügt.",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "2. Dem § 41a wird folgender Abs. 41 angefügt:",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "„(41) § 6 Abs. 2 Z 4 in der Fassung des Zivilrechtlichen Indexierungs-Anpassungsgesetzes, BGBl. I Nr. 110/2025, tritt mit 1. Jänner 2026 in Kraft und ist in dieser Fassung auch auf Verträge anzuwenden, die vor diesem Zeitpunkt geschlossen wurden.“",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "Van der Bellen",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "Stocker",
+    "indent": 0
+   }
+  ],
+  "meta": [],
+  "hit": {
+   "doc_id": "BGBLA_2025_I_110",
+   "kind": "bgbl",
+   "title": "Zivilrechtliches Indexierungs-Anpassungsgesetz",
+   "subtitle": "2025-12-29 · BMJ (Bundesministerium für Justiz)",
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2025_I_110/BGBLA_2025_I_110.xml",
+   "html_url": "https://ogd.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2025_I_110/BGBLA_2025_I_110.html",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/I/2025/110/20251229",
+   "gesetzesnummer": null,
+   "abbr": null,
+   "section": null,
+   "section_num": null,
+   "court_app": null,
+   "gz": null,
+   "date": "2025-12-29",
+   "doc_type": null,
+   "meta": {
+    "titel": "Bundesgesetz, mit dem das Allgemeine bürgerliche Gesetzbuch und das Konsumentenschutzgesetz geändert werden (Zivilrechtliches Indexierungs-Anpassungsgesetz – ZIAG) ",
+    "Bgblnummer": "BGBl. I Nr. 110/2025",
+    "Teil": "Teil1",
+    "Ausgabedatum": "2025-12-29",
+    "Typ": "Bundesgesetz",
+    "Gesetzgebungsperiode": "XXVIII",
+    "DatumNationalrat": "2025-12-11",
+    "NummerNationalrat": "57",
+    "DatumBundesrat": "2025-12-17",
+    "NummerBundesrat": "984",
+    "AlteDokumentnummer": "BGBLA_2025_I_110",
+    "Regierungsvorlage": "279",
+    "AusschussberichtNationalrat": "314",
+    "AusschussberichtBundesrat": "11746"
+   }
+  }
+ }
+}

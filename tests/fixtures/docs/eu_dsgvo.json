@@ -1,0 +1,1044 @@
+{
+ "kind": "session",
+ "query": "art 6 dsgvo",
+ "law": {
+  "gesetzesnummer": "eu:32016R0679",
+  "abbr": "DSGVO",
+  "title": "Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016 zum Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung für den EWR)"
+ },
+ "entries": [
+  {
+   "doc_id": "eu:32016R0679#pre",
+   "section": "Titel",
+   "section_num": null,
+   "heading": null,
+   "xml_url": "sec:0",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art1",
+   "section": "Art 1",
+   "section_num": "1",
+   "heading": "Gegenstand und Ziele",
+   "xml_url": "sec:1",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art2",
+   "section": "Art 2",
+   "section_num": "2",
+   "heading": "Sachlicher Anwendungsbereich",
+   "xml_url": "sec:2",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art3",
+   "section": "Art 3",
+   "section_num": "3",
+   "heading": "Räumlicher Anwendungsbereich",
+   "xml_url": "sec:3",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art4",
+   "section": "Art 4",
+   "section_num": "4",
+   "heading": "Begriffsbestimmungen",
+   "xml_url": "sec:4",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art5",
+   "section": "Art 5",
+   "section_num": "5",
+   "heading": "Grundsätze für die Verarbeitung personenbezogener Daten",
+   "xml_url": "sec:5",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art6",
+   "section": "Art 6",
+   "section_num": "6",
+   "heading": "Rechtmäßigkeit der Verarbeitung",
+   "xml_url": "sec:6",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art7",
+   "section": "Art 7",
+   "section_num": "7",
+   "heading": "Bedingungen für die Einwilligung",
+   "xml_url": "sec:7",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art8",
+   "section": "Art 8",
+   "section_num": "8",
+   "heading": "Bedingungen für die Einwilligung eines Kindes in Bezug auf Dienste der Informationsgesellschaft",
+   "xml_url": "sec:8",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art9",
+   "section": "Art 9",
+   "section_num": "9",
+   "heading": "Verarbeitung besonderer Kategorien personenbezogener Daten",
+   "xml_url": "sec:9",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art10",
+   "section": "Art 10",
+   "section_num": "10",
+   "heading": "Verarbeitung von personenbezogenen Daten über strafrechtliche Verurteilungen und Straftaten",
+   "xml_url": "sec:10",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art11",
+   "section": "Art 11",
+   "section_num": "11",
+   "heading": "Verarbeitung, für die eine Identifizierung der betroffenen Person nicht erforderlich ist",
+   "xml_url": "sec:11",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art12",
+   "section": "Art 12",
+   "section_num": "12",
+   "heading": "Transparente Information, Kommunikation und Modalitäten für die Ausübung der Rechte der betroffenen Person",
+   "xml_url": "sec:12",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art13",
+   "section": "Art 13",
+   "section_num": "13",
+   "heading": "Informationspflicht bei Erhebung von personenbezogenen Daten bei der betroffenen Person",
+   "xml_url": "sec:13",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art14",
+   "section": "Art 14",
+   "section_num": "14",
+   "heading": "Informationspflicht, wenn die personenbezogenen Daten nicht bei der betroffenen Person erhoben wurden",
+   "xml_url": "sec:14",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art15",
+   "section": "Art 15",
+   "section_num": "15",
+   "heading": "Auskunftsrecht der betroffenen Person",
+   "xml_url": "sec:15",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art16",
+   "section": "Art 16",
+   "section_num": "16",
+   "heading": "Recht auf Berichtigung",
+   "xml_url": "sec:16",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art17",
+   "section": "Art 17",
+   "section_num": "17",
+   "heading": "Recht auf Löschung („Recht auf Vergessenwerden“)",
+   "xml_url": "sec:17",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art18",
+   "section": "Art 18",
+   "section_num": "18",
+   "heading": "Recht auf Einschränkung der Verarbeitung",
+   "xml_url": "sec:18",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art19",
+   "section": "Art 19",
+   "section_num": "19",
+   "heading": "Mitteilungspflicht im Zusammenhang mit der Berichtigung oder Löschung personenbezogener Daten oder der Einschränkung der Verarbeitung",
+   "xml_url": "sec:19",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art20",
+   "section": "Art 20",
+   "section_num": "20",
+   "heading": "Recht auf Datenübertragbarkeit",
+   "xml_url": "sec:20",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art21",
+   "section": "Art 21",
+   "section_num": "21",
+   "heading": "Widerspruchsrecht",
+   "xml_url": "sec:21",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art22",
+   "section": "Art 22",
+   "section_num": "22",
+   "heading": "Automatisierte Entscheidungen im Einzelfall einschließlich Profiling",
+   "xml_url": "sec:22",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art23",
+   "section": "Art 23",
+   "section_num": "23",
+   "heading": "Beschränkungen",
+   "xml_url": "sec:23",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art24",
+   "section": "Art 24",
+   "section_num": "24",
+   "heading": "Verantwortung des für die Verarbeitung Verantwortlichen",
+   "xml_url": "sec:24",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art25",
+   "section": "Art 25",
+   "section_num": "25",
+   "heading": "Datenschutz durch Technikgestaltung und durch datenschutzfreundliche Voreinstellungen",
+   "xml_url": "sec:25",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art26",
+   "section": "Art 26",
+   "section_num": "26",
+   "heading": "Gemeinsam Verantwortliche",
+   "xml_url": "sec:26",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art27",
+   "section": "Art 27",
+   "section_num": "27",
+   "heading": "Vertreter von nicht in der Union niedergelassenen Verantwortlichen oder Auftragsverarbeitern",
+   "xml_url": "sec:27",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art28",
+   "section": "Art 28",
+   "section_num": "28",
+   "heading": "Auftragsverarbeiter",
+   "xml_url": "sec:28",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art29",
+   "section": "Art 29",
+   "section_num": "29",
+   "heading": "Verarbeitung unter der Aufsicht des Verantwortlichen oder des Auftragsverarbeiters",
+   "xml_url": "sec:29",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art30",
+   "section": "Art 30",
+   "section_num": "30",
+   "heading": "Verzeichnis von Verarbeitungstätigkeiten",
+   "xml_url": "sec:30",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art31",
+   "section": "Art 31",
+   "section_num": "31",
+   "heading": "Zusammenarbeit mit der Aufsichtsbehörde",
+   "xml_url": "sec:31",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art32",
+   "section": "Art 32",
+   "section_num": "32",
+   "heading": "Sicherheit der Verarbeitung",
+   "xml_url": "sec:32",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art33",
+   "section": "Art 33",
+   "section_num": "33",
+   "heading": "Meldung von Verletzungen des Schutzes personenbezogener Daten an die Aufsichtsbehörde",
+   "xml_url": "sec:33",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art34",
+   "section": "Art 34",
+   "section_num": "34",
+   "heading": "Benachrichtigung der von einer Verletzung des Schutzes personenbezogener Daten betroffenen Person",
+   "xml_url": "sec:34",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art35",
+   "section": "Art 35",
+   "section_num": "35",
+   "heading": "Datenschutz-Folgenabschätzung",
+   "xml_url": "sec:35",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art36",
+   "section": "Art 36",
+   "section_num": "36",
+   "heading": "Vorherige Konsultation",
+   "xml_url": "sec:36",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art37",
+   "section": "Art 37",
+   "section_num": "37",
+   "heading": "Benennung eines Datenschutzbeauftragten",
+   "xml_url": "sec:37",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art38",
+   "section": "Art 38",
+   "section_num": "38",
+   "heading": "Stellung des Datenschutzbeauftragten",
+   "xml_url": "sec:38",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art39",
+   "section": "Art 39",
+   "section_num": "39",
+   "heading": "Aufgaben des Datenschutzbeauftragten",
+   "xml_url": "sec:39",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art40",
+   "section": "Art 40",
+   "section_num": "40",
+   "heading": "Verhaltensregeln",
+   "xml_url": "sec:40",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art41",
+   "section": "Art 41",
+   "section_num": "41",
+   "heading": "Überwachung der genehmigten Verhaltensregeln",
+   "xml_url": "sec:41",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art42",
+   "section": "Art 42",
+   "section_num": "42",
+   "heading": "Zertifizierung",
+   "xml_url": "sec:42",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art43",
+   "section": "Art 43",
+   "section_num": "43",
+   "heading": "Zertifizierungsstellen",
+   "xml_url": "sec:43",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art44",
+   "section": "Art 44",
+   "section_num": "44",
+   "heading": "Allgemeine Grundsätze der Datenübermittlung",
+   "xml_url": "sec:44",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art45",
+   "section": "Art 45",
+   "section_num": "45",
+   "heading": "Datenübermittlung auf der Grundlage eines Angemessenheitsbeschlusses",
+   "xml_url": "sec:45",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art46",
+   "section": "Art 46",
+   "section_num": "46",
+   "heading": "Datenübermittlung vorbehaltlich geeigneter Garantien",
+   "xml_url": "sec:46",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art47",
+   "section": "Art 47",
+   "section_num": "47",
+   "heading": "Verbindliche interne Datenschutzvorschriften",
+   "xml_url": "sec:47",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art48",
+   "section": "Art 48",
+   "section_num": "48",
+   "heading": "Nach dem Unionsrecht nicht zulässige Übermittlung oder Offenlegung",
+   "xml_url": "sec:48",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art49",
+   "section": "Art 49",
+   "section_num": "49",
+   "heading": "Ausnahmen für bestimmte Fälle",
+   "xml_url": "sec:49",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art50",
+   "section": "Art 50",
+   "section_num": "50",
+   "heading": "Internationale Zusammenarbeit zum Schutz personenbezogener Daten",
+   "xml_url": "sec:50",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art51",
+   "section": "Art 51",
+   "section_num": "51",
+   "heading": "Aufsichtsbehörde",
+   "xml_url": "sec:51",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art52",
+   "section": "Art 52",
+   "section_num": "52",
+   "heading": "Unabhängigkeit",
+   "xml_url": "sec:52",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art53",
+   "section": "Art 53",
+   "section_num": "53",
+   "heading": "Allgemeine Bedingungen für die Mitglieder der Aufsichtsbehörde",
+   "xml_url": "sec:53",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art54",
+   "section": "Art 54",
+   "section_num": "54",
+   "heading": "Errichtung der Aufsichtsbehörde",
+   "xml_url": "sec:54",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art55",
+   "section": "Art 55",
+   "section_num": "55",
+   "heading": "Zuständigkeit",
+   "xml_url": "sec:55",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art56",
+   "section": "Art 56",
+   "section_num": "56",
+   "heading": "Zuständigkeit der federführenden Aufsichtsbehörde",
+   "xml_url": "sec:56",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art57",
+   "section": "Art 57",
+   "section_num": "57",
+   "heading": "Aufgaben",
+   "xml_url": "sec:57",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art58",
+   "section": "Art 58",
+   "section_num": "58",
+   "heading": "Befugnisse",
+   "xml_url": "sec:58",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art59",
+   "section": "Art 59",
+   "section_num": "59",
+   "heading": "Tätigkeitsbericht",
+   "xml_url": "sec:59",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art60",
+   "section": "Art 60",
+   "section_num": "60",
+   "heading": "Zusammenarbeit zwischen der federführenden Aufsichtsbehörde und den anderen betroffenen Aufsichtsbehörden",
+   "xml_url": "sec:60",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art61",
+   "section": "Art 61",
+   "section_num": "61",
+   "heading": "Gegenseitige Amtshilfe",
+   "xml_url": "sec:61",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art62",
+   "section": "Art 62",
+   "section_num": "62",
+   "heading": "Gemeinsame Maßnahmen der Aufsichtsbehörden",
+   "xml_url": "sec:62",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art63",
+   "section": "Art 63",
+   "section_num": "63",
+   "heading": "Kohärenzverfahren",
+   "xml_url": "sec:63",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art64",
+   "section": "Art 64",
+   "section_num": "64",
+   "heading": "Stellungnahme des Ausschusses",
+   "xml_url": "sec:64",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art65",
+   "section": "Art 65",
+   "section_num": "65",
+   "heading": "Streitbeilegung durch den Ausschuss",
+   "xml_url": "sec:65",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art66",
+   "section": "Art 66",
+   "section_num": "66",
+   "heading": "Dringlichkeitsverfahren",
+   "xml_url": "sec:66",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art67",
+   "section": "Art 67",
+   "section_num": "67",
+   "heading": "Informationsaustausch",
+   "xml_url": "sec:67",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art68",
+   "section": "Art 68",
+   "section_num": "68",
+   "heading": "Europäischer Datenschutzausschuss",
+   "xml_url": "sec:68",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art69",
+   "section": "Art 69",
+   "section_num": "69",
+   "heading": "Unabhängigkeit",
+   "xml_url": "sec:69",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art70",
+   "section": "Art 70",
+   "section_num": "70",
+   "heading": "Aufgaben des Ausschusses",
+   "xml_url": "sec:70",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art71",
+   "section": "Art 71",
+   "section_num": "71",
+   "heading": "Berichterstattung",
+   "xml_url": "sec:71",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art72",
+   "section": "Art 72",
+   "section_num": "72",
+   "heading": "Verfahrensweise",
+   "xml_url": "sec:72",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art73",
+   "section": "Art 73",
+   "section_num": "73",
+   "heading": "Vorsitz",
+   "xml_url": "sec:73",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art74",
+   "section": "Art 74",
+   "section_num": "74",
+   "heading": "Aufgaben des Vorsitzes",
+   "xml_url": "sec:74",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art75",
+   "section": "Art 75",
+   "section_num": "75",
+   "heading": "Sekretariat",
+   "xml_url": "sec:75",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art76",
+   "section": "Art 76",
+   "section_num": "76",
+   "heading": "Vertraulichkeit",
+   "xml_url": "sec:76",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art77",
+   "section": "Art 77",
+   "section_num": "77",
+   "heading": "Recht auf Beschwerde bei einer Aufsichtsbehörde",
+   "xml_url": "sec:77",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art78",
+   "section": "Art 78",
+   "section_num": "78",
+   "heading": "Recht auf wirksamen gerichtlichen Rechtsbehelf gegen eine Aufsichtsbehörde",
+   "xml_url": "sec:78",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art79",
+   "section": "Art 79",
+   "section_num": "79",
+   "heading": "Recht auf wirksamen gerichtlichen Rechtsbehelf gegen Verantwortliche oder Auftragsverarbeiter",
+   "xml_url": "sec:79",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art80",
+   "section": "Art 80",
+   "section_num": "80",
+   "heading": "Vertretung von betroffenen Personen",
+   "xml_url": "sec:80",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art81",
+   "section": "Art 81",
+   "section_num": "81",
+   "heading": "Aussetzung des Verfahrens",
+   "xml_url": "sec:81",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art82",
+   "section": "Art 82",
+   "section_num": "82",
+   "heading": "Haftung und Recht auf Schadenersatz",
+   "xml_url": "sec:82",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art83",
+   "section": "Art 83",
+   "section_num": "83",
+   "heading": "Allgemeine Bedingungen für die Verhängung von Geldbußen",
+   "xml_url": "sec:83",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art84",
+   "section": "Art 84",
+   "section_num": "84",
+   "heading": "Sanktionen",
+   "xml_url": "sec:84",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art85",
+   "section": "Art 85",
+   "section_num": "85",
+   "heading": "Verarbeitung und Freiheit der Meinungsäußerung und Informationsfreiheit",
+   "xml_url": "sec:85",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art86",
+   "section": "Art 86",
+   "section_num": "86",
+   "heading": "Verarbeitung und Zugang der Öffentlichkeit zu amtlichen Dokumenten",
+   "xml_url": "sec:86",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art87",
+   "section": "Art 87",
+   "section_num": "87",
+   "heading": "Verarbeitung der nationalen Kennziffer",
+   "xml_url": "sec:87",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art88",
+   "section": "Art 88",
+   "section_num": "88",
+   "heading": "Datenverarbeitung im Beschäftigungskontext",
+   "xml_url": "sec:88",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art89",
+   "section": "Art 89",
+   "section_num": "89",
+   "heading": "Garantien und Ausnahmen in Bezug auf die Verarbeitung zu im öffentlichen Interesse liegenden Archivzwecken, zu wissenschaftlichen oder historischen Forschungszwecken und zu statistischen Zwecken",
+   "xml_url": "sec:89",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art90",
+   "section": "Art 90",
+   "section_num": "90",
+   "heading": "Geheimhaltungspflichten",
+   "xml_url": "sec:90",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art91",
+   "section": "Art 91",
+   "section_num": "91",
+   "heading": "Bestehende Datenschutzvorschriften von Kirchen und religiösen Vereinigungen oder Gemeinschaften",
+   "xml_url": "sec:91",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art92",
+   "section": "Art 92",
+   "section_num": "92",
+   "heading": "Ausübung der Befugnisübertragung",
+   "xml_url": "sec:92",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art93",
+   "section": "Art 93",
+   "section_num": "93",
+   "heading": "Ausschussverfahren",
+   "xml_url": "sec:93",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art94",
+   "section": "Art 94",
+   "section_num": "94",
+   "heading": "Aufhebung der Richtlinie 95/46/EG",
+   "xml_url": "sec:94",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art95",
+   "section": "Art 95",
+   "section_num": "95",
+   "heading": "Verhältnis zur Richtlinie 2002/58/EG",
+   "xml_url": "sec:95",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art96",
+   "section": "Art 96",
+   "section_num": "96",
+   "heading": "Verhältnis zu bereits geschlossenen Übereinkünften",
+   "xml_url": "sec:96",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art97",
+   "section": "Art 97",
+   "section_num": "97",
+   "heading": "Berichte der Kommission",
+   "xml_url": "sec:97",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art98",
+   "section": "Art 98",
+   "section_num": "98",
+   "heading": "Überprüfung anderer Rechtsakte der Union zum Datenschutz",
+   "xml_url": "sec:98",
+   "depth": 0
+  },
+  {
+   "doc_id": "eu:32016R0679#art99",
+   "section": "Art 99",
+   "section_num": "99",
+   "heading": "Inkrafttreten und Anwendung",
+   "xml_url": "sec:99",
+   "depth": 0
+  }
+ ],
+ "docs": [
+  {
+   "index": 5,
+   "doc": {
+    "doc_id": "eu:32016R0679#art5",
+    "kind": "eu",
+    "title": "Art 5 DSGVO",
+    "heading": "Grundsätze für die Verarbeitung personenbezogener Daten",
+    "blocks": [
+     {
+      "style": "h2",
+      "text": "KAPITEL II",
+      "indent": 0
+     },
+     {
+      "style": "h2",
+      "text": "Grundsätze",
+      "indent": 0
+     },
+     {
+      "style": "ptitle",
+      "text": "Artikel 5",
+      "indent": 0
+     },
+     {
+      "style": "h3",
+      "text": "Grundsätze für die Verarbeitung personenbezogener Daten",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "(1) Personenbezogene Daten müssen",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "a) auf rechtmäßige Weise, nach Treu und Glauben und in einer für die betroffene Person nachvollziehbaren Weise verarbeitet werden („Rechtmäßigkeit, Verarbeitung nach Treu und Glauben, Transparenz“);",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "b) für festgelegte, eindeutige und legitime Zwecke erhoben werden und dürfen nicht in einer mit diesen Zwecken nicht zu vereinbarenden Weise weiterverarbeitet werden; eine Weiterverarbeitung für im öffentlichen Interesse liegende Archivzwecke, für wissenschaftliche oder historische Forschungszwecke oder für statistische Zwecke gilt gemäß Artikel 89 Absatz 1 nicht als unvereinbar mit den ursprünglichen Zwecken („Zweckbindung“);",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "c) dem Zweck angemessen und erheblich sowie auf das für die Zwecke der Verarbeitung notwendige Maß beschränkt sein („Datenminimierung“);",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "d) sachlich richtig und erforderlichenfalls auf dem neuesten Stand sein; es sind alle angemessenen Maßnahmen zu treffen, damit personenbezogene Daten, die im Hinblick auf die Zwecke ihrer Verarbeitung unrichtig sind, unverzüglich gelöscht oder berichtigt werden („Richtigkeit“);",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "e) in einer Form gespeichert werden, die die Identifizierung der betroffenen Personen nur so lange ermöglicht, wie es für die Zwecke, für die sie verarbeitet werden, erforderlich ist; personenbezogene Daten dürfen länger gespeichert werden, soweit die personenbezogenen Daten vorbehaltlich der Durchführung geeigneter technischer und organisatorischer Maßnahmen, die von dieser Verordnung zum Schutz der Rechte und Freiheiten der betroffenen Person gefordert werden, ausschließlich für im öffentlichen Interesse liegende Archivzwecke oder für wissenschaftliche und historische Forschungszwecke oder für statistische Zwecke gemäß Artikel 89 Absatz 1 verarbeitet werden („Speicherbegrenzung“);",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "f) in einer Weise verarbeitet werden, die eine angemessene Sicherheit der personenbezogenen Daten gewährleistet, einschließlich Schutz vor unbefugter oder unrechtmäßiger Verarbeitung und vor unbeabsichtigtem Verlust, unbeabsichtigter Zerstörung oder unbeabsichtigter Schädigung durch geeignete technische und organisatorische Maßnahmen („Integrität und Vertraulichkeit“);",
+      "indent": 1
+     },
+     {
+      "style": "abs",
+      "text": "(2) Der Verantwortliche ist für die Einhaltung des Absatzes 1 verantwortlich und muss dessen Einhaltung nachweisen können („Rechenschaftspflicht“).",
+      "indent": 0
+     }
+    ],
+    "meta": [],
+    "hit": {
+     "doc_id": "eu:32016R0679#art5",
+     "kind": "eu",
+     "title": "Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016 zum Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung für den EWR)",
+     "subtitle": "Art 5",
+     "xml_url": null,
+     "html_url": null,
+     "web_url": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02016R0679-20160504",
+     "gesetzesnummer": "eu:32016R0679",
+     "abbr": "DSGVO",
+     "section": "Art 5",
+     "section_num": "5",
+     "court_app": null,
+     "gz": null,
+     "date": null,
+     "doc_type": null,
+     "meta": {
+      "celex": "32016R0679",
+      "badge": "EU-VO"
+     }
+    }
+   }
+  },
+  {
+   "index": 6,
+   "doc": {
+    "doc_id": "eu:32016R0679#art6",
+    "kind": "eu",
+    "title": "Art 6 DSGVO",
+    "heading": "Rechtmäßigkeit der Verarbeitung",
+    "blocks": [
+     {
+      "style": "ptitle",
+      "text": "Artikel 6",
+      "indent": 0
+     },
+     {
+      "style": "h3",
+      "text": "Rechtmäßigkeit der Verarbeitung",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "(1) Die Verarbeitung ist nur rechtmäßig, wenn mindestens eine der nachstehenden Bedingungen erfüllt ist:",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "a) Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "b) die Verarbeitung ist für die Erfüllung eines Vertrags, dessen Vertragspartei die betroffene Person ist, oder zur Durchführung vorvertraglicher Maßnahmen erforderlich, die auf Anfrage der betroffenen Person erfolgen;",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "c) die Verarbeitung ist zur Erfüllung einer rechtlichen Verpflichtung erforderlich, der der Verantwortliche unterliegt;",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "d) die Verarbeitung ist erforderlich, um lebenswichtige Interessen der betroffenen Person oder einer anderen natürlichen Person zu schützen;",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "e) die Verarbeitung ist für die Wahrnehmung einer Aufgabe erforderlich, die im öffentlichen Interesse liegt oder in Ausübung öffentlicher Gewalt erfolgt, die dem Verantwortlichen übertragen wurde;",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "f) die Verarbeitung ist zur Wahrung der berechtigten Interessen des Verantwortlichen oder eines Dritten erforderlich, sofern nicht die Interessen oder Grundrechte und Grundfreiheiten der betroffenen Person, die den Schutz personenbezogener Daten erfordern, überwiegen, insbesondere dann, wenn es sich bei der betroffenen Person um ein Kind handelt.",
+      "indent": 1
+     },
+     {
+      "style": "abs",
+      "text": "Unterabsatz 1 Buchstabe f gilt nicht für die von Behörden in Erfüllung ihrer Aufgaben vorgenommene Verarbeitung.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "(2) Die Mitgliedstaaten können spezifischere Bestimmungen zur Anpassung der Anwendung der Vorschriften dieser Verordnung in Bezug auf die Verarbeitung zur Erfüllung von Absatz 1 Buchstaben c und e beibehalten oder einführen, indem sie spezifische Anforderungen für die Verarbeitung sowie sonstige Maßnahmen präziser bestimmen, um eine rechtmäßig und nach Treu und Glauben erfolgende Verarbeitung zu gewährleisten, einschließlich für andere besondere Verarbeitungssituationen gemäß Kapitel IX.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "(3) Die Rechtsgrundlage für die Verarbeitungen gemäß Absatz 1 Buchstaben c und e wird festgelegt durch",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "a) Unionsrecht oder",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "b) das Recht der Mitgliedstaaten, dem der Verantwortliche unterliegt.",
+      "indent": 1
+     },
+     {
+      "style": "abs",
+      "text": "Der Zweck der Verarbeitung muss in dieser Rechtsgrundlage festgelegt oder hinsichtlich der Verarbeitung gemäß Absatz 1 Buchstabe e für die Erfüllung einer Aufgabe erforderlich sein, die im öffentlichen Interesse liegt oder in Ausübung öffentlicher Gewalt erfolgt, die dem Verantwortlichen übertragen wurde. Diese Rechtsgrundlage kann spezifische Bestimmungen zur Anpassung der Anwendung der Vorschriften dieser Verordnung enthalten, unter anderem Bestimmungen darüber, welche allgemeinen Bedingungen für die Regelung der Rechtmäßigkeit der Verarbeitung durch den Verantwortlichen gelten, welche Arten von Daten verarbeitet werden, welche Personen betroffen sind, an welche Einrichtungen und für welche Zwecke die personenbezogenen Daten offengelegt werden dürfen, welcher Zweckbindung sie unterliegen, wie lange sie gespeichert werden dürfen und welche Verarbeitungsvorgänge und -verfahren angewandt werden dürfen, einschließlich Maßnahmen zur Gewährleistung einer rechtmäßig und nach Treu und Glauben erfolgenden Verarbeitung, wie solche für sonstige besondere Verarbeitungssituationen gemäß Kapitel IX. Das Unionsrecht oder das Recht der Mitgliedstaaten müssen ein im öffentlichen Interesse liegendes Ziel verfolgen und in einem angemessenen Verhältnis zu dem verfolgten legitimen Zweck stehen.",
+      "indent": 0
+     },
+     {
+      "style": "abs",
+      "text": "(4) Beruht die Verarbeitung zu einem anderen Zweck als zu demjenigen, zu dem die personenbezogenen Daten erhoben wurden, nicht auf der Einwilligung der betroffenen Person oder auf einer Rechtsvorschrift der Union oder der Mitgliedstaaten, die in einer demokratischen Gesellschaft eine notwendige und verhältnismäßige Maßnahme zum Schutz der in Artikel 23 Absatz 1 genannten Ziele darstellt, so berücksichtigt der Verantwortliche — um festzustellen, ob die Verarbeitung zu einem anderen Zweck mit demjenigen, zu dem die personenbezogenen Daten ursprünglich erhoben wurden, vereinbar ist — unter anderem",
+      "indent": 0
+     },
+     {
+      "style": "li",
+      "text": "a) jede Verbindung zwischen den Zwecken, für die die personenbezogenen Daten erhoben wurden, und den Zwecken der beabsichtigten Weiterverarbeitung,",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "b) den Zusammenhang, in dem die personenbezogenen Daten erhoben wurden, insbesondere hinsichtlich des Verhältnisses zwischen den betroffenen Personen und dem Verantwortlichen,",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "c) die Art der personenbezogenen Daten, insbesondere ob besondere Kategorien personenbezogener Daten gemäß Artikel 9 verarbeitet werden oder ob personenbezogene Daten über strafrechtliche Verurteilungen und Straftaten gemäß Artikel 10 verarbeitet werden,",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "d) die möglichen Folgen der beabsichtigten Weiterverarbeitung für die betroffenen Personen,",
+      "indent": 1
+     },
+     {
+      "style": "li",
+      "text": "e) das Vorhandensein geeigneter Garantien, wozu Verschlüsselung oder Pseudonymisierung gehören kann.",
+      "indent": 1
+     }
+    ],
+    "meta": [],
+    "hit": {
+     "doc_id": "eu:32016R0679#art6",
+     "kind": "eu",
+     "title": "Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016 zum Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung für den EWR)",
+     "subtitle": "Art 6",
+     "xml_url": null,
+     "html_url": null,
+     "web_url": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02016R0679-20160504",
+     "gesetzesnummer": "eu:32016R0679",
+     "abbr": "DSGVO",
+     "section": "Art 6",
+     "section_num": "6",
+     "court_app": null,
+     "gz": null,
+     "date": null,
+     "doc_type": null,
+     "meta": {
+      "celex": "32016R0679",
+      "badge": "EU-VO"
+     }
+    }
+   }
+  }
+ ]
+}
