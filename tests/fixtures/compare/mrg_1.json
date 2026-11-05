@@ -1,0 +1,594 @@
+{
+ "query": "1 mrg",
+ "law": {
+  "doc_id": "NOR40105099",
+  "kind": "norm",
+  "title": "§ 1 MRG",
+  "heading": "Geltungsbereich",
+  "blocks": [
+   {
+    "style": "h1",
+    "text": "I. Hauptstück",
+    "indent": 0
+   },
+   {
+    "style": "h2",
+    "text": "Miete",
+    "indent": 0
+   },
+   {
+    "style": "ptitle",
+    "text": "Geltungsbereich",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "§ 1. (1) Dieses Bundesgesetz gilt für die Miete von Wohnungen, einzelnen Wohnungsteilen oder Geschäftsräumlichkeiten aller Art (wie im besonderen von Geschäftsräumen, Magazinen, Werkstätten, Arbeitsräumen, Amts- oder Kanzleiräumen) samt den etwa mitgemieteten (§ 1091 ABGB) Haus- oder Grundflächen (wie im besonderen von Hausgärten, Abstell-, Lade- oder Parkflächen) und für die genossenschaftlichen Nutzungsverträge über derartige Objekte (im folgenden Mietgegenstände genannt); in diesem Bundesgesetz wird unter Mietvertrag auch der genossenschaftliche Nutzungsvertrag, unter Mietzins auch das auf Grund eines genossenschaftlichen Nutzungsvertrages zu bezahlende Nutzungsentgelt verstanden.",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "(2) In den Anwendungsbereich dieses Bundesgesetzes fallen nicht",
+    "indent": 0
+   },
+   {
+    "style": "li",
+    "text": "1. Mietgegenstände, die im Rahmen des Betriebes eines Beherbergungs-, Garagierungs-, Verkehrs-, Flughafenbetriebs-, Speditions- oder Lagerhausunternehmens oder eines hiefür besonders eingerichteten Heimes für ledige oder betagte Menschen, Lehrlinge, jugendliche Arbeitnehmer, Schüler oder Studenten vermietet werden,",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "1a. Wohnungen oder Wohnräume, die von einer karitativen oder humanitären Organisation im Rahmen sozialpädagogisch betreuten Wohnens vermietet werden,",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "2. Wohnungen, die auf Grund eines Dienstverhältnisses oder im Zusammenhang mit einem solchen als Dienst-, Natural- oder Werkswohnung überlassen werden,",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "3. Mietverträge, die durch Ablauf der Zeit ohne Kündigung erlöschen, sofern die ursprüngliche oder verlängerte vertragsmäßige Dauer ein halbes Jahr nicht übersteigt und der Mietgegenstand",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "a) eine Geschäftsräumlichkeit oder",
+    "indent": 2
+   },
+   {
+    "style": "li",
+    "text": "b) eine Wohnung der Ausstattungskategorie A oder B (§ 15a Abs. 1 Z 1 und 2) ist und der Mieter diese nur zum schriftlich vereinbarten Zweck der Nutzung als Zweitwohnung wegen eines durch Erwerbstätigkeit verursachten vorübergehenden Ortswechsels mietet,",
+    "indent": 2
+   },
+   {
+    "style": "li",
+    "text": "4. Wohnungen oder Wohnräume, die vom Mieter bloß als Zweitwohnung zu Zwecken der Erholung oder der Freizeitgestaltung gemietet werden; eine Zweitwohnung im Sinne der Z 3 und 4 liegt vor, wenn daneben ein gewöhnlicher Aufenthalt im Sinne des § 66 JN besteht,",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "5. Mietgegenstände in einem Gebäude mit nicht mehr als zwei selbständigen Wohnungen oder Geschäftsräumlichkeiten, wobei Räume, die nachträglich durch einen Ausbau des Dachbodens neu geschaffen wurden oder werden, nicht zählen.",
+    "indent": 1
+   },
+   {
+    "style": "abs",
+    "text": "(3) Für Mietgegenstände in Gebäuden, die von einer gemeinnützigen Bauvereinigung im eigenen Namen errichtet worden sind, gelten die Bestimmungen dieses Bundesgesetzes nach Maßgabe des § 20 des Wohnungsgemeinnützigkeitsgesetzes.",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "(4) Die §§ 14, 16b, 29 bis 36, 45, 46 und 49, nicht jedoch die übrigen Bestimmungen des I. und II. Hauptstückes, gelten für",
+    "indent": 0
+   },
+   {
+    "style": "li",
+    "text": "1. Mietgegenstände, die in Gebäuden gelegen sind, die ohne Zuhilfenahme öffentlicher Mittel auf Grund einer nach dem 30. Juni 1953 erteilten Baubewilligung neu errichtet worden sind,",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "2. Mietgegenstände, die durch den Ausbau eines Dachbodens oder einen Aufbau auf Grund einer nach dem 31. Dezember 2001 erteilten Baubewilligung neu errichtet worden sind, sowie unausgebaute Dachbodenräumlichkeiten, die mit der Abrede vermietet werden, dass – wenn auch zum Teil oder zur Gänze durch den Hauptmieter – entweder in ihnen oder in einem an ihrer Stelle durchgeführten Aufbau eine Wohnung oder Geschäftsräumlichkeit errichtet werde,",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "2a. Mietgegenstände, die durch einen Zubau auf Grund einer nach dem 30. September 2006 erteilten Baubewilligung neu errichtet worden sind,",
+    "indent": 1
+   },
+   {
+    "style": "li",
+    "text": "3. Mietgegenstände, die im Wohnungseigentum stehen, sofern der Mietgegenstand in einem Gebäude gelegen ist, das auf Grund einer nach dem 8. Mai 1945 erteilten Baubewilligung neu errichtet worden ist.",
+    "indent": 1
+   },
+   {
+    "style": "abs",
+    "text": "(5) Die §§ 14 und 29 bis 36, nicht jedoch die übrigen Bestimmungen des I. und II. Hauptstückes, gelten für Mietgegenstände in einem Wirtschaftspark, das ist eine wirtschaftliche Einheit von ausschließlich zu Geschäftszwecken genutzten Gebäuden und Liegenschaften in (auf) denen jedoch nicht überwiegend Handelsgewerbe im Sinne der Gewerbeordnung 1973 betrieben werden.",
+    "indent": 0
+   }
+  ],
+  "meta": [],
+  "hit": {
+   "doc_id": "NOR40105099",
+   "kind": "norm",
+   "title": "Mietrechtsgesetz",
+   "subtitle": "§ 1",
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40105099/NOR40105099.xml",
+   "html_url": null,
+   "web_url": null,
+   "gesetzesnummer": "10002531",
+   "abbr": "MRG",
+   "section": "§ 1",
+   "section_num": "1",
+   "court_app": null,
+   "gz": null,
+   "date": null,
+   "doc_type": null,
+   "meta": {
+    "Kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 25/2009",
+    "In Kraft seit": "01.04.2009",
+    "Beachte": "zum Bezugszeitraum vgl. § 49f",
+    "Anmerkung": "1. Vgl. auch die Regelung über die Erhaltung von Wärmebereitungsgeräten im Teilanwendungsbereich des § 1 Abs. 4 MRG, BGBl. I Nr. 100/2014. 2. ÜR: Art. V Abs. 2, BGBl. Nr. 68/1991; Art. II II. Abschnitt, BGBl. Nr. 800/1993",
+    "Schlagworte": "Amtsraum, Hausfläche, Abstellfläche, Ladefläche, Parkfläche, genossenschaftlicher Nutzungsvertrag, Altenheim, Beherbergungsunternehmen, Garagierungsunternehmen, Spedition, Speditionsunternehmen, Beherbergungsbetrieb, Verkehrsunternehmen, Garagenbetrieb, Dienstwohnung, Naturalwohnung, Ledigenheim, Lehrlingsheim, Studentenheim, Schülerheim, Einfamilienhaus, Zweifamilienhaus, Dachgeschoßwohnung, Flughafenbetriebsunternehmen, Halbjahresvertrag, Ferienwohnung"
+   }
+  }
+ },
+ "versions": [
+  {
+   "doc_id": "NOR12032492",
+   "section": "§ 1",
+   "valid_from": "1991-03-01",
+   "valid_to": "1994-02-28",
+   "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. Nr. 68/1991",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "",
+    "nr": "68",
+    "jahr": "1991",
+    "label": "BGBl. Nr. 68/1991",
+    "query": "bgbl 68/1991",
+    "cite": "BGBl 1991/68"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12032492/NOR12032492.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR12032492",
+   "current": false,
+   "never": false,
+   "future": false,
+   "label": "01.03.1991 – 28.02.1994  geändert durch BGBl. Nr. 68/1991",
+   "span": "01.03.1991 – 28.02.1994",
+   "hit": {
+    "doc_id": "NOR12032492",
+    "kind": "norm",
+    "title": "Mietrechtsgesetz",
+    "subtitle": "§ 1",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12032492/NOR12032492.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR12032492",
+    "gesetzesnummer": "10002531",
+    "abbr": "MRG",
+    "section": "§ 1",
+    "section_num": "1",
+    "date": "1991-03-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. Nr. 68/1991",
+     "In Kraft seit": "1991-03-01",
+     "Außer Kraft": "1994-02-28"
+    }
+   }
+  },
+  {
+   "doc_id": "NOR12037203",
+   "section": "§ 1",
+   "valid_from": "1994-03-01",
+   "valid_to": "2001-12-31",
+   "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. Nr. 800/1993",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "",
+    "nr": "800",
+    "jahr": "1993",
+    "label": "BGBl. Nr. 800/1993",
+    "query": "bgbl 800/1993",
+    "cite": "BGBl 1993/800"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12037203/NOR12037203.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR12037203",
+   "current": false,
+   "never": false,
+   "future": false,
+   "label": "01.03.1994 – 31.12.2001  geändert durch BGBl. Nr. 800/1993",
+   "span": "01.03.1994 – 31.12.2001",
+   "hit": {
+    "doc_id": "NOR12037203",
+    "kind": "norm",
+    "title": "Mietrechtsgesetz",
+    "subtitle": "§ 1",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12037203/NOR12037203.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR12037203",
+    "gesetzesnummer": "10002531",
+    "abbr": "MRG",
+    "section": "§ 1",
+    "section_num": "1",
+    "date": "1994-03-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. Nr. 800/1993",
+     "In Kraft seit": "1994-03-01",
+     "Außer Kraft": "2001-12-31"
+    }
+   }
+  },
+  {
+   "doc_id": "NOR40026130",
+   "section": "§ 1",
+   "valid_from": "2002-01-01",
+   "valid_to": "2006-09-30",
+   "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 161/2001",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "I",
+    "nr": "161",
+    "jahr": "2001",
+    "label": "BGBl. I Nr. 161/2001",
+    "query": "bgbl i 161/2001",
+    "cite": "BGBl I 2001/161"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40026130/NOR40026130.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR40026130",
+   "current": false,
+   "never": false,
+   "future": false,
+   "label": "01.01.2002 – 30.09.2006  geändert durch BGBl. I Nr. 161/2001",
+   "span": "01.01.2002 – 30.09.2006",
+   "hit": {
+    "doc_id": "NOR40026130",
+    "kind": "norm",
+    "title": "Mietrechtsgesetz",
+    "subtitle": "§ 1",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40026130/NOR40026130.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR40026130",
+    "gesetzesnummer": "10002531",
+    "abbr": "MRG",
+    "section": "§ 1",
+    "section_num": "1",
+    "date": "2002-01-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 161/2001",
+     "In Kraft seit": "2002-01-01",
+     "Außer Kraft": "2006-09-30"
+    }
+   }
+  },
+  {
+   "doc_id": "NOR40080526",
+   "section": "§ 1",
+   "valid_from": "2006-10-01",
+   "valid_to": "2009-03-31",
+   "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 124/2006",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "I",
+    "nr": "124",
+    "jahr": "2006",
+    "label": "BGBl. I Nr. 124/2006",
+    "query": "bgbl i 124/2006",
+    "cite": "BGBl I 2006/124"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40080526/NOR40080526.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR40080526",
+   "current": false,
+   "never": false,
+   "future": false,
+   "label": "01.10.2006 – 31.03.2009  geändert durch BGBl. I Nr. 124/2006",
+   "span": "01.10.2006 – 31.03.2009",
+   "hit": {
+    "doc_id": "NOR40080526",
+    "kind": "norm",
+    "title": "Mietrechtsgesetz",
+    "subtitle": "§ 1",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40080526/NOR40080526.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR40080526",
+    "gesetzesnummer": "10002531",
+    "abbr": "MRG",
+    "section": "§ 1",
+    "section_num": "1",
+    "date": "2006-10-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 124/2006",
+     "In Kraft seit": "2006-10-01",
+     "Außer Kraft": "2009-03-31"
+    }
+   }
+  },
+  {
+   "doc_id": "NOR40105099",
+   "section": "§ 1",
+   "valid_from": "2009-04-01",
+   "valid_to": null,
+   "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 25/2009",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "I",
+    "nr": "25",
+    "jahr": "2009",
+    "label": "BGBl. I Nr. 25/2009",
+    "query": "bgbl i 25/2009",
+    "cite": "BGBl I 2009/25"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40105099/NOR40105099.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR40105099",
+   "current": true,
+   "never": false,
+   "future": false,
+   "label": "01.04.2009 – heute  geändert durch BGBl. I Nr. 25/2009  (geltend)",
+   "span": "01.04.2009 – heute",
+   "hit": {
+    "doc_id": "NOR40105099",
+    "kind": "norm",
+    "title": "Mietrechtsgesetz",
+    "subtitle": "§ 1",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40105099/NOR40105099.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR40105099",
+    "gesetzesnummer": "10002531",
+    "abbr": "MRG",
+    "section": "§ 1",
+    "section_num": "1",
+    "date": "2009-04-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 25/2009",
+     "In Kraft seit": "2009-04-01",
+     "Außer Kraft": null
+    }
+   }
+  }
+ ],
+ "docs": {
+  "NOR12032492": {
+   "doc_id": "NOR12032492",
+   "kind": "norm",
+   "title": "§ 1 MRG · Fassung 01.03.1991 – 28.02.1994",
+   "heading": "Geltungsbereich",
+   "blocks": [
+    {
+     "style": "h1",
+     "text": "I. Hauptstück",
+     "indent": 0
+    },
+    {
+     "style": "h2",
+     "text": "Miete",
+     "indent": 0
+    },
+    {
+     "style": "ptitle",
+     "text": "Geltungsbereich",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "§ 1. (1) Dieses Bundesgesetz gilt für die Miete von Wohnungen, einzelnen Wohnungsteilen oder Geschäftsräumlichkeiten aller Art (wie im besonderen von Geschäftsräumen, Magazinen, Werkstätten, Arbeitsräumen, Amts- oder Kanzleiräumen) samt den etwa mitgemieteten (§ 1091 ABGB) Haus- oder Grundflächen (wie im besonderen von Hausgärten, Abstell-, Lade- oder Parkflächen) und für die genossenschaftlichen Nutzungsverträge über derartige Objekte (im folgenden Mietgegenstände genannt); in diesem Bundesgesetz wird unter Mietvertrag auch der genossenschaftliche Nutzungsvertrag, unter Mietzins auch das auf Grund eines genossenschaftlichen Nutzungsvertrages zu bezahlende Nutzungsentgelt verstanden.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(2) In den Anwendungsbereich dieses Bundesgesetzes fallen nicht",
+     "indent": 0
+    },
+    {
+     "style": "li",
+     "text": "1. Mietgegenstände, die im Rahmen des Betriebes eines Beherbergungs-, Garagierungs-, Verkehrs-, Speditions- oder Lagerhausunternehmens oder eines hiefür besonders eingerichteten Heims für ledige oder betagte Menschen, Lehrlinge, jugendliche Arbeitnehmer, Schüler oder Studenten vermietet werden,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "2. Wohnungen, die auf Grund eines Dienstverhältnisses oder im Zusammenhang mit einem solchen als Dienst-, Natural- oder Werkswohnung überlassen werden,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "3. Mietverträge, die durch Ablauf der Zeit ohne Kündigung erlöschen, sofern die ursprüngliche oder verlängerte vertragsmäßige Dauer ein halbes Jahr nicht übersteigt,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "4. Wohnungen oder Wohnräume, die vom Mieter bloß als Zweitwohnung zu Zwecken der Erholung oder der Freizeitgestaltung gemietet werden.",
+     "indent": 1
+    },
+    {
+     "style": "abs",
+     "text": "(3) Für Mietgegenstände in Gebäuden, die von einer gemeinnützigen Bauvereinigung im eigenen Namen errichtet worden sind, gelten die Bestimmungen dieses Bundesgesetzes nach Maßgabe des § 20 des Wohnungsgemeinnützigkeitsgesetzes.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(4) Die §§ 14, 29 bis 36, 45, 46 und 49, nicht jedoch die übrigen Bestimmungen des I. und II. Hauptstückes, gelten für",
+     "indent": 0
+    },
+    {
+     "style": "li",
+     "text": "1. Mietgegenstände, die in Gebäuden gelegen sind, die ohne Zuhilfenahme öffentlicher Mittel auf Grund einer nach dem 30. Juni 1953 erteilten Baubewilligung neu errichtet worden sind,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "2. Wohnungen in einem Wohnhaus mit nicht mehr als zwei selbständigen Wohnungen, wobei Wohnräume, die nachträglich durch einen Ausbau des Dachbodens neu geschaffen wurden oder werden, nicht zählen,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "3. Mietgegenstände, die im Wohnungseigentum stehen, sofern der Mietgegenstand in einem Gebäude gelegen ist, das auf Grund einer nach dem 8. Mai 1945 erteilten Baubewilligung neu errichtet worden ist.",
+     "indent": 1
+    }
+   ],
+   "meta": [
+    [
+     "Fassung",
+     "01.03.1991 – 28.02.1994"
+    ]
+   ],
+   "hit": {
+    "doc_id": "NOR12032492",
+    "kind": "norm",
+    "title": "Mietrechtsgesetz",
+    "subtitle": "§ 1",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12032492/NOR12032492.xml",
+    "html_url": null,
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR12032492",
+    "gesetzesnummer": "10002531",
+    "abbr": "MRG",
+    "section": "§ 1",
+    "section_num": "1",
+    "court_app": null,
+    "gz": null,
+    "date": "1991-03-01",
+    "doc_type": null,
+    "meta": {
+     "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. Nr. 68/1991",
+     "In Kraft seit": "01.03.1991",
+     "Außer Kraft": "28.02.1994",
+     "Kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. Nr. 68/1991",
+     "Anmerkung": "ÜR: Art. V Abs. 2, BGBl. Nr. 68/1991",
+     "Schlagworte": "Amtsraum, Hausfläche, Abstellfläche, Ladefläche, Altenheim, Beherbergungsunternehmen, Garagierungsunternehmen, Spedition, Speditionsunternehmen, Beherbergungsbetrieb, Verkehrsunternehmen, Garagenbetrieb, Dienstwohnung, Naturalwohnung, Ledigenheim, Lehrlingsheim, Studentenheim, Schülerheim, Einfamilienhaus, Zweifamilienhaus, Dachgeschoßwohnung"
+    }
+   }
+  },
+  "NOR40105099": {
+   "doc_id": "NOR40105099",
+   "kind": "norm",
+   "title": "§ 1 MRG · Fassung 01.04.2009 – heute",
+   "heading": "Geltungsbereich",
+   "blocks": [
+    {
+     "style": "h1",
+     "text": "I. Hauptstück",
+     "indent": 0
+    },
+    {
+     "style": "h2",
+     "text": "Miete",
+     "indent": 0
+    },
+    {
+     "style": "ptitle",
+     "text": "Geltungsbereich",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "§ 1. (1) Dieses Bundesgesetz gilt für die Miete von Wohnungen, einzelnen Wohnungsteilen oder Geschäftsräumlichkeiten aller Art (wie im besonderen von Geschäftsräumen, Magazinen, Werkstätten, Arbeitsräumen, Amts- oder Kanzleiräumen) samt den etwa mitgemieteten (§ 1091 ABGB) Haus- oder Grundflächen (wie im besonderen von Hausgärten, Abstell-, Lade- oder Parkflächen) und für die genossenschaftlichen Nutzungsverträge über derartige Objekte (im folgenden Mietgegenstände genannt); in diesem Bundesgesetz wird unter Mietvertrag auch der genossenschaftliche Nutzungsvertrag, unter Mietzins auch das auf Grund eines genossenschaftlichen Nutzungsvertrages zu bezahlende Nutzungsentgelt verstanden.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(2) In den Anwendungsbereich dieses Bundesgesetzes fallen nicht",
+     "indent": 0
+    },
+    {
+     "style": "li",
+     "text": "1. Mietgegenstände, die im Rahmen des Betriebes eines Beherbergungs-, Garagierungs-, Verkehrs-, Flughafenbetriebs-, Speditions- oder Lagerhausunternehmens oder eines hiefür besonders eingerichteten Heimes für ledige oder betagte Menschen, Lehrlinge, jugendliche Arbeitnehmer, Schüler oder Studenten vermietet werden,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "1a. Wohnungen oder Wohnräume, die von einer karitativen oder humanitären Organisation im Rahmen sozialpädagogisch betreuten Wohnens vermietet werden,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "2. Wohnungen, die auf Grund eines Dienstverhältnisses oder im Zusammenhang mit einem solchen als Dienst-, Natural- oder Werkswohnung überlassen werden,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "3. Mietverträge, die durch Ablauf der Zeit ohne Kündigung erlöschen, sofern die ursprüngliche oder verlängerte vertragsmäßige Dauer ein halbes Jahr nicht übersteigt und der Mietgegenstand",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "a) eine Geschäftsräumlichkeit oder",
+     "indent": 2
+    },
+    {
+     "style": "li",
+     "text": "b) eine Wohnung der Ausstattungskategorie A oder B (§ 15a Abs. 1 Z 1 und 2) ist und der Mieter diese nur zum schriftlich vereinbarten Zweck der Nutzung als Zweitwohnung wegen eines durch Erwerbstätigkeit verursachten vorübergehenden Ortswechsels mietet,",
+     "indent": 2
+    },
+    {
+     "style": "li",
+     "text": "4. Wohnungen oder Wohnräume, die vom Mieter bloß als Zweitwohnung zu Zwecken der Erholung oder der Freizeitgestaltung gemietet werden; eine Zweitwohnung im Sinne der Z 3 und 4 liegt vor, wenn daneben ein gewöhnlicher Aufenthalt im Sinne des § 66 JN besteht,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "5. Mietgegenstände in einem Gebäude mit nicht mehr als zwei selbständigen Wohnungen oder Geschäftsräumlichkeiten, wobei Räume, die nachträglich durch einen Ausbau des Dachbodens neu geschaffen wurden oder werden, nicht zählen.",
+     "indent": 1
+    },
+    {
+     "style": "abs",
+     "text": "(3) Für Mietgegenstände in Gebäuden, die von einer gemeinnützigen Bauvereinigung im eigenen Namen errichtet worden sind, gelten die Bestimmungen dieses Bundesgesetzes nach Maßgabe des § 20 des Wohnungsgemeinnützigkeitsgesetzes.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(4) Die §§ 14, 16b, 29 bis 36, 45, 46 und 49, nicht jedoch die übrigen Bestimmungen des I. und II. Hauptstückes, gelten für",
+     "indent": 0
+    },
+    {
+     "style": "li",
+     "text": "1. Mietgegenstände, die in Gebäuden gelegen sind, die ohne Zuhilfenahme öffentlicher Mittel auf Grund einer nach dem 30. Juni 1953 erteilten Baubewilligung neu errichtet worden sind,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "2. Mietgegenstände, die durch den Ausbau eines Dachbodens oder einen Aufbau auf Grund einer nach dem 31. Dezember 2001 erteilten Baubewilligung neu errichtet worden sind, sowie unausgebaute Dachbodenräumlichkeiten, die mit der Abrede vermietet werden, dass – wenn auch zum Teil oder zur Gänze durch den Hauptmieter – entweder in ihnen oder in einem an ihrer Stelle durchgeführten Aufbau eine Wohnung oder Geschäftsräumlichkeit errichtet werde,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "2a. Mietgegenstände, die durch einen Zubau auf Grund einer nach dem 30. September 2006 erteilten Baubewilligung neu errichtet worden sind,",
+     "indent": 1
+    },
+    {
+     "style": "li",
+     "text": "3. Mietgegenstände, die im Wohnungseigentum stehen, sofern der Mietgegenstand in einem Gebäude gelegen ist, das auf Grund einer nach dem 8. Mai 1945 erteilten Baubewilligung neu errichtet worden ist.",
+     "indent": 1
+    },
+    {
+     "style": "abs",
+     "text": "(5) Die §§ 14 und 29 bis 36, nicht jedoch die übrigen Bestimmungen des I. und II. Hauptstückes, gelten für Mietgegenstände in einem Wirtschaftspark, das ist eine wirtschaftliche Einheit von ausschließlich zu Geschäftszwecken genutzten Gebäuden und Liegenschaften in (auf) denen jedoch nicht überwiegend Handelsgewerbe im Sinne der Gewerbeordnung 1973 betrieben werden.",
+     "indent": 0
+    }
+   ],
+   "meta": [
+    [
+     "Fassung",
+     "01.04.2009 – heute"
+    ]
+   ],
+   "hit": {
+    "doc_id": "NOR40105099",
+    "kind": "norm",
+    "title": "Mietrechtsgesetz",
+    "subtitle": "§ 1",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40105099/NOR40105099.xml",
+    "html_url": null,
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1981/520/P1/NOR40105099",
+    "gesetzesnummer": "10002531",
+    "abbr": "MRG",
+    "section": "§ 1",
+    "section_num": "1",
+    "court_app": null,
+    "gz": null,
+    "date": "2009-04-01",
+    "doc_type": null,
+    "meta": {
+     "kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 25/2009",
+     "In Kraft seit": "01.04.2009",
+     "Außer Kraft": null,
+     "Kundmachung": "BGBl. Nr. 520/1981 zuletzt geändert durch BGBl. I Nr. 25/2009",
+     "Beachte": "zum Bezugszeitraum vgl. § 49f",
+     "Anmerkung": "1. Vgl. auch die Regelung über die Erhaltung von Wärmebereitungsgeräten im Teilanwendungsbereich des § 1 Abs. 4 MRG, BGBl. I Nr. 100/2014. 2. ÜR: Art. V Abs. 2, BGBl. Nr. 68/1991; Art. II II. Abschnitt, BGBl. Nr. 800/1993",
+     "Schlagworte": "Amtsraum, Hausfläche, Abstellfläche, Ladefläche, Parkfläche, genossenschaftlicher Nutzungsvertrag, Altenheim, Beherbergungsunternehmen, Garagierungsunternehmen, Spedition, Speditionsunternehmen, Beherbergungsbetrieb, Verkehrsunternehmen, Garagenbetrieb, Dienstwohnung, Naturalwohnung, Ledigenheim, Lehrlingsheim, Studentenheim, Schülerheim, Einfamilienhaus, Zweifamilienhaus, Dachgeschoßwohnung, Flughafenbetriebsunternehmen, Halbjahresvertrag, Ferienwohnung"
+    }
+   }
+  }
+ }
+}
