@@ -23,7 +23,21 @@ type versionView struct {
 	law      *rpc.Session // the session we came from (to return with Esc)
 	lawDoc   string
 	diff     bool
+	cmp      *comparison // diff / Fassungsvergleich shown (nil: one version)
 }
+
+// comparison is a diff in the reader, shown as side-by-side (old left, new right, paragraphs
+// level) or as markup (one text, struck red / underlined green); `s` switches.
+type comparison struct {
+	kind           string // "current" (viewed Fassung ↔ geltende) | "previous" (d) | "watch"
+	old, new       rpc.Version
+	markup         *rpc.Doc  // word diff as one text
+	side           *rpc.Side // nil: bridge < 0.3.0 → markup only
+	lTitle, rTitle string
+}
+
+// sideMinWidth: below this terminal width side-by-side falls back to markup.
+const sideMinWidth = 100
 
 func (a *App) normPart() *Part {
 	p := a.reader.CursorPart()
@@ -67,7 +81,7 @@ func (a *App) expandHistory(r *resultsOverlay, it resultItem) tea.Cmd {
 			cur := r.list.Cursor
 			r.refilter()
 			r.list.Cursor = min(cur+1, len(r.shown)-1)
-			it.hit.Subtitle = fmt.Sprintf("%d Fassungen · Enter öffnet · d Diff zur vorigen", len(vs))
+			it.hit.Subtitle = fmt.Sprintf("%d Fassungen · Enter öffnet · c Vergleich mit geltender · d Diff zur vorigen", len(vs))
 			return nil
 		})))
 }
@@ -96,7 +110,19 @@ func (a *App) openVersionHit(h rpc.Hit) tea.Cmd {
 	if !ok || v.Hit == nil {
 		return nil
 	}
-	return a.openVersion(v, nil, 0)
+	base := h.MetaString("base")
+	if base == "" {
+		return a.openVersion(v, nil, 0)
+	}
+	// all versions of the § (cached in the bridge), so that c (Vergleich) and < > work
+	return a.call("norm_history", map[string]any{"doc_id": base}, typed(func(a *App, vs []rpc.Version, err error) tea.Cmd {
+		for i := range vs {
+			if err == nil && vs[i].DocID == v.DocID {
+				return a.openVersion(vs[i], vs, i)
+			}
+		}
+		return a.openVersion(v, nil, 0)
+	}))
 }
 
 // openVersion shows one version of a § in the reader ("Fassung … " in the header).
@@ -161,7 +187,7 @@ func (a *App) showVersions(vs []rpc.Version, base string) tea.Cmd {
 		title = "Fassungen · " + strings.Split(p.Doc.Title, " · ")[0]
 	}
 	r := &resultsOverlay{purpose: "versions", title: fmt.Sprintf("%s · %d", title, len(vs)),
-		hints: "Enter öffnen · d Diff zur vorigen · c Diff zur geltenden · Esc schließen"}
+		hints: "Enter öffnen · c Vergleich mit geltender · d Diff zur vorigen · Esc schließen"}
 	for i := len(vs) - 1; i >= 0; i-- {
 		r.items = append(r.items, resultItem{hit: versionHit(vs[i], base)})
 	}
@@ -200,20 +226,11 @@ func (a *App) showVersions(vs []rpc.Version, base string) tea.Cmd {
 			a.pop()
 			return a.openDiff(vs[i-1], vs[i], vs, i), true
 		case "c":
-			cur := -1
-			for n := range vs {
-				if vs[n].Current {
-					cur = n
-				}
-			}
-			if cur < 0 || cur == i {
-				return a.toastCmd("", "Das ist die geltende Fassung", "info"), true
+			if cur := currentIdx(vs); cur < 0 || cur == i {
+				return a.nothingToCompare(cur), true
 			}
 			a.pop()
-			if i < cur {
-				return a.openDiff(vs[i], vs[cur], vs, cur), true
-			}
-			return a.openDiff(vs[cur], vs[i], vs, i), true
+			return a.openCompare(vs, i), true
 		}
 		return nil, false
 	}
@@ -221,12 +238,80 @@ func (a *App) showVersions(vs []rpc.Version, base string) tea.Cmd {
 	return nil
 }
 
-// openDiff shows the word diff old → new in the reader (struck red / underlined green).
+// openDiff shows what changed old → new (d: the version before) – side-by-side or markup.
 func (a *App) openDiff(old, new rpc.Version, list []rpc.Version, idx int) tea.Cmd {
 	title := fmt.Sprintf("%s · Änderungen %s → %s", new.Section, germanDate(old.ValidFrom), germanDate(new.ValidFrom))
 	if new.Change != nil {
 		title += " · " + new.Change.Label
 	}
+	c := &comparison{kind: "previous", old: old, new: new,
+		lTitle: "Fassung " + versionSpan(old), rTitle: "Fassung " + versionSpan(new)}
+	if new.Current {
+		c.rTitle = "geltende Fassung " + versionSpan(new)
+	}
+	return a.loadCompare(c, title, list, idx)
+}
+
+func currentIdx(vs []rpc.Version) int {
+	for i := range vs {
+		if vs[i].Current {
+			return i
+		}
+	}
+	return -1
+}
+
+// nothingToCompare: c on the geltende Fassung (or without one in the RIS).
+func (a *App) nothingToCompare(cur int) tea.Cmd {
+	if cur < 0 {
+		return a.toastCmd("", "Keine geltende Fassung im RIS – nichts zu vergleichen", "info")
+	}
+	return a.toastCmd("", "Geltende Fassung – nichts zu vergleichen", "info")
+}
+
+// openCompare: Fassungsvergleich of version i with the geltende Fassung (older left, newer
+// right – for a future version the geltende is the older one).
+func (a *App) openCompare(list []rpc.Version, i int) tea.Cmd {
+	cur := currentIdx(list)
+	if cur < 0 || cur == i || i < 0 || i >= len(list) {
+		return a.nothingToCompare(cur)
+	}
+	v, g := list[i], list[cur]
+	c := &comparison{kind: "current", old: v, new: g,
+		lTitle: "Fassung " + versionSpan(v), rTitle: "geltende Fassung " + versionSpan(g)}
+	if i > cur {
+		c.old, c.new = g, v
+		c.lTitle, c.rTitle = "geltende Fassung "+versionSpan(g), "künftige Fassung "+versionSpan(v)
+	}
+	what := g.Section
+	if g.Hit != nil && rpc.S(g.Hit.Abbr) != "" {
+		what += " " + rpc.S(g.Hit.Abbr)
+	}
+	title := what + " · Vergleich mit der geltenden Fassung"
+	return a.loadCompare(c, title, list, i)
+}
+
+// compareCurrent is c in the text: viewed Fassung ↔ geltende; in the Vergleich again → back
+// to the Fassung alone.
+func (a *App) compareCurrent() tea.Cmd {
+	v := a.vview
+	if v == nil {
+		return a.toastCmd("", "Fassungsvergleich: zuerst eine ältere Fassung öffnen (f bzw. r → Fassungen)", "info")
+	}
+	if v.cmp != nil && v.cmp.kind == "current" && v.idx < len(v.versions) {
+		return a.openVersion(v.versions[v.idx], v.versions, v.idx)
+	}
+	if len(v.versions) == 0 || v.idx >= len(v.versions) {
+		return a.toastCmd("", "Vergleich mit der geltenden Fassung: zuerst eine Fassung öffnen (f)", "info")
+	}
+	if cur := currentIdx(v.versions); cur < 0 || cur == v.idx {
+		return a.nothingToCompare(cur)
+	}
+	return a.openCompare(v.versions, v.idx)
+}
+
+// loadCompare fetches the word diff plus the side-by-side rows (one call) and shows them.
+func (a *App) loadCompare(c *comparison, title string, list []rpc.Version, idx int) tea.Cmd {
 	back, backDoc := a.session, ""
 	if p := a.reader.CursorPart(); p != nil {
 		backDoc = p.Doc.DocID
@@ -235,19 +320,134 @@ func (a *App) openDiff(old, new rpc.Version, list []rpc.Version, idx int) tea.Cm
 		back, backDoc = a.vview.law, a.vview.lawDoc
 	}
 	a.loading++
-	return tea.Batch(a.startSpin(), a.call("norm_diff", map[string]any{"a": old.DocID, "b": new.DocID, "title": title},
+	return tea.Batch(a.startSpin(), a.call("norm_diff", map[string]any{"a": c.old.DocID, "b": c.new.DocID, "title": title, "side": true},
 		typed(func(a *App, d rpc.Doc, err error) tea.Cmd {
 			a.loading--
 			if err != nil {
 				return a.toastCmd("", "Diff nicht möglich: "+errText(err), "error")
 			}
-			cmd := a.applyOpened(rpc.Opened{Kind: "doc", Doc: &d}, openCtx{})
-			a.vview = &versionView{versions: list, idx: idx, law: back, lawDoc: backDoc, diff: true}
-			if d.Diff != nil {
-				a.viewBadge = fmt.Sprintf("Diff +%d −%d", d.Diff.Added, d.Diff.Removed)
-			}
-			return cmd
+			c.side, d.Side = d.Side, nil
+			c.markup = &d
+			a.vview = &versionView{versions: list, idx: idx, law: back, lawDoc: backDoc, diff: true, cmp: c}
+			return a.showCompare(true)
 		})))
+}
+
+// compareLayout: what the comparison shows now – "side" or "markup" (chosen layout, but
+// markup when the terminal is too narrow or the bridge sent no side-by-side rows).
+func (a *App) compareLayout() string {
+	v := a.vview
+	if v == nil || v.cmp == nil || v.cmp.side == nil || a.cmpLayout == "markup" || a.w < sideMinWidth {
+		return "markup"
+	}
+	return "side"
+}
+
+// showCompare puts the comparison into the reader in the current layout (cursor stays at
+// the same paragraph where it can).
+func (a *App) showCompare(announce bool) tea.Cmd {
+	v := a.vview
+	if v == nil || v.cmp == nil {
+		return nil
+	}
+	c := v.cmp
+	keep := ""
+	if a.single != nil && (strings.HasPrefix(a.single.DocID, "cmp:") || strings.HasPrefix(a.single.DocID, "diff:")) {
+		_, b, _ := a.reader.CursorBlock()
+		if b >= 0 && b < len(a.single.Blocks) {
+			keep = a.single.Blocks[b].Text
+		}
+	}
+	layout := a.compareLayout()
+	var cmd tea.Cmd
+	if layout == "side" {
+		doc := c.side.Doc
+		info := &rpc.DiffInfo{A: c.old.DocID, B: c.new.DocID}
+		if c.markup.Diff != nil {
+			info.Added, info.Removed = c.markup.Diff.Added, c.markup.Diff.Removed
+		}
+		var left []rpc.DiffMark
+		for _, m := range c.side.Marks {
+			if m.Side == "old" {
+				left = append(left, m)
+			} else {
+				info.Marks = append(info.Marks, m)
+			}
+		}
+		doc.Diff = info
+		cmd = a.applyOpened(rpc.Opened{Kind: "doc", Doc: &doc}, openCtx{})
+		a.reader.SetSide(&SideView{Left: c.side.Left, Marks: left, LTitle: c.lTitle, RTitle: c.rTitle})
+	} else {
+		doc := *c.markup
+		cmd = a.applyOpened(rpc.Opened{Kind: "doc", Doc: &doc}, openCtx{})
+	}
+	a.vview = v
+	a.layout()
+	if keep != "" {
+		k := []rune(keep)
+		a.reader.GotoText(string(k[:min(len(k), 40)]), 0)
+		a.syncTOC(false)
+	}
+	a.viewBadge = a.compareBadge()
+	if announce && layout == "markup" && a.cmpLayout != "markup" && c.side != nil {
+		return tea.Batch(cmd, a.toastCmd("", fmt.Sprintf("Zu schmal für side-by-side (< %d Spalten) – Markup", sideMinWidth), "info"))
+	}
+	return cmd
+}
+
+// compareBadge: "Fassung 01.03.1991 ↔ geltend · +12 −5 · side-by-side" (header).
+func (a *App) compareBadge() string {
+	c := a.vview.cmp
+	counts := ""
+	if c.markup != nil && c.markup.Diff != nil {
+		counts = fmt.Sprintf("+%d −%d", c.markup.Diff.Added, c.markup.Diff.Removed)
+	}
+	layout := "side-by-side"
+	if a.compareLayout() == "markup" {
+		layout = "Markup"
+	}
+	switch c.kind {
+	case "current":
+		what := "Fassung " + germanDate(c.old.ValidFrom) + " ↔ geltend"
+		if c.new.Future {
+			what = "geltend ↔ künftig ab " + germanDate(c.new.ValidFrom)
+		}
+		return what + " · " + counts + " · " + layout
+	}
+	return "Diff " + counts + " · " + layout
+}
+
+// toggleCompareLayout is s in a comparison: side-by-side ↔ markup (remembered).
+func (a *App) toggleCompareLayout() tea.Cmd {
+	v := a.vview
+	if v == nil || v.cmp == nil {
+		return a.toastCmd("", "s wechselt im Vergleich zwischen side-by-side und Markup – c vergleicht mit der geltenden Fassung", "info")
+	}
+	if v.cmp.side == nil {
+		return a.toastCmd("", "Side-by-side braucht eine neuere Bridge (uv sync) – Markup", "warning")
+	}
+	if a.cmpLayout == "markup" {
+		a.cmpLayout = "side"
+	} else {
+		a.cmpLayout = "markup"
+	}
+	save := a.call("set_setting", map[string]any{"key": "compare_layout", "value": a.cmpLayout}, nil)
+	if a.cmpLayout == "side" && a.w < sideMinWidth {
+		a.viewBadge = a.compareBadge()
+		return tea.Batch(save, a.toastCmd("", fmt.Sprintf("Side-by-side gewählt – braucht ≥ %d Spalten, bis dahin Markup", sideMinWidth), "info"))
+	}
+	return tea.Batch(save, a.showCompare(false))
+}
+
+// relayoutCompare: after a resize the comparison may have to change between side and markup.
+func (a *App) relayoutCompare() tea.Cmd {
+	if a.vview == nil || a.vview.cmp == nil {
+		return nil
+	}
+	if (a.reader.Side != nil) != (a.compareLayout() == "side") {
+		return a.showCompare(true)
+	}
+	return nil
 }
 
 // stepVersion: < / > while a version is shown → older / newer version (diff stays a diff).
@@ -262,6 +462,13 @@ func (a *App) stepVersion(d int) tea.Cmd {
 			return a.noEarlier(v.versions[0])
 		}
 		return a.toastCmd("", "Keine spätere Fassung im RIS", "info")
+	}
+	if v.cmp != nil && v.cmp.kind == "current" {
+		if v.versions[i].Current {
+			return tea.Batch(a.openVersion(v.versions[i], v.versions, i),
+				a.toastCmd("", "Geltende Fassung – nichts zu vergleichen", "info"))
+		}
+		return a.openCompare(v.versions, i)
 	}
 	if v.diff {
 		if i == 0 {
@@ -592,24 +799,9 @@ func (w *watchOverlay) Update(a *App, msg tea.Msg) tea.Cmd {
 
 // openDiffIDs: diff of two documents by id with a given title (watchlist).
 func (a *App) openDiffIDs(old, new rpc.Version, title string) tea.Cmd {
-	back, backDoc := a.session, ""
-	if p := a.reader.CursorPart(); p != nil {
-		backDoc = p.Doc.DocID
-	}
-	a.loading++
-	return tea.Batch(a.startSpin(), a.call("norm_diff", map[string]any{"a": old.DocID, "b": new.DocID, "title": title},
-		typed(func(a *App, d rpc.Doc, err error) tea.Cmd {
-			a.loading--
-			if err != nil {
-				return a.toastCmd("", "Diff nicht möglich: "+errText(err), "error")
-			}
-			cmd := a.applyOpened(rpc.Opened{Kind: "doc", Doc: &d}, openCtx{})
-			a.vview = &versionView{law: back, lawDoc: backDoc, diff: true}
-			if d.Diff != nil {
-				a.viewBadge = fmt.Sprintf("Diff +%d −%d", d.Diff.Added, d.Diff.Removed)
-			}
-			return cmd
-		})))
+	a.vview = nil
+	c := &comparison{kind: "watch", old: old, new: new, lTitle: "zuletzt gesehen", rTitle: "jetzt geltend"}
+	return a.loadCompare(c, title, nil, 0)
 }
 
 func (w *watchOverlay) View(a *App) string {
