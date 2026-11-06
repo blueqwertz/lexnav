@@ -181,6 +181,20 @@ async def test_search_law_streams_groups():
     assert res["checked"] == 20 and not res["limited"]
 
 
+async def test_search_law_keeps_open_documents_cached(monkeypatch):
+    """A whole-law search must not evict the §§ on screen (r/marks/history need them)."""
+    import ris_core.bridge as bridge_mod
+    monkeypatch.setattr(bridge_mod, "DOC_CACHE", 5)
+    b = make_bridge()
+    b.units = "codepoint"
+    law = law_fixture(b, n=20, failing=())
+    opened = await b.session_open(law)
+    on_screen = [d["doc"]["doc_id"] for d in opened["docs"]]
+    await b.dispatch("session_search", {"key": "1", "start": on_screen[0], "text": "frist"}, lambda e: None)
+    assert all(doc_id in b.docs for doc_id in on_screen)
+    await b.dispatch("references", {"key": "1", "doc_id": on_screen[0]}, None)   # no KeyError / None
+
+
 def test_find_sections():
     entries = [TocEntry(str(i), f"§ {i}", str(i), heading=h) for i, h in
                [(1, "Geltungsbereich"), (25, None), ("25a", "Frist"), (250, None)]]
