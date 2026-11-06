@@ -60,7 +60,9 @@ func (a *App) singleID() string {
 	return ""
 }
 
-type hitPos struct{ index, block, off int }
+// hitPos orders hits by position; side-by-side: in one row the old version (left, side 0)
+// comes before the new one (side 1, where the cursor is).
+type hitPos struct{ index, block, side, off int }
 
 func (p hitPos) less(o hitPos) bool {
 	if p.index != o.index {
@@ -69,10 +71,19 @@ func (p hitPos) less(o hitPos) bool {
 	if p.block != o.block {
 		return p.block < o.block
 	}
+	if p.side != o.side {
+		return p.side < o.side
+	}
 	return p.off < o.off
 }
 
-func posOf(m rpc.SearchMatch) hitPos { return hitPos{m.Index, m.Block, m.Start} }
+func posOf(m rpc.SearchMatch) hitPos {
+	side := 1
+	if m.Side == "old" {
+		side = 0
+	}
+	return hitPos{m.Index, m.Block, side, m.Start}
+}
 
 func (f *findBar) Name() string { return "find" }
 func (f *findBar) Busy() bool   { return f.busy }
@@ -135,7 +146,7 @@ func (a *App) cursorHitPos() hitPos {
 	if p := a.reader.CursorPart(); p != nil {
 		idx = p.Index
 	}
-	return hitPos{idx, block, off}
+	return hitPos{idx, block, 1, off}
 }
 
 func (f *findBar) resort() {
@@ -274,14 +285,18 @@ func (a *App) gotoFind(i int, hint string) tea.Cmd {
 	i = ((i % len(f.order)) + len(f.order)) % len(f.order)
 	f.cur = i
 	m := f.matches[f.order[i]]
-	for _, p := range a.reader.Parts {
-		p.Temp = nil
-	}
+	a.reader.ClearTemp()
 	var cmd tea.Cmd
 	if m.Index < 0 { // single document: part 0
 		if len(a.reader.Parts) > 0 && m.Block >= 0 {
-			a.reader.Parts[0].Temp = &TempMark{m.Block, m.Start, m.End}
-			a.reader.GotoBlock(0, m.Block, m.Start)
+			if m.Side == "old" && a.reader.Side != nil {
+				// side-by-side: a hit in the old version – highlighted left, cursor on its row
+				a.reader.Side.Temp = &TempMark{m.Block, m.Start, m.End}
+				a.reader.GotoBlock(0, m.Block, 0)
+			} else {
+				a.reader.Parts[0].Temp = &TempMark{m.Block, m.Start, m.End}
+				a.reader.GotoBlock(0, m.Block, m.Start)
+			}
 		}
 		a.focus = "reader"
 		cmd = a.afterMove()
@@ -328,9 +343,7 @@ func (a *App) stepFind(d int) tea.Cmd {
 func (a *App) endFind(f *findBar) {
 	f.stop()
 	f.busy, f.pending = false, false
-	for _, p := range a.reader.Parts {
-		p.Temp = nil
-	}
+	a.reader.ClearTemp()
 	a.pop()
 	a.focus = "reader"
 }

@@ -180,6 +180,15 @@ ersten Treffer hinter dem Cursor, sobald kein näherer mehr eintreffen kann.
   künftige und „nie in Kraft“ (gleichtägig ersetzt) werden markiert. Gecacht 24 h (`hist:`).
 * **Diff:** `difflib` über Wort-Token beider Fassungen mit Block-Trennern → Blöcke mit
   `=`/`-`/`+`-Segmenten; Go zeigt sie im Reader (rot/durchgestrichen, grün/unterstrichen).
+* **Fassungsvergleich side-by-side:** `align_blocks` richtet die Absätze aus – `SequenceMatcher`
+  über die (whitespace-normierten) Blocktexte paart unveränderte Absätze exakt; in den geänderten
+  Bereichen paart eine reihenfolgetreue DP die Absätze mit maximaler Wort-Ähnlichkeit (≥ 0,3),
+  der Rest wird „entfernt“/„neu“. Je Paar ein eigener Wort-Diff → Marken je Seite.
+  `norm_diff {side: true}` liefert zusätzlich `side = {doc, left, marks}`: zwei gleich lange
+  Blocklisten (Stil `gap` für leere Zellen), das rechte Dokument wird gemerkt, `doc_search`
+  sucht darin **und** in der linken Seite (`side: old|new`). Go: `Reader.Side` legt beide Seiten
+  zeilengleich aus (die kürzere Seite bekommt Leerzeilen), Cursor/Auswahl rechts. Bridge 0.3.0;
+  ältere Bridges ohne `side` → nur Markup.
 * **Stichtag:** TOC mit `Fassung.FassungVom` – wird nicht als TOC des Gesetzes gespeichert.
 * **Judikatur zum §:** RIS-Judikatur `Norm=ABGB §879` für Justiz, VwGH, VfGH, BVwG parallel,
   gestreamt, neueste zuerst, gecacht 24 h.

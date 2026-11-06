@@ -132,7 +132,7 @@ func withDocFixture(t *testing.T, f *fake, name string) (docFixture, recording) 
 }
 
 func hitPosOf(h map[string]any) hitPos {
-	return hitPos{int(h["index"].(float64)), int(h["block"].(float64)), int(h["start"].(float64))}
+	return hitPos{int(h["index"].(float64)), int(h["block"].(float64)), 1, int(h["start"].(float64))}
 }
 
 func TestFindInEveryDocumentType(t *testing.T) {

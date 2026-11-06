@@ -92,6 +92,7 @@ type App struct {
 	watches      []rpc.Watch
 	vview        *versionView
 	viewBadge    string
+	cmpLayout    string // Fassungsvergleich: "side" (side-by-side) | "markup" (setting compare_layout)
 	lastFind     *findBar // Strg+F: last query + hits
 	mouseDown    bool
 	startSearch  bool
@@ -142,6 +143,10 @@ func (a *App) setting(k string) string {
 
 func (a *App) onHello(h rpc.Hello) tea.Cmd {
 	a.hello = &h
+	a.cmpLayout = "side"
+	if a.setting("compare_layout") == "markup" {
+		a.cmpLayout = "markup"
+	}
 	if v := a.setting("mode"); v == "ris" || v == "kodex" {
 		a.reader.Mode = v
 	}
@@ -218,6 +223,15 @@ func (a *App) geom() geometry {
 	if !a.summaryVisible {
 		g.sumW = 0
 	}
+	if a.reader.Side != nil { // side-by-side: both columns need the room
+		g.sumW = 0
+		if a.w < 160 {
+			g.tocW = 0
+		}
+		if a.w < 140 {
+			g.griffW = 6
+		}
+	}
 	width := func() int {
 		used := g.griffW + 1
 		if g.tocW > 0 {
@@ -265,9 +279,10 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 	switch m := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.w, a.h = m.Width, m.Height
+		cmd := a.relayoutCompare()
 		a.layout()
 		a.syncTOC(true)
-		return nil
+		return cmd
 	case tea.BackgroundColorMsg:
 		if m.IsDark() {
 			a.detected = "dark"
@@ -423,6 +438,9 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 	case "o":
 		return a.openBrowser()
 	case "s":
+		if a.vview != nil {
+			return a.toggleCompareLayout()
+		}
 		if a.single != nil || a.summary != nil {
 			a.summaryVisible = !a.summaryVisible
 		}
@@ -528,11 +546,8 @@ func (a *App) readerKey(s string) tea.Cmd {
 	case "esc":
 		hadTemp := r.Anchor != nil
 		r.Anchor = nil
-		for _, p := range r.Parts {
-			if p.Temp != nil {
-				hadTemp = true
-			}
-			p.Temp = nil
+		if r.ClearTemp() {
+			hadTemp = true
 		}
 		if !hadTemp && a.vview != nil {
 			return a.backToLaw()
@@ -543,11 +558,18 @@ func (a *App) readerKey(s string) tea.Cmd {
 		return a.stepVersion(-1)
 	case ">":
 		return a.stepVersion(1)
-	case "1", "2", "3", "4":
+	case "1", "2", "3", "4", "x":
+		if a.vview != nil && a.vview.cmp != nil {
+			return a.toastCmd("", "Markieren geht in einer Fassung, nicht im Vergleich (c: zurück zur Fassung)", "info")
+		}
+		if s == "x" {
+			return a.unmark()
+		}
 		return a.mark(int(s[0] - '0'))
-	case "x":
-		return a.unmark()
 	case "c":
+		if a.vview != nil && r.Anchor == nil { // in a Fassung / Vergleich: c = Vergleich mit geltender
+			return a.compareCurrent()
+		}
 		if txt := r.SelectedText(); txt != "" {
 			return tea.Batch(tea.SetClipboard(txt), a.toastCmd("", "In Zwischenablage kopiert", "info"))
 		}
@@ -956,6 +978,20 @@ func (a *App) renderFooter() string {
 	keys := [][2]string{{"/", "Suche"}, {"^P", "Projekte"}, {"+", "Griffband"}, {"m", "Markierungen"},
 		{"r", "Verweise"}, {"n/p", npLabel}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"t", "Kodex/RIS"},
 		{"F2", "Befehle"}, {"?", "Hilfe"}, {"q", "Ende"}}
+	if v := a.vview; v != nil && a.focus == "reader" {
+		keys = [][2]string{{"c", "Vergleich"}, {"<>", "Fassung"}, {"d", "Diff"}}
+		if v.cmp != nil {
+			keys = [][2]string{{"s", "side/Markup"}, {"c", "Vergleich aus"}, {"<>", "Fassung"}, {"d", "Diff"}}
+			if v.cmp.kind != "current" {
+				keys = [][2]string{{"s", "side/Markup"}, {"<>", "Fassung"}, {"c", "mit geltender"}}
+			}
+			if v.cmp.kind == "watch" {
+				keys = [][2]string{{"s", "side/Markup"}}
+			}
+		}
+		keys = append(keys, [][2]string{{"Esc", "zum §"}, {"n/p", npLabel}, {"^F", "Suche"}, {"/", "Suche"},
+			{"F2", "Befehle"}, {"?", "Hilfe"}, {"q", "Ende"}}...)
+	}
 	switch a.focus {
 	case "toc":
 		keys = [][2]string{{"↑↓", "wählen"}, {"Enter", "öffnen"}, {"Tab", "Fokus"}, {"Esc", "zurück"}, {"?", "Hilfe"}}

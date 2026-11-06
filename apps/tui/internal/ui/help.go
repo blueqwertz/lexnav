@@ -36,10 +36,17 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
 # Fassungen · Judikatur · Watchlist
  r                beim §: „geändert durch BGBl …“ (→ BGBl → RV),
                   „Fassungen dieses §“ aufklappen
- f                Fassungen dieses §: Enter öffnet, d Diff zur vorigen,
-                  c Diff zur geltenden Fassung
+ f                Fassungen dieses §: Enter öffnet, c Vergleich mit der
+                  geltenden Fassung, d Diff zur vorigen
+ c                in einer Fassung: Fassungsvergleich mit der geltenden
+                  (nochmal c: zurück zur Fassung; geltende: nichts zu vergleichen)
+ s                im Vergleich / Diff: side-by-side ↔ Markup (gemerkt)
+                  side-by-side: links ältere, rechts neuere Fassung,
+                  Absätze nebeneinander, entfernt rot, neu grün;
+                  < 100 Spalten automatisch Markup (ein Text, rot/grün)
+                  Strg+F sucht in beiden Fassungen, Cursor/Auswahl rechts
  d                Diff des § zur vorigen Fassung (was die letzte Novelle änderte)
- < >              in einer Fassung / einem Diff: ältere / neuere
+ < >              in Fassung / Vergleich / Diff: ältere / neuere Fassung
  Esc              zurück zum § im Gesetz
  D                Fassung zum Stichtag (ganzes Gesetz, am selben §)
  J                Judikatur zum § (OGH, VwGH, VfGH, BVwG), neueste zuerst
@@ -52,7 +59,7 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
  1 2 3 4          färben: gelb grün blau rosa
                   (ohne Auswahl: ganzer Absatz)
  x                Markierung unter dem Cursor entfernen
- c                Auswahl kopieren (OSC 52)
+ c                Auswahl kopieren (OSC 52) – in einer Fassung: v … c
  m                alle Markierungen (Entf löscht)
 
 # Projekte / Griffband
@@ -63,6 +70,7 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
 # Sonst
  Tab              Fokus: Griffband → Inhalt → Text
  s                Zusammenfassung ein/aus (Entscheidungen)
+                  (im Vergleich: side-by-side ↔ Markup)
  Strg+T           hell ↔ dunkel   F2  Befehle (Theme …)
  ?  F1            diese Hilfe        q  Beenden
 

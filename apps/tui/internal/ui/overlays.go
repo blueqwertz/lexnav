@@ -350,6 +350,25 @@ func newRefsResults(title string, hits []rpc.Hit) *resultsOverlay {
 			a.pop()
 			return a.diffPrevious(), true
 		}
+		if cur, ok := hitVersion(*it.hit); ok && k == "c" {
+			var list []rpc.Version // oldest first
+			for _, x := range r.items {
+				if v, ok := hitVersion(*x.hit); ok {
+					list = append([]rpc.Version{v}, list...)
+				}
+			}
+			idx := -1
+			for n := range list {
+				if list[n].DocID == cur.DocID {
+					idx = n
+				}
+			}
+			if g := currentIdx(list); g < 0 || g == idx {
+				return a.nothingToCompare(g), true
+			}
+			a.pop()
+			return a.openCompare(list, idx), true
+		}
 		if _, ok := hitVersion(*it.hit); ok && k == "d" {
 			// versions are listed newest first: the next version entry is the older one
 			pos := -1
@@ -381,7 +400,7 @@ func newRefsResults(title string, hits []rpc.Hit) *resultsOverlay {
 		}
 		return nil, false
 	}
-	r.hints = "Enter öffnen/aufklappen · d Diff zur vorigen Fassung · Esc schließen"
+	r.hints = "Enter öffnen/aufklappen · c Vergleich mit geltender · d Diff zur vorigen · Esc schließen"
 	return r
 }
 
@@ -937,6 +956,8 @@ func (a *App) paletteCommands() []paletteCmd {
 		{"Im Gesetz suchen", "Strg+F – §, Überschrift, Text im ganzen Gesetz", func(a *App) tea.Cmd { return a.openFind() }},
 		{"Verweise", "r – BGBl, Judikatur, RV, EU", func(a *App) tea.Cmd { return a.references() }},
 		{"Fassungen dieses §", "f – Historie, frühere/spätere Fassung, Diff", func(a *App) tea.Cmd { return a.openFassungen() }},
+		{"Fassungsvergleich mit geltender", "c – in einer Fassung: side-by-side bzw. Markup", func(a *App) tea.Cmd { return a.compareCurrent() }},
+		{"Vergleich: side-by-side ↔ Markup", "s – im Vergleich / Diff umschalten (gemerkt)", func(a *App) tea.Cmd { return a.toggleCompareLayout() }},
 		{"Fassung zum Stichtag", "D – Gesetz/§ zu einem Datum", func(a *App) tea.Cmd { return a.openLawAt() }},
 		{"Judikatur zum §", "J – OGH/VwGH/VfGH/BVwG, neueste zuerst", func(a *App) tea.Cmd { return a.openJudikatur() }},
 		{"Beobachten ein/aus", "W – § bzw. Gesetz auf der Watchlist", func(a *App) tea.Cmd { return a.watchToggle() }},
@@ -1159,7 +1180,14 @@ func (a *App) matchLine(mt rpc.SearchMatch, width int) Line {
 		kl = MatchKindLabel(mt.Kind)
 	}
 	l := Text(fmt.Sprintf(" %-11s ", kl), Attr{Fg: t.BadgeFg, Bg: kc, Bold: true})
-	l.Add(fmt.Sprintf(" %-14s ", truncate(mt.Entry.Section, 14)), Attr{Fg: t.Fg, Bg: t.Surface, Bold: true})
+	sec := mt.Entry.Section
+	switch mt.Side { // side-by-side comparison: which column the hit is in
+	case "old":
+		sec = "links · " + sec
+	case "new":
+		sec = "rechts · " + sec
+	}
+	l.Add(fmt.Sprintf(" %-14s ", truncate(sec, 14)), Attr{Fg: t.Fg, Bg: t.Surface, Bold: true})
 	ex := Text(mt.Excerpt, a.surface())
 	if mt.ExcerptEnd > mt.ExcerptStart {
 		ex.Style(mt.ExcerptStart, mt.ExcerptEnd, func(at *Attr) {

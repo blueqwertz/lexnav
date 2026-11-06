@@ -166,6 +166,19 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
       durchgestrichen/unterstrichen); `d` im Text = Diff zur vorigen Fassung, ohne frühere
       Fassung Hinweis „Keine frühere Fassung im RIS“; Spannen „A – heute“ nur bei der
       geltenden, künftige „ab …“
+- [x] (N) **Fassungsvergleich** (Brief tui-fassungsvergleich): in einer älteren Fassung `c` =
+      Vergleich mit der geltenden, `s` = side-by-side ↔ Markup (Setting `compare_layout`);
+      side-by-side: links angeschaute, rechts geltende Fassung, Absätze zeilengleich
+      ausgerichtet, links rot/durchgestrichen, rechts grün/unterstrichen; Markup wie der Diff;
+      geltende Fassung → kein Vergleich, Hinweis „Geltende Fassung – nichts zu vergleichen“;
+      `<` `>` blättern im Vergleich; Kopfzeile „Fassung 01.03.1991 ↔ geltend · +283 −23 ·
+      side-by-side“; < 100 Spalten automatisch Markup + Hinweis (auch beim Verkleinern),
+      Inhaltsverzeichnis/Zusammenfassung weichen den Spalten; gleiche Umschaltung für `d` und den
+      Watchlist-Diff; Strg+F sucht in beiden Fassungen (Liste „links ·“/„rechts ·“), Cursor/
+      Auswahl/Kopieren rechts, Markieren im Vergleich gesperrt; Fassungen aus `r` kennen jetzt
+      alle Fassungen (`c`, `<` `>`) (pytest `test_compare.py` auf § 1 MRG, § 107 StGB,
+      § 879 ABGB; go `TestCompare*`, `TestTeaCompareToggle`, Goldens `compare-*`)
+- [~] (N) Fassungsvergleich: Farben/Lesbarkeit side-by-side hell + dunkel, Maus in zwei Spalten
 - [x] (N) Judikatur-Panel zum § (neueste zuerst nach **Entscheidungsdatum** – bei
       Rechtssätzen das der Stammentscheidung, nicht das RIS-Änderungsdatum; Öffnen, gecacht, lazy)
 - [x] (N) Watchlist: § / Gesetz beobachten, Start-Check asynchron, Badge, „Geändert seit letztem
