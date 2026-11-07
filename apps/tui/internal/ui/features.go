@@ -36,7 +36,8 @@ type comparison struct {
 	lTitle, rTitle string
 }
 
-// sideMinWidth: below this terminal width side-by-side falls back to markup.
+// sideMinWidth: below this width (terminal, or one side of the split view) side-by-side
+// falls back to markup.
 const sideMinWidth = 100
 
 func (a *App) normPart() *Part {
@@ -337,7 +338,7 @@ func (a *App) loadCompare(c *comparison, title string, list []rpc.Version, idx i
 // markup when the terminal is too narrow or the bridge sent no side-by-side rows).
 func (a *App) compareLayout() string {
 	v := a.vview
-	if v == nil || v.cmp == nil || v.cmp.side == nil || a.cmpLayout == "markup" || a.w < sideMinWidth {
+	if v == nil || v.cmp == nil || v.cmp.side == nil || a.cmpLayout == "markup" || a.cmpWidth() < sideMinWidth {
 		return "markup"
 	}
 	return "side"
@@ -390,6 +391,9 @@ func (a *App) showCompare(announce bool) tea.Cmd {
 	}
 	a.viewBadge = a.compareBadge()
 	if announce && layout == "markup" && a.cmpLayout != "markup" && c.side != nil {
+		if a.split() {
+			return tea.Batch(cmd, a.toastCmd("", "Split-Ansicht: zu schmal für side-by-side – Markup", "info"))
+		}
 		return tea.Batch(cmd, a.toastCmd("", fmt.Sprintf("Zu schmal für side-by-side (< %d Spalten) – Markup", sideMinWidth), "info"))
 	}
 	return cmd
@@ -432,7 +436,7 @@ func (a *App) toggleCompareLayout() tea.Cmd {
 		a.cmpLayout = "markup"
 	}
 	save := a.call("set_setting", map[string]any{"key": "compare_layout", "value": a.cmpLayout}, nil)
-	if a.cmpLayout == "side" && a.w < sideMinWidth {
+	if a.cmpLayout == "side" && a.cmpWidth() < sideMinWidth {
 		a.viewBadge = a.compareBadge()
 		return tea.Batch(save, a.toastCmd("", fmt.Sprintf("Side-by-side gewählt – braucht ≥ %d Spalten, bis dahin Markup", sideMinWidth), "info"))
 	}

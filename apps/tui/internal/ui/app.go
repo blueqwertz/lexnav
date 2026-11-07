@@ -57,47 +57,29 @@ type App struct {
 	colorfgbg   string
 	envTheme    string
 
-	reader     *Reader
-	session    *rpc.Session
-	single     *rpc.Doc
-	toc        List
-	tocOutline []tocItem // single document outline (h1/h2)
-	tocHidden  bool
-	focus      string // reader | toc | griff
+	*pane             // the focused reader (split view: one of panes)
+	panes     []*pane // 1, or 2 in the split view (left, right)
+	focus     string  // reader | toc | griff
+	tocHidden bool
 
-	lib       rpc.Library
-	griff     List
-	activeRef string
-
-	summaryVisible bool
-	summary        *rpc.Summary
-	summaryLoading bool
-	summaryScroll  int
+	lib   rpc.Library
+	griff List
 
 	overlays []Overlay
 	toasts   []toast
 	toastID  int
 
-	status      string
-	loading     int
-	spin        int
-	spinning    bool
-	extending   int // direction in flight (0 none)
-	pendingStep int
-	pendingPage int
-	partChanged string
-	errorsSeen  map[string]bool
+	spin       int
+	spinning   bool
+	errorsSeen map[string]bool
 
 	watchChanged int
 	watches      []rpc.Watch
-	vview        *versionView
-	viewBadge    string
 	cmpLayout    string // Fassungsvergleich: "side" (side-by-side) | "markup" (setting compare_layout)
-	lastFind     *findBar // Strg+F: last query + hits
 	mouseDown    bool
+	splitUsed    bool // split opened in this run (its setting is written on close/quit)
 	startSearch  bool
 	quitting     bool
-	fassung      string
 	tick         func(time.Duration, func(time.Time) tea.Msg) tea.Cmd
 	onRender     func(string)
 }
@@ -109,10 +91,10 @@ type tocItem struct {
 
 // New builds the app; Init sends hello and loads the library.
 func New(o Options) *App {
-	a := &App{backend: o.Backend, reader: NewReader(), focus: "reader", detected: o.Detected,
+	a := &App{backend: o.Backend, pane: newPane(), focus: "reader", detected: o.Detected,
 		colorfgbg: o.ColorFGBG, envTheme: o.EnvTheme, errorsSeen: map[string]bool{},
 		startSearch: !o.NoStartSearch, w: 80, h: 24, tick: tea.Tick, onRender: o.OnRender}
-	a.toc.Cursor = -1
+	a.panes = []*pane{a.pane}
 	a.griff.Cursor = -1
 	a.applyTheme("", false)
 	a.layout()
@@ -147,13 +129,8 @@ func (a *App) onHello(h rpc.Hello) tea.Cmd {
 	if a.setting("compare_layout") == "markup" {
 		a.cmpLayout = "markup"
 	}
-	if v := a.setting("mode"); v == "ris" || v == "kodex" {
-		a.reader.Mode = v
-	}
-	if n, err := strconv.Atoi(a.setting("col_width")); err == nil {
-		a.reader.ColWidth = n
-	}
-	if n, err := strconv.Atoi(a.setting("ris_width")); err == nil {
+	// the multi-column Kodex view is gone: an old setting mode=kodex is ignored
+	if n, err := strconv.Atoi(a.setting("ris_width")); err == nil && n >= 40 {
 		a.reader.RisWidth = n
 	}
 	a.applyTheme(a.setting("theme"), true)
@@ -161,7 +138,9 @@ func (a *App) onHello(h rpc.Hello) tea.Cmd {
 		a.status = fmt.Sprintf("KI-Fallback aus (%s) – Regeln + Volltext aktiv", rpc.S(h.AI.Error))
 	}
 	cmds := []tea.Cmd{a.loadLibrary(""), a.watchCheck(false)}
-	if a.startSearch && a.setting("start_search") != "0" && len(a.overlays) == 0 {
+	if restore := a.restoreSplit(a.setting("split")); restore != nil {
+		cmds = append(cmds, restore)
+	} else if a.startSearch && a.setting("start_search") != "0" && len(a.overlays) == 0 {
 		cmds = append(cmds, a.openQuickSearch(""))
 	}
 	a.layout()
@@ -223,6 +202,11 @@ func (a *App) geom() geometry {
 	if !a.summaryVisible {
 		g.sumW = 0
 	}
+	if a.split() { // split view: two readers, no Griffband / TOC / summary
+		g.griffW, g.tocW, g.sumW = 0, 0, 0
+		g.readerW = a.paneWidth(a.paneIdx(a.pane))
+		return g
+	}
 	if a.reader.Side != nil { // side-by-side: both columns need the room
 		g.sumW = 0
 		if a.w < 160 {
@@ -261,6 +245,10 @@ func (a *App) geom() geometry {
 
 func (a *App) layout() {
 	g := a.geom()
+	if a.split() {
+		a.layoutSplit(g)
+		return
+	}
 	a.reader.SetSize(max(1, g.readerW-2), g.mainH)
 	a.reader.Focused = a.focus == "reader" && (len(a.overlays) == 0 || a.find() != nil)
 	a.toc.Clamp(g.mainH - 1)
@@ -279,7 +267,8 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 	switch m := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.w, a.h = m.Width, m.Height
-		cmd := a.relayoutCompare()
+		a.layout()
+		cmd := a.relayoutAll()
 		a.layout()
 		a.syncTOC(true)
 		return cmd
@@ -295,18 +284,19 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		if m.handle == nil {
 			return nil
 		}
-		return m.handle(a, m.raw, m.err)
+		// the answer belongs to the side that asked (split view), not to the focused one
+		return a.inPane(m.pane, func() tea.Cmd { return m.handle(a, m.raw, m.err) })
 	case streamMsg:
 		var cmd tea.Cmd
 		switch in := m.inner.(type) {
 		case streamEvent:
 			if in.handle != nil {
-				cmd = in.handle(a, in.raw)
+				cmd = a.inPane(m.pane, func() tea.Cmd { return in.handle(a, in.raw) })
 			}
-			return tea.Batch(cmd, waitStream(m.ch))
+			return tea.Batch(cmd, waitStream(m.ch, m.pane))
 		case resultMsg:
 			if in.handle != nil {
-				return in.handle(a, in.raw, in.err)
+				return a.inPane(m.pane, func() tea.Cmd { return in.handle(a, in.raw, in.err) })
 			}
 		}
 		return nil
@@ -319,7 +309,7 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		}
 		return nil
 	case spinTick:
-		if a.loading <= 0 && !a.overlayBusy() {
+		if !a.anyLoading() && !a.overlayBusy() {
 			a.spinning = false
 			return nil
 		}
@@ -403,6 +393,11 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 	if s == "ctrl+c" {
 		return a.quit()
 	}
+	if f := a.find(); f != nil && a.split() && len(a.overlays) == 1 && (s == "tab" || s == "shift+tab") {
+		a.endFind(f) // the search belongs to this side; Strg+F there reopens it
+		a.otherPane()
+		return nil
+	}
 	if o := a.top(); o != nil {
 		return o.Update(a, k)
 	}
@@ -424,6 +419,9 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 		return a.SetMode("dark")
 	case "ctrl+b":
+		if a.split() {
+			return a.toastCmd("", "Split-Ansicht ohne Inhaltsverzeichnis – t schließt den Split", "info")
+		}
 		a.tocHidden = !a.tocHidden
 		if a.tocHidden && a.focus == "toc" {
 			a.focus = "reader"
@@ -449,12 +447,19 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 		return a.openLawNav(true)
 	case "ctrl+f":
 		return a.openFind()
-	case "tab":
-		a.cycleFocus(1)
+	case "tab", "shift+tab":
+		if a.split() { // split view: Tab switches between the two sides
+			a.otherPane()
+			return nil
+		}
+		if s == "tab" {
+			a.cycleFocus(1)
+		} else {
+			a.cycleFocus(-1)
+		}
 		return nil
-	case "shift+tab":
-		a.cycleFocus(-1)
-		return nil
+	case "t":
+		return a.toggleSplit()
 	case "W":
 		return a.watchToggle()
 	case "ctrl+w":
@@ -573,15 +578,6 @@ func (a *App) readerKey(s string) tea.Cmd {
 		if txt := r.SelectedText(); txt != "" {
 			return tea.Batch(tea.SetClipboard(txt), a.toastCmd("", "In Zwischenablage kopiert", "info"))
 		}
-	case "t":
-		r.ToggleMode()
-		return tea.Batch(a.afterMove(), a.saveView())
-	case "[":
-		r.ChangeWidth(-4)
-		return tea.Batch(a.afterMove(), a.saveView())
-	case "]":
-		r.ChangeWidth(4)
-		return tea.Batch(a.afterMove(), a.saveView())
 	default:
 		return nil
 	}
@@ -663,13 +659,8 @@ func (a *App) outlineCurrent() int {
 	return cur
 }
 
-func (a *App) saveView() tea.Cmd {
-	r := a.reader
-	return tea.Batch(
-		a.call("set_setting", map[string]any{"key": "mode", "value": r.Mode}, nil),
-		a.call("set_setting", map[string]any{"key": "col_width", "value": strconv.Itoa(r.ColWidth)}, nil),
-		a.call("set_setting", map[string]any{"key": "ris_width", "value": strconv.Itoa(r.RisWidth)}, nil))
-}
+// saveView remembers the split view (open/closed, documents of both sides) for the next start.
+func (a *App) saveView() tea.Cmd { return a.saveSplit() }
 
 func (a *App) quit() tea.Cmd {
 	a.quitting = true
@@ -724,6 +715,9 @@ func (a *App) mouse(m tea.MouseMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if a.split() {
+		return a.mouseSplit(m)
+	}
 	ms := m.Mouse()
 	g := a.geom()
 	x, y := ms.X, ms.Y-1
@@ -750,15 +744,7 @@ func (a *App) mouse(m tea.MouseMsg) tea.Cmd {
 			}
 			return nil
 		}
-		if a.reader.Mode == "kodex" {
-			d := 1
-			if ev.Button == tea.MouseWheelUp {
-				d = -1
-			}
-			if !a.reader.Page(d) {
-				return a.extend(d)
-			}
-		} else if ev.Button == tea.MouseWheelUp {
+		if ev.Button == tea.MouseWheelUp {
 			a.reader.ScrollLines(-3)
 		} else {
 			a.reader.ScrollLines(3)
@@ -835,19 +821,20 @@ func (a *App) Render() string {
 	t := a.theme
 	g := a.geom()
 	header := a.renderHeader(g)
-	panels := []string{a.renderGriff(g), a.sep(a.focus == "griff", g.mainH)}
-	if g.tocW > 0 {
-		panels = append(panels, a.renderTOC(g), a.sep(a.focus == "toc", g.mainH))
+	var main string
+	if a.split() {
+		main = a.renderSplit(g)
+	} else {
+		panels := []string{a.renderGriff(g), a.sep(a.focus == "griff", g.mainH)}
+		if g.tocW > 0 {
+			panels = append(panels, a.renderTOC(g), a.sep(a.focus == "toc", g.mainH))
+		}
+		panels = append(panels, padLeft(a.reader.View(t, a.loadingText()), 1, Attr{Bg: t.Bg}, g.readerW))
+		if g.sumW > 0 {
+			panels = append(panels, a.sep(true, g.mainH), a.renderSummary(g))
+		}
+		main = lipgloss.JoinHorizontal(lipgloss.Top, panels...)
 	}
-	loading := ""
-	if a.loading > 0 {
-		loading = a.spinner() + " lädt …"
-	}
-	panels = append(panels, padLeft(a.reader.View(t, loading), 1, Attr{Bg: t.Bg}, g.readerW))
-	if g.sumW > 0 {
-		panels = append(panels, a.sep(true, g.mainH), a.renderSummary(g))
-	}
-	main := lipgloss.JoinHorizontal(lipgloss.Top, panels...)
 	dock := 0
 	if f := a.find(); f != nil {
 		dock = f.Dock(a)
@@ -936,6 +923,14 @@ func (a *App) renderHeader(g geometry) string {
 	l.Add(" ⌕ Suche ", Attr{Fg: t.Muted, Bg: t.Panel})
 	l.Add("/", Attr{Fg: t.Muted, Bg: t.Panel, Bold: true})
 	l.Add("  ", base)
+	if a.split() {
+		side := "links"
+		if a.paneIdx(a.pane) == 1 {
+			side = "rechts"
+		}
+		l.Add(" Split · "+side+" ", Attr{Fg: t.HlFg, Bg: t.Accent, Bold: true})
+		l.Add(" ", base)
+	}
 	if a.fassung != "" {
 		l.Add(" Fassung vom "+germanDate(a.fassung)+" ", Attr{Fg: t.BadgeFg, Bg: t.Badges["badge-bgbl"], Bold: true})
 		l.Add(" ", base)
@@ -976,8 +971,13 @@ func (a *App) renderFooter() string {
 		npLabel = "Treffer"
 	}
 	keys := [][2]string{{"/", "Suche"}, {"^P", "Projekte"}, {"+", "Griffband"}, {"m", "Markierungen"},
-		{"r", "Verweise"}, {"n/p", npLabel}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"t", "Kodex/RIS"},
+		{"r", "Verweise"}, {"n/p", npLabel}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"t", "Split"},
 		{"F2", "Befehle"}, {"?", "Hilfe"}, {"q", "Ende"}}
+	if a.split() {
+		keys = [][2]string{{"Tab", "andere Seite"}, {"t", "Split zu"}, {"/", "Suche"}, {"n/p", npLabel},
+			{"^F", "Suche"}, {"r", "Verweise"}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"F2", "Befehle"},
+			{"?", "Hilfe"}, {"q", "Ende"}}
+	}
 	if v := a.vview; v != nil && a.focus == "reader" {
 		keys = [][2]string{{"c", "Vergleich"}, {"<>", "Fassung"}, {"d", "Diff"}}
 		if v.cmp != nil {
@@ -988,6 +988,9 @@ func (a *App) renderFooter() string {
 			if v.cmp.kind == "watch" {
 				keys = [][2]string{{"s", "side/Markup"}}
 			}
+		}
+		if a.split() {
+			keys = append([][2]string{{"Tab", "andere Seite"}}, keys...)
 		}
 		keys = append(keys, [][2]string{{"Esc", "zum §"}, {"n/p", npLabel}, {"^F", "Suche"}, {"/", "Suche"},
 			{"F2", "Befehle"}, {"?", "Hilfe"}, {"q", "Ende"}}...)

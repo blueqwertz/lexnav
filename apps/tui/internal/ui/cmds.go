@@ -15,10 +15,13 @@ import (
 const callTimeout = 90 * time.Second
 
 // resultMsg carries the raw result of one call to the handler that asked for it.
+// pane is the reader that asked: the handler runs with that pane in front (split view), so
+// an answer never lands on the other side.
 type resultMsg struct {
 	handle func(a *App, raw json.RawMessage, err error) tea.Cmd
 	raw    json.RawMessage
 	err    error
+	pane   *pane
 }
 
 // call runs op and hands the result to handle (on the UI goroutine, inside Update).
@@ -27,12 +30,12 @@ func (a *App) call(op string, data any, handle func(a *App, raw json.RawMessage,
 }
 
 func (a *App) callCtx(ctx context.Context, op string, data any, handle func(a *App, raw json.RawMessage, err error) tea.Cmd) tea.Cmd {
-	b := a.backend
+	b, p := a.backend, a.pane
 	return func() tea.Msg {
 		c, cancel := context.WithTimeout(ctx, callTimeout)
 		defer cancel()
 		raw, err := b.Call(c, op, data, nil)
-		return resultMsg{handle: handle, raw: raw, err: err}
+		return resultMsg{handle: handle, raw: raw, err: err, pane: p}
 	}
 }
 
@@ -53,6 +56,7 @@ func typed[T any](f func(a *App, v T, err error) tea.Cmd) func(a *App, raw json.
 type streamMsg struct {
 	ch    chan tea.Msg
 	inner tea.Msg
+	pane  *pane
 }
 
 type streamEvent struct {
@@ -64,7 +68,7 @@ type streamEvent struct {
 func (a *App) stream(ctx context.Context, op string, data any,
 	onEvent func(a *App, raw json.RawMessage) tea.Cmd,
 	done func(a *App, raw json.RawMessage, err error) tea.Cmd) tea.Cmd {
-	b := a.backend
+	b, p := a.backend, a.pane
 	ch := make(chan tea.Msg, 256)
 	go func() {
 		c, cancel := context.WithTimeout(ctx, 10*time.Minute)
@@ -78,16 +82,16 @@ func (a *App) stream(ctx context.Context, op string, data any,
 		ch <- resultMsg{handle: done, raw: raw, err: err}
 		close(ch)
 	}()
-	return waitStream(ch)
+	return waitStream(ch, p)
 }
 
-func waitStream(ch chan tea.Msg) tea.Cmd {
+func waitStream(ch chan tea.Msg, p *pane) tea.Cmd {
 	return func() tea.Msg {
 		m, ok := <-ch
 		if !ok {
 			return nil
 		}
-		return streamMsg{ch, m}
+		return streamMsg{ch, m, p}
 	}
 }
 
