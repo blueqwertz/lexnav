@@ -87,8 +87,11 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
       für geschlossene Seite ändert nichts) (`TestSplitAnswerGoesToAskingSide`)
 - [x] (N) `Tab` wechselt die Seite, Mausklick fokussiert, Rad scrollt die Seite unter dem Zeiger;
       aktive Seite: hervorgehobene Titelzeile `▶`, Kopfzeile „Split · links/rechts“ + Dokument
-- [x] (N) Im Split kein Inhaltsverzeichnis, kein Griffband, keine Zusammenfassung; `Strg+B` gibt
-      nur einen Hinweis
+- [x] (N) Im Split kein Griffband, keine Zusammenfassung; **je Seite eigenes Inhaltsverzeichnis**
+      links neben dem Text, folgt dem Cursor dieser Seite, Klick springt dort – nur wenn der Text
+      ≥ 60 Spalten behält (ab ~175 Spalten), sonst automatisch ausgeblendet, beim Breiterziehen
+      wieder da; `Strg+B` ein/aus (zu schmal: Hinweis) (`TestSplitTOCPerSide`, Goldens
+      `split-toc-180x40`, `split-notoc-160x40`; schmal: `split-120x36`)
 - [x] (N) Fassungsvergleich in einer Hälfte → Markup (< 100 Spalten je Seite), nach dem Schließen
       wieder side-by-side; ab 201 Spalten bleibt side-by-side (`TestSplitCompareFallsBackToMarkup`)
 - [x] (N) Schmale Terminals: 80×24, 60×20 passen; unter 60 Spalten öffnet der Split nicht

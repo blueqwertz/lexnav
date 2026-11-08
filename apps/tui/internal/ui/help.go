@@ -38,7 +38,9 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
  Tab              andere Seite (oder Mausklick in die Seite); die aktive Seite
                   hat die hervorgehobene Titelzeile, Kopfzeile zeigt sie
                   / Strg+F r f n/p … wirken auf die aktive Seite
-                  ohne Inhaltsverzeichnis, Griffband, Zusammenfassung;
+                  ohne Griffband/Zusammenfassung; je Seite eigenes
+                  Inhaltsverzeichnis, wenn der Text daneben ≥ 60 Spalten
+                  behält (ab ~175 Spalten), sonst ausgeblendet (Strg+B);
                   Vergleich side-by-side → Markup (zu schmal);
                   t schließt: die aktive Seite bleibt, alles wie vorher;
                   der Split wird beim Neustart wiederhergestellt
