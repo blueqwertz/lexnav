@@ -43,6 +43,8 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
                   behält (ab ~175 Spalten), sonst ausgeblendet (Strg+B);
                   Vergleich side-by-side → Markup (zu schmal);
                   t schließt: die aktive Seite bleibt, alles wie vorher;
+                  Esc ebenso, wenn es sonst nichts zu tun hat (keine
+                  Auswahl/Treffer-Markierung, keine Fassung, kein Overlay);
                   der Split wird beim Neustart wiederhergestellt
 
 # Fassungen · Judikatur · Watchlist

@@ -98,6 +98,13 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
       (`TestSplitNarrowTerminal`)
 - [x] (N) Split + Dokumente beider Seiten + Fokus werden beim Neustart wiederhergestellt
       (Setting `split`) (`TestSplitRestoredAfterRestart`, pytest `test_hello_lists_split_setting_not_kodex`)
+- [x] (N) **Esc schließt den Split** (aktive Seite bleibt, wie `t`), aber nur wenn Esc sonst nichts
+      zu tun hat – Overlay, Strg+F-Leiste, Auswahl, Treffer-Markierung, Fassung/Vergleich (→ §)
+      gehen vor; Fußzeile „t/Esc Split zu“ (Brief tui-split-polish) (`TestSplitEscClosesOnlyWhenIdle`,
+      `TestSplitEscInFassungGoesToLawFirst`, teatest `TestTeaSplitEsc` mit Goldens
+      `split-esc-kept-120x34`, `split-esc-closed-120x34`)
+- [x] (N) Overlays und Strg+F-Leiste im Split über der ganzen Breite (bewusst so; Variante „nur
+      über der aktiven Hälfte“ vom User verworfen)
 - [x] (N) Hilfe `?`, Fußzeile, F2 („Split-Ansicht ein/aus“, „Split: andere Seite“), README, DESIGN
 - [~] (N) Optik im echten Terminal (Titelzeilen-Farbe hell/dunkel, Trenner), Maus in zwei Seiten
 

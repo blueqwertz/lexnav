@@ -236,7 +236,7 @@ func (a *App) toggleSplit() tea.Cmd {
 	cmd := a.relayoutAll()
 	a.layout()
 	return tea.Batch(cmd, a.afterMove(), a.saveSplit(),
-		a.toastCmd("Split-Ansicht", "Tab wechselt die Seite · / öffnet in der aktiven Seite · t schließt", "info"))
+		a.toastCmd("Split-Ansicht", "Tab wechselt die Seite · / öffnet in der aktiven Seite · t/Esc schließt", "info"))
 }
 
 // relayoutAll: after a size change every side may have to switch side-by-side ↔ markup.
