@@ -167,9 +167,10 @@ func TestMarkMultiBlockAndUnmark(t *testing.T) {
 	if len(p.Doc.Highlights) < 2 || a.reader.Anchor != nil {
 		t.Fatal("highlights not applied / selection not cleared")
 	}
+	drive(t, a, key("h")) // back into the marked text (the selection ended before the cursor)
 	drive(t, a, key("x"))
 	if f.count("marks_remove") != 1 || len(p.Doc.Highlights) != 0 {
-		t.Fatal("x did not remove")
+		t.Fatalf("x did not remove: %d %d", f.count("marks_remove"), len(p.Doc.Highlights))
 	}
 	// without selection: the whole paragraph
 	drive(t, a, key("1"))

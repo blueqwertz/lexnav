@@ -44,7 +44,7 @@ from .service import LawRef, LawSession, Navigator, Outcome, TocEntry
 from .store import Store
 
 PROTOCOL = 1
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 BATCH = 4            # §§ per extension of the reading stream (as in the Textual app)
 DOC_CACHE = 600      # documents kept for marks/references/diff
 
@@ -443,7 +443,9 @@ class Bridge:
                 if isinstance(doc, Exception):
                     failures += 1
                     continue
-                self.remember_doc(doc)
+                # not remember_doc: a search over a whole law (ABGB: 1380 §§) would evict the
+                # documents on screen from the cache (references/marks/history then fail);
+                # a hit that is opened is loaded (and remembered) by session_docs
                 e = s.entries[i]
                 if whole:
                     for kind, label, block, a, b in block_hits(doc, pattern, text, i in seen_section,
@@ -503,7 +505,7 @@ class Bridge:
                     ai=dict(available=bool(llm.available), name=getattr(llm, "name", None),
                             error=getattr(llm, "error", None)),
                     settings={k: st.setting(k) for k in
-                              ("theme", "mode", "col_width", "ris_width", "project", "start_search", "compare_layout")},
+                              ("theme", "ris_width", "project", "start_search", "compare_layout", "split")},
                     db=str(getattr(st, "path", "")))
 
     async def op_ping(self, data, emit):

@@ -65,7 +65,7 @@ dieselbe SQLite-Datenbank zu. Der App-Build bündelt den Kern unabhängig von de
   `apps/macos/Backend/bridge.py` ist nur noch ein Einstieg in `ris_core.bridge`. Die Swift-App
   schickt kein `hello`, bleibt also bei UTF-16 (auf der vps nicht baubar, nur so dokumentiert).
 * **Go-Seite:** ein Root-Model (`*ui.App`) mit Layout (Kopfzeile · Griffband · TOC · Reader ·
-  Zusammenfassung · Fußzeile), Overlay-Stack (Esc schließt immer, Tasten gehen nie an den Reader
+  Zusammenfassung · Fußzeile; Split-Ansicht: zwei Reader mit Titelzeile), Overlay-Stack (Esc schließt immer, Tasten gehen nie an den Reader
   durch) und Toasts; Overlays/Toasts werden mit dem Lip-Gloss-Compositor über den Hauptschirm
   gelegt. Jeder Bridge-Aufruf ist ein `tea.Cmd`, Ergebnisse kommen als Nachricht zurück.
   Der **Cursor** bestimmt den aktuellen § (TOC-Zeile, Kopfzeile, gemerkte Leseposition);
@@ -115,9 +115,33 @@ Titelsuche über die RV-Listen der letzten Gesetzgebungsperioden, ältere über 
   vervollständigt und gecacht wird.
 * `Strg+G` filtert das Inhaltsverzeichnis nach Nummer oder Überschrift. `Strg+F` durchsucht
   die Texte des offenen Gesetzes in kleinen Gruppen und zeigt die Treffer fortlaufend an.
-* Darstellung umschaltbar:
-  * **Kodex-Style**: schmale Spalten (~42 Zeichen), mehrspaltig, seitenweises Blättern.
-  * **RIS-Style**: eine Spalte, breiter, zeilenweises Scrollen.
+* Darstellung: eine Spalte (RIS-Style, höchstens 96 Zeichen), zeilenweises Scrollen; `Bild↓`
+  blättert einen Bildschirm. Die mehrspaltige Kodex-Ansicht wurde entfernt (Setting `mode`
+  wird ignoriert).
+* **Split-Ansicht** (`t`): zwei Reader nebeneinander, getrennt bedienbar (siehe unten).
+
+### Split-Ansicht
+
+Aller Dokument-Zustand eines Readers steckt in einem `pane` (Reader, Sitzung/Einzeldokument,
+TOC/Gliederung, Fassungsansicht, Strg+F-Suche, Ladezähler, Zusammenfassung, Status). `App`
+bettet die **fokussierte** `pane` ein (`*pane`), `App.panes` hält eine oder zwei. Deshalb
+arbeitet jede Funktion (Suche, `r`, `f`, Vergleich, Markieren …) unverändert auf „dem“ Reader –
+sie sieht immer die aktive Seite. Jeder Bridge-Aufruf merkt sich die `pane`, aus der er kam
+(`resultMsg.pane`, auch Stream-Events); `App.inPane` führt die Antwort mit dieser Seite im
+Vordergrund aus und stellt den Fokus danach wieder her. So landet ein langsames Ergebnis nie in
+der anderen Seite; eine Antwort für eine geschlossene Seite läuft ins Leere. Öffnet eine Antwort
+ein Overlay (Trefferliste, Verweise), behält diese Seite den Fokus.
+
+Beim Öffnen wird die aktive Seite geklont (eigene Parts/Cursor, geteilte Dokumente – Markierungen
+erscheinen auf beiden Seiten); `setMarks`/`dropMark` und das nachgeladene Inhaltsverzeichnis
+gelten für alle Seiten mit demselben Dokument bzw. Gesetz. Im Split entfallen Griffband und
+Zusammenfassung (`geom`), jede Seite hat eine eigene Titelzeile. Das TOC gibt es je Seite
+(`splitTOCW`: 30 oder 24 Spalten, nur wenn der Text daneben ≥ `splitTextMin` = 60 Spalten
+behält, sonst 0); es rendert den TOC-Zustand der jeweiligen `pane` und folgt deren Cursor.
+Tastaturfokus aufs TOC gibt es im Split nicht (Tab wechselt die Seiten), Maus ja. Der Fassungsvergleich prüft die
+Breite seiner Seite (`cmpWidth`, < 100 → Markup). Gespeichert wird `split` als JSON
+`{"focus":0|1,"panes":[{"law":…,"doc_id":…}|{"hit":…}|{}]}`, beim Öffnen/Schließen und beim
+Beenden; `hello` liefert es zurück.
 
 ## Entscheidungen
 

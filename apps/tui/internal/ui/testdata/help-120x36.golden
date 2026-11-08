@@ -1,36 +1,36 @@
- ⌕ Suche /  § 238 StPO – Überschrift zu § 238 · RIS · S. 2/5                                                            
- Allgemein  │ StPO · 524                       │                          Überschrift zu § 238                          
+ ⌕ Suche /  § 238 StPO – Überschrift zu § 238 · S. 2/5                                                                  
+ Allgemein  │ StPO · 524                       │                                                                        
  + Gesetz ╭─ Hilfe ──────────────────────────────────────────────────────────────────────────────────────────╮          
-   hinzu- │ Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Verlauf                                      │der       
-   fügen  │  RIS      533 abgb · § 1295 ff ABGB · art 7 b-vg · abgb                                          │          
+   hinzu- │ Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Verlauf                                      │          
+   fügen  │  RIS      533 abgb · § 1295 ff ABGB · art 7 b-vg · abgb                                          │der       
           │           4 Ob 8/25t · Ra 2020/01/0001 · G 123/2020 · RS0014510                                  │          
-          │           ECLI:AT:… · bgbl i 87/2015 · jud zu 879 abgb                                           │der       
-          │  RV       rv 958 xxvii · 958 d.B. 27. GP · rv erbrechts-änderung                                 │          
+          │           ECLI:AT:… · bgbl i 87/2015 · jud zu 879 abgb                                           │          
+          │  RV       rv 958 xxvii · 958 d.B. 27. GP · rv erbrechts-änderung                                 │der       
           │  Findok   estr rz 102 · lstr · RV/3100783/2020 (BFG)                                             │          
-          │           findok liebhaberei · bfg vermietung                                                    │der       
-          │  EU       art 6 dsgvo · dsa · ai act · aeuv 267 · art 47 grc                                     │          
+          │           findok liebhaberei · bfg vermietung                                                    │          
+          │  EU       art 6 dsgvo · dsa · ai act · aeuv 267 · art 47 grc                                     │der       
           │           vo 2016/679 · rl 2019/1937 · beschluss 2020/1234                                       │          
           │           C-311/18 · sa C-311/18 · T-604/18 · ECLI:EU:C:2020:559                                 │          
           │           32016R0679 · COM(2020) 825 · erwg 26 dsgvo · eu <Stichwort>                            │          
-          │  sonst    Jev (TypeSafe) wählt Art/Gesetz/§ aus, falls TYPESAFE_API_KEY                          │der       
-          │           gesetzt ist – sicher: öffnen, unsicher: Vorschläge, sonst Volltext                     │          
+          │  sonst    Jev (TypeSafe) wählt Art/Gesetz/§ aus, falls TYPESAFE_API_KEY                          │          
+          │           gesetzt ist – sicher: öffnen, unsicher: Vorschläge, sonst Volltext                     │der       
           │                                                                                                  │          
-          │ Lesen                                                                                            │der       
-          │  Leertaste Bild↓  Seite vor     Shift+Leertaste Bild↑  zurück                                    │          
+          │ Lesen                                                                                            │          
+          │  Leertaste Bild↓  Seite vor     Shift+Leertaste Bild↑  zurück                                    │der       
           │  n / p            nächster / voriger § · Artikel · Abschnitt                                     │          
-          │                   (während einer Strg+F-Suche: nächster / voriger Treffer)                       │der       
-          │  g / G            Anfang / Ende                                                                  │          
+          │                   (während einer Strg+F-Suche: nächster / voriger Treffer)                       │          
+          │  g / G            Anfang / Ende                                                                  │der       
           │  j k h l Pfeile   Cursor        w / b  Wort vor / zurück                                         │          
-          │  t                Kodex-Spalten ↔ RIS-Ansicht   [ ]  Breite                                      │          
           │  o                im Browser öffnen (über SSH: Link kopieren)                                    │          
-          │  r                Verweise: § → geändert durch BGBl + Judikatur,                                 │der       
+          │  r                Verweise: § → geändert durch BGBl + Judikatur,                                 │          
           │                   RV → betroffene Gesetze + BGBl, EU → Fassungen                                 │          
-          │  Strg+G           Sprung zu §: 1295 · § 5a · Art. 7 · Überschrift                                │          
-          │  Strg+F           Suchleiste: ganzes Dokument (Gesetz, Entscheidung, BGBl,                       │der       
+          │  Strg+G           Sprung zu §: 1295 · § 5a · Art. 7 · Überschrift                                │der       
+          │  Strg+F           Suchleiste: ganzes Dokument (Gesetz, Entscheidung, BGBl,                       │          
           │                   RV, Findok, EU …): § · Art. · Rz · Rn · Überschrift · Text;                    │          
-          │                   Enter springt zum nächsten Treffer nach dem Cursor,                            │          
-          │                   n ↓ Enter / p ↑ Shift+Enter nächster / voriger Treffer,                        │der       
+          │                   Enter springt zum nächsten Treffer nach dem Cursor,                            │der       
+          │                   n ↓ Enter / p ↑ Shift+Enter nächster / voriger Treffer,                        │          
           │                   Zähler 3/17, Esc beendet (Cursor bleibt beim Treffer)                          │          
+          │  Strg+B           Inhaltsverzeichnis ein/aus                                                     │der       
           │ ↑↓ scrollen · Esc / q / ? schließen                                                              │          
           ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯          
- / Suche  ^P Projekte  + Griffband  m Markierungen  r Verweise  n/p §  v Auswahl  1-4 Marker  t Kodex/RIS  F2 Befehle  …
+ / Suche  ^P Projekte  + Griffband  m Markierungen  r Verweise  n/p §  v Auswahl  1-4 Marker  t Split  F2 Befehle  ? Hi…

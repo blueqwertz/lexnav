@@ -8,7 +8,7 @@ inventarisiert und direkt in Go gebaut).
 
 Legende: `[x]` in Go umgesetzt, per `go test` (Fake-Bridge) bzw. Headless-Smoke-Test mit echter
 Bridge/RIS auf der vps geprüft · `[~]` umgesetzt, nur am
-echten Terminal prüfbar (Mac-Checkliste in der Handoff-Note) · `[ ]` offen.
+echten Terminal prüfbar (Mac-Checkliste in der Handoff-Note) · `[ ]` offen · `[–]` bewusst entfernt.
 Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu laut Brief.
 
 ## Start / Rahmen
@@ -20,7 +20,7 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
 - [x] (T) Toasts (Info/Warnung/Fehler) mit Timeout, mehrere gestapelt
 - [x] (T) Ladezustand im Reader (Spinner), UI blockiert nie (alle Bridge-Calls asynchron)
 - [x] (T) Fehler beim Öffnen → Fehler-Toast, kein Absturz, kein Hängen
-- [x] (T) `q` / `Strg+Q` beendet, speichert Ansicht (Modus, Spaltenbreiten)
+- [x] (T) `q` / `Strg+Q` beendet, speichert Ansicht (jetzt: Split-Ansicht + Dokumente; Kodex-Modus/Spaltenbreiten entfallen)
 - [x] (T) Layout 80×24 bis breit: schmale TOC ab < 110 Spalten, Griffband/TOC/Zusammenfassung
       passen sich an; (M) Griffband < 70, TOC < 88, Zusammenfassung < 134 schmal
 - [x] (N) Bridge-Fehler (Prozess stirbt / startet nicht) → klare Meldung statt Absturz
@@ -53,9 +53,9 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
 ## Reader
 
 - [x] (T) Durchgehender Textstrom mehrerer §§ (Parts), Nachladen vorwärts/rückwärts (je 4)
-- [x] (T) Kodex-Stil: mehrspaltig, Spaltenbreite (Standard 46), seitenweises Blättern, `│`-Trenner
-- [x] (T) RIS-Stil: eine Spalte (Standard 96), zeilenweises Scrollen
-- [x] (T) `t` Kodex ↔ RIS, `[` `]` Breite (gemerkt)
+- [–] (T) ~~Kodex-Stil: mehrspaltig, seitenweise~~ – **entfernt** (Brief tui-split); gespeichertes `mode=kodex` wird ignoriert
+- [x] (T) RIS-Stil: eine Spalte (Standard 96, Setting `ris_width` wird gelesen), zeilenweises Scrollen
+- [–] (T) ~~`t` Kodex ↔ RIS, `[` `]` Breite~~ – entfernt; `t` ist jetzt die Split-Ansicht
 - [x] (T) Rendering: h1 fett+unterstrichen zentriert, h2/ptitle fett zentriert, h3 fett kursiv,
       meta/small/table gedimmt, quote kursiv, rz fett farbig, note kursiv farbig;
       li mit hängendem Einzug je Ebene, Einzug per `indent`; Leerzeile vor Überschriften und
@@ -69,11 +69,37 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
 - [x] (T) `x` entfernt Markierung unter dem Cursor (sonst alle im Absatz), Toast
 - [~] (T) `c` Auswahl kopieren (OSC 52)
 - [x] (T) Markierungen werden nach Novelle über den Text wiedergefunden (Bridge, re-anchoring)
-- [~] (T) Maus: Klick setzt Cursor, Ziehen markiert, Rad scrollt (Kodex: Seite, RIS: 3 Zeilen)
+- [~] (T) Maus: Klick setzt Cursor, Ziehen markiert, Rad scrollt 3 Zeilen
 - [x] (T) Platzhalter-§ bei Ladefehler (Text im Strom, `o` → Browser), ein Toast je Fehler/Gesetz
 - [x] (T) `o` öffnet Dokument im Browser (RIS/Findok/Parlament/EUR-Lex-Link)
-- [x] (M) Kodex-Status „S. x/y (geladen)“, Modus „Kodex n×Breite“
+- [x] (M) Seitenanzeige „S. x/y“ (Kodex-Modusanzeige entfällt)
 - [x] (T) Anker-Sprung (`anchor`, z. B. Findok-Rz) setzt Cursor auf den passenden Absatz
+
+## Split-Ansicht (`t`, Brief tui-split)
+
+- [x] (N) `t` öffnet zwei Reader nebeneinander (je halbe Breite, Trenner `│`), beide zuerst am
+      selben Dokument und Ort; `t` erneut schließt, die aktive Seite bleibt, Layout wie vorher
+      (`TestSplitOpenCloseNoTOC`, Golden `split-80x24`/`split-120x36`, teatest `TestTeaSplit`)
+- [x] (N) Seiten völlig unabhängig: Dokument, Cursor, Scrollen, `n`/`p`, Quick Search öffnet in
+      der aktiven Seite, Strg+F (eigene Suche je Seite, Tab beendet die Leiste), Verweise,
+      Fassungen/Vergleich, Auswahl/Kopieren, Esc zum § (`TestSplitIndependentNavigationAndSearch`)
+- [x] (N) Bridge-Antworten landen in der Seite, die gefragt hat (auch nach Fokuswechsel; Antwort
+      für geschlossene Seite ändert nichts) (`TestSplitAnswerGoesToAskingSide`)
+- [x] (N) `Tab` wechselt die Seite, Mausklick fokussiert, Rad scrollt die Seite unter dem Zeiger;
+      aktive Seite: hervorgehobene Titelzeile `▶`, Kopfzeile „Split · links/rechts“ + Dokument
+- [x] (N) Im Split kein Griffband, keine Zusammenfassung; **je Seite eigenes Inhaltsverzeichnis**
+      links neben dem Text, folgt dem Cursor dieser Seite, Klick springt dort – nur wenn der Text
+      ≥ 60 Spalten behält (ab ~175 Spalten), sonst automatisch ausgeblendet, beim Breiterziehen
+      wieder da; `Strg+B` ein/aus (zu schmal: Hinweis) (`TestSplitTOCPerSide`, Goldens
+      `split-toc-180x40`, `split-notoc-160x40`; schmal: `split-120x36`)
+- [x] (N) Fassungsvergleich in einer Hälfte → Markup (< 100 Spalten je Seite), nach dem Schließen
+      wieder side-by-side; ab 201 Spalten bleibt side-by-side (`TestSplitCompareFallsBackToMarkup`)
+- [x] (N) Schmale Terminals: 80×24, 60×20 passen; unter 60 Spalten öffnet der Split nicht
+      (`TestSplitNarrowTerminal`)
+- [x] (N) Split + Dokumente beider Seiten + Fokus werden beim Neustart wiederhergestellt
+      (Setting `split`) (`TestSplitRestoredAfterRestart`, pytest `test_hello_lists_split_setting_not_kodex`)
+- [x] (N) Hilfe `?`, Fußzeile, F2 („Split-Ansicht ein/aus“, „Split: andere Seite“), README, DESIGN
+- [~] (N) Optik im echten Terminal (Titelzeilen-Farbe hell/dunkel, Trenner), Maus in zwei Seiten
 
 ## Inhaltsverzeichnis (links)
 

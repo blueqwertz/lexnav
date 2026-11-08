@@ -333,6 +333,15 @@ func (a *App) loadFullTOC(key string) tea.Cmd {
 		if a.session == nil || a.session.Key != key {
 			return nil
 		}
+		for _, pn := range a.panes { // split view: the other side may show the same law
+			if pn != a.pane && pn.session != nil && pn.session.Key == key {
+				pn.session = &s
+				for _, p := range pn.reader.Parts {
+					p.Index = s.IndexOf(p.Doc.DocID)
+				}
+				pn.toc.N = len(s.Entries)
+			}
+		}
 		a.session = &s
 		for _, p := range a.reader.Parts { // TOC indices changed: re-key loaded parts
 			p.Index = s.IndexOf(p.Doc.DocID)
@@ -533,12 +542,23 @@ func (a *App) mark(color int) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// setMarks: new highlights of a document – on both sides of the split view.
 func (a *App) setMarks(docID string, hl []rpc.Highlight) {
-	for _, p := range a.reader.Parts {
-		if p.Doc.DocID == docID {
-			p.Doc.Highlights = hl
+	for _, pn := range a.allPanes() {
+		for _, p := range pn.reader.Parts {
+			if p.Doc.DocID == docID {
+				p.Doc.Highlights = hl
+			}
 		}
 	}
+}
+
+// allPanes: the panes on screen (the focused one also while an answer for a closed side runs).
+func (a *App) allPanes() []*pane {
+	if a.paneIdx(a.pane) < 0 {
+		return append([]*pane{a.pane}, a.panes...)
+	}
+	return a.panes
 }
 
 func (a *App) unmark() tea.Cmd {
@@ -560,14 +580,16 @@ func (a *App) unmark() tea.Cmd {
 
 // dropMark removes a highlight id from every loaded part (overview delete).
 func (a *App) dropMark(id int64) {
-	for _, p := range a.reader.Parts {
-		hl := p.Doc.Highlights[:0]
-		for _, h := range p.Doc.Highlights {
-			if h.ID != id {
-				hl = append(hl, h)
+	for _, pn := range a.allPanes() {
+		for _, p := range pn.reader.Parts {
+			hl := p.Doc.Highlights[:0]
+			for _, h := range p.Doc.Highlights {
+				if h.ID != id {
+					hl = append(hl, h)
+				}
 			}
+			p.Doc.Highlights = hl
 		}
-		p.Doc.Highlights = hl
 	}
 }
 
