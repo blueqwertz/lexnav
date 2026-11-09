@@ -14,14 +14,11 @@ in ``Bridge.OPS``; ``hello`` returns the protocol version, the op list and the s
 needs at start.
 
 **Text offsets** (highlight ``start``/``end``, search match positions) are counted per block
-text in the unit the client chose with ``hello {"units": …}``: ``"utf16"`` (default; Swift
-``NSString``) or ``"codepoint"`` (Unicode code points = Go runes = Python ``str`` indices).
+text in the unit the client chose with ``hello {"units": …}``: ``"utf16"`` (default) or ``"codepoint"`` (Unicode code points = Go runes = Python ``str`` indices).
 Every other field is plain JSON (strings in UTF-8).
 
-The first set of ops (search, open_law, open_hit, open_entry, …, add_marks) is the one the
-native macOS app (``apps/macos``, branch mac-wip) speaks and stays compatible; the
-``session_*``/``marks_*``/… ops are the higher-level ones the Bubble Tea TUI uses, which keep
-the orchestration (reading window, error placeholders, highlight re-anchoring, …) in Python.
+The ``session_*``/``marks_*``/… ops are the higher-level ones the Bubble Tea TUI uses, which
+keep the orchestration (reading window, error placeholders, highlight re-anchoring, …) in Python.
 """
 
 from __future__ import annotations
@@ -179,12 +176,8 @@ def session_key(law: LawRef) -> str:
 
 class Bridge:
     OPS = (
-        # shared with the macOS app (shape unchanged)
-        "search", "choose_norm", "open_law", "open_hit", "open_entry", "remember", "toc",
-        "search_law", "summary", "library", "select_project", "create_project", "delete_project",
-        "remove_item", "save_item", "open_item", "add_marks", "remove_marks",
         # protocol / TUI
-        "hello", "ping", "parse", "history", "settings", "set_setting", "run_query", "choose_law",
+        "search", "choose_norm", "summary", "library", "hello", "ping", "parse", "history", "settings", "set_setting", "run_query", "choose_law",
         "open_law_name", "references", "open_doc", "session_open", "session_docs", "session_toc",
         "session_headings", "session_prefetch", "session_find", "session_search",
         "doc_search", "marks_add", "marks_remove", "highlights_all", "highlight_open", "projects",
@@ -258,16 +251,6 @@ class Bridge:
                     blocks=[_plain(b) for b in doc.blocks], meta=[list(x) for x in doc.meta],
                     hit=ser_hit(hit), source=web_url(doc), reference=reference,
                     highlights=self.marks(doc), changed=hist.changed_of(doc), citation=hist.citation(doc))
-
-    # the macOS app's shape: dataclass fields + source/reference/highlights
-    def reading(self, doc: Document) -> dict:
-        self.remember_doc(doc)
-        data = asdict(doc)
-        data.pop("hit")
-        return dict(data, source=web_url(doc), reference=self.ser_doc(doc)["reference"],
-                    highlights=[{k: m[k] for k in ("id", "block", "color", "start", "end")}
-                                for m in self.marks(doc)],
-                    hit=asdict(doc.hit) if doc.hit else None)
 
     # ------------------------------------------------------------------ sessions
     def ser_session(self, s: LawSession) -> dict:
@@ -392,11 +375,11 @@ class Bridge:
                     excerpt_start=self.off_out(excerpt, hs), excerpt_end=self.off_out(excerpt, he))
 
     async def search_law(self, s: LawSession, start: str | None, text: str, emit,
-                         whole: bool = False, limit: int = 250) -> dict:
+                         limit: int = 250) -> dict:
         """Search the open law from the reading position on, results in groups. Loads every
-        § that is not cached yet. whole=True (TUI): first the § / Artikel / Anlage designations
-        and TOC headings, then headings and text of every document; each match has a kind
-        ('section' | 'heading' | 'text'). whole=False keeps the macOS app's text-only shape."""
+        § that is not cached yet: first the § / Artikel / Anlage designations and TOC headings,
+        then headings and text of every document; each match has a kind
+        ('section' | 'heading' | 'text')."""
         if not s.complete and not s.info.get("fassung"):
             await self.nav.load_toc(s)
         pattern = search_pattern(text)
@@ -405,33 +388,32 @@ class Bridge:
         total = failures = 0
         seen_section: set[int] = set()
         seen_heading: set[tuple[int, str]] = set()
-        if whole:
-            pos = {i: n for n, i in enumerate(order)}
-            toc: list[dict] = []
-            for i in sorted(find_designations(s.entries, text), key=lambda i: pos[i]):
-                e = s.entries[i]
-                seen_section.add(i)
-                toc.append(self._match(i, e, "section", -1, e.label, 0, len(e.section)))
-            for i in order:
-                e = s.entries[i]
-                if section_label(e.section) == "Gliederung" and (m := pattern.search(e.section)):
-                    # Findok '2.2 Liebhaberei', RV 'Erläuterungen', EU 'Titel', Kapitel …
-                    seen_heading.add((i, e.section))
-                    toc.append(self._match(i, e, "heading", -1, e.label, m.start(), m.end(),
-                                           kind_label="Gliederung"))
-                    continue
-                if e.heading and (m := pattern.search(e.heading)):
-                    seen_heading.add((i, e.heading))
-                    lab = e.label
-                    off = len(lab) - len(e.heading)
-                    toc.append(self._match(i, e, "heading", -1, lab, off + m.start(), off + m.end()))
-            toc = toc[:limit]
-            total = len(toc)
-            if toc:
-                emit(toc)
-            if total >= limit:
-                return dict(checked=0, total=len(order), failures=0, limited=True, complete=s.complete,
-                            matches=total)
+        pos = {i: n for n, i in enumerate(order)}
+        toc: list[dict] = []
+        for i in sorted(find_designations(s.entries, text), key=lambda i: pos[i]):
+            e = s.entries[i]
+            seen_section.add(i)
+            toc.append(self._match(i, e, "section", -1, e.label, 0, len(e.section)))
+        for i in order:
+            e = s.entries[i]
+            if section_label(e.section) == "Gliederung" and (m := pattern.search(e.section)):
+                # Findok '2.2 Liebhaberei', RV 'Erläuterungen', EU 'Titel', Kapitel …
+                seen_heading.add((i, e.section))
+                toc.append(self._match(i, e, "heading", -1, e.label, m.start(), m.end(),
+                                       kind_label="Gliederung"))
+                continue
+            if e.heading and (m := pattern.search(e.heading)):
+                seen_heading.add((i, e.heading))
+                lab = e.label
+                off = len(lab) - len(e.heading)
+                toc.append(self._match(i, e, "heading", -1, lab, off + m.start(), off + m.end()))
+        toc = toc[:limit]
+        total = len(toc)
+        if toc:
+            emit(toc)
+        if total >= limit:
+            return dict(checked=0, total=len(order), failures=0, limited=True, complete=s.complete,
+                        matches=total)
         for offset in range(0, len(order), 8):
             batch = order[offset:offset + 8]
             documents = await asyncio.gather(*(self.nav.law_document(s, i) for i in batch),
@@ -447,19 +429,10 @@ class Bridge:
                 # documents on screen from the cache (references/marks/history then fail);
                 # a hit that is opened is loaded (and remembered) by session_docs
                 e = s.entries[i]
-                if whole:
-                    for kind, label, block, a, b in block_hits(doc, pattern, text, i in seen_section,
-                                                               {h for (j, h) in seen_heading if j == i}):
-                        matches.append(self._match(i, e, kind, block, doc.blocks[block].text, a, b,
-                                                   doc.doc_id, label))
-                else:
-                    for block, content in enumerate(doc.blocks):
-                        for m in pattern.finditer(content.text):
-                            a, b = m.span()
-                            matches.append(dict(entry=asdict(e), index=i, doc_id=doc.doc_id, block=block,
-                                                start=self.off_out(content.text, a),
-                                                end=self.off_out(content.text, b),
-                                                excerpt=" ".join(content.text[max(0, a - 48):b + 78].split())))
+                for kind, label, block, a, b in block_hits(doc, pattern, text, i in seen_section,
+                                                           {h for (j, h) in seen_heading if j == i}):
+                    matches.append(self._match(i, e, kind, block, doc.blocks[block].text, a, b,
+                                               doc.doc_id, label))
                 if total + len(matches) >= limit:
                     matches = matches[:limit - total]
                     emit(matches)
@@ -534,7 +507,7 @@ class Bridge:
                 recent.append(m[1])
         return dict(zuletzt_gesetze=recent[:8])
 
-    # ---- search (shared with macOS: `ai`, result = outcome + label)
+    # ---- search (`ai`, result = outcome + label)
     async def op_search(self, data, emit):
         ctx = data.get("context") or None
         if ctx is not None and "zuletzt_gesetze" not in ctx:
@@ -624,8 +597,7 @@ class Bridge:
                 for i in find_sections(s.entries, data.get("text") or "")[:100]]
 
     async def op_session_search(self, data, emit):
-        return await self.search_law(self.session(data["key"]), data.get("start"), data["text"], emit,
-                                     whole=data.get("whole", True))
+        return await self.search_law(self.session(data["key"]), data.get("start"), data["text"], emit)
 
     async def op_doc_search(self, data, emit):
         doc = self.doc(data["doc_id"])
@@ -710,6 +682,9 @@ class Bridge:
         return dict(kind="none", message="Dokument über Quick Search öffnen (Markierung bleibt erhalten)")
 
     # ---- projects (TUI)
+    async def op_library(self, data, emit):
+        return self.library()
+
     async def op_projects(self, data, emit):
         op = data.get("op")
         if op == "new":
@@ -852,114 +827,6 @@ class Bridge:
 
     async def op_citation(self, data, emit):
         return dict(text=hist.citation(self.doc(data["doc_id"])))
-
-    # ---- macOS app ops (unchanged shapes)
-    async def mac_open_law(self, law, focus=None):
-        if focus and law.source == "ris":
-            session = self.nav.cached_session(law)
-            if session is None or session.index_of(focus.doc_id) is None:
-                entry = TocEntry(focus.doc_id, focus.section or "", focus.section_num, xml_url=focus.xml_url)
-                session = LawSession(law, [entry])
-        else:
-            session = await self.nav.open_law(law, focus)
-        saved = self.store.setting(f"pos:{law.gesetzesnummer}")
-        index = session.index_of(focus.doc_id if focus else saved) or 0
-        document = await self.nav.law_document(session, index) if session.entries else None
-        if document:
-            self.store.set_setting(f"pos:{law.gesetzesnummer}", document.doc_id)
-        return dict(index=asdict(session), document=self.reading(document) if document else None)
-
-    async def mac_open_hit(self, hit):
-        hit = await self.nav.promote(hit)
-        if hit.kind is Kind.REGV and hit.doc_id.startswith("parl:"):
-            return await self.mac_open_law(LawRef(hit.gesetzesnummer or hit.doc_id, hit.abbr, hit.title))
-        if hit.gesetzesnummer and hit.kind is not Kind.DECISION:
-            return await self.mac_open_law(LawRef(hit.gesetzesnummer, hit.abbr, hit.title), hit)
-        return dict(index=None, document=self.reading(await self.nav.document(hit)))
-
-    async def op_open_law(self, data, emit):
-        return await self.mac_open_law(law_from(data["law"]),
-                                       hit_from(data["focus"]) if data.get("focus") else None)
-
-    async def op_open_hit(self, data, emit):
-        return await self.mac_open_hit(hit_from(data["hit"]))
-
-    async def op_open_entry(self, data, emit):
-        law = law_from(data["law"])
-        e = data["entry"]
-        session = LawSession(law, [TocEntry(**{k: e.get(k) for k in
-                                               ("doc_id", "section", "section_num", "heading", "xml_url")},
-                                            depth=e.get("depth") or 0)])
-        doc = await self.nav.law_document(session, 0)
-        if data.get("remember", True):
-            self.store.set_setting(f"pos:{law.gesetzesnummer}", doc.doc_id)
-        return self.reading(doc)
-
-    async def op_remember(self, data, emit):
-        self.store.set_setting(f"pos:{data['law']}", data["doc_id"])
-        return True
-
-    async def op_toc(self, data, emit):
-        session = LawSession(law_from(data["law"]), [])
-        await self.nav.load_toc(session)
-        return asdict(session)
-
-    async def op_search_law(self, data, emit):
-        session = await self.nav.open_law(law_from(data["law"]))
-        return await self.search_law(session, data.get("start"), data["text"],
-                                     lambda v: emit(v) if isinstance(v, list) else None)
-
-    async def op_library(self, data, emit):
-        return self.library()
-
-    async def op_select_project(self, data, emit):
-        self.store.set_setting("project", str(data["id"]))
-        return self.library()
-
-    async def op_create_project(self, data, emit):
-        pid = self.store.project_create(data["name"])
-        self.store.set_setting("project", str(pid))
-        return self.library()
-
-    async def op_delete_project(self, data, emit):
-        self.store.project_delete(data["id"])
-        return self.library()
-
-    async def op_remove_item(self, data, emit):
-        self.store.project_remove(data["id"])
-        return self.library()
-
-    async def op_save_item(self, data, emit):
-        if data.get("law"):
-            law = law_from(data["law"])
-            self.store.project_add(data["project"], "law", law.gesetzesnummer, law.label, law.title)
-        else:
-            hit = hit_from(data["hit"])
-            self.store.project_add(data["project"], "doc", hit.doc_id, (hit.gz or hit.title)[:24],
-                                   json.dumps(_plain(hit), ensure_ascii=False))
-        return self.library()
-
-    async def op_open_item(self, data, emit):
-        item = data["item"]
-        if item["kind"] == "law":
-            return await self.mac_open_law(LawRef(item["ref"], item["label"], item.get("title")))
-        info = json.loads(item["title"] or "{}")
-        info.setdefault("title", item["label"])
-        info.setdefault("kind", "decision")
-        return await self.mac_open_hit(hit_from(dict(info, doc_id=item["ref"])))
-
-    async def op_add_marks(self, data, emit):
-        spans = []
-        for mark in data["marks"]:
-            text = mark["text"]
-            start, end = (self.off_in(text, mark[key]) for key in ("start", "end"))
-            spans.append((mark["block"], start, end, text[start:end]))
-        return self.store.highlights_add(data["doc_id"], data.get("law"), data.get("section"),
-                                         data["color"], spans)
-
-    async def op_remove_marks(self, data, emit):
-        self.store.highlights_delete(data["ids"])
-        return True
 
 
 # ---------------------------------------------------------------------- Strg+G

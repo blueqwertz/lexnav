@@ -318,12 +318,3 @@ async def test_law_search_covers_designations_headings_and_unloaded_text():
     text_docs = [m["doc_id"] for m in ms if m["kind"] != "heading" or m["block"] >= 0]
     assert text_docs[0] == "D879a" and text_docs[-1] in ("D1", "D879")
 
-
-async def test_law_search_mac_shape_unchanged():
-    b = make_bridge()
-    law, _ = whole_law(b)
-    events = []
-    await b.dispatch("search_law", {"law": {"gesetzesnummer": "9", "abbr": "TG", "title": "T"}, "text": "§ 879",
-                                    "start": None}, events.append)
-    ms = [m for e in events for m in e]
-    assert ms and all("kind" not in m and m["block"] >= 0 for m in ms)
