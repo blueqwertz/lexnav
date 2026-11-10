@@ -1,0 +1,56 @@
+// IPC channel names and the API the preload exposes as `window.ris`.
+
+export const IPC = {
+  call: 'bridge:call', // invoke {rid, op, data} → result (rejects with {message, type})
+  cancel: 'bridge:cancel', // send rid
+  event: 'bridge:event', // main → renderer {rid, event}
+  status: 'bridge:status', // invoke → BridgeStatus
+  restart: 'bridge:restart', // invoke → BridgeStatus
+  down: 'bridge:down', // main → renderer BridgeStatus
+  command: 'app:command', // main → renderer command id (menu)
+  openExternal: 'app:open-external',
+  clipboard: 'app:clipboard',
+  theme: 'app:theme', // send 'dark' | 'light' | 'system'
+  info: 'app:info', // invoke → AppInfo
+  context: 'app:context', // renderer → main: state for menu checkmarks
+  chooseRepo: 'app:choose-repo',
+  quit: 'app:quit'
+} as const
+
+export interface BridgeStatus {
+  alive: boolean
+  repo: string
+  repoFrom: string
+  command: string
+  error: string
+  stderr: string
+}
+
+export interface AppInfo {
+  platform: string
+  envTheme: string
+  version: string
+  ssh: boolean
+}
+
+export interface RpcFailure {
+  message: string
+  type: string
+}
+
+export interface RisApi {
+  call(rid: string, op: string, data: unknown): Promise<unknown>
+  cancel(rid: string): void
+  onEvent(cb: (rid: string, event: unknown) => void): () => void
+  onCommand(cb: (id: string) => void): () => void
+  onBridgeDown(cb: (s: BridgeStatus) => void): () => void
+  status(): Promise<BridgeStatus>
+  restart(): Promise<BridgeStatus>
+  chooseRepo(): Promise<BridgeStatus>
+  openExternal(url: string): Promise<boolean>
+  copy(text: string): Promise<void>
+  setTheme(mode: 'dark' | 'light' | 'system'): void
+  setContext(ctx: Record<string, boolean>): void
+  info(): Promise<AppInfo>
+  quit(): void
+}

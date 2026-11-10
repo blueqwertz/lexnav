@@ -1,0 +1,130 @@
+// Right sidebar: shrinkwrap.legal summary (decisions) and the references of the current §.
+
+import { useEffect, useState } from 'react'
+import { Loader2, X } from 'lucide-react'
+import { errText } from '@/lib/rpc'
+import { followReference, referencesData } from '@/features/open'
+import { cursorDoc, rpc, set, updatePane, useApp } from '@/state/store'
+import type { Hit } from '@shared/types'
+import { Badge } from './Badge'
+import { Button } from './ui/button'
+import { ScrollArea } from './ui/scroll-area'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
+
+export function RightPanel() {
+  const p = useApp((s) => s.panes.find((x) => x.id === s.focus) ?? s.panes[0])
+  const tab = useApp((s) => (p.summaryVisible && p.single ? 'summary' : s.rightTab))
+  return (
+    <div className="flex h-full flex-col bg-sidebar">
+      <Tabs value={tab} onValueChange={(v) => set({ rightTab: v as 'summary' | 'refs' })} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex h-10 shrink-0 items-center gap-2 px-2">
+          <TabsList>
+            <TabsTrigger value="summary">Zusammenfassung</TabsTrigger>
+            <TabsTrigger value="refs">Verweise</TabsTrigger>
+          </TabsList>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="ml-auto"
+            onClick={() => {
+              set({ rightOpen: false })
+              updatePane(p.id, { summaryVisible: false })
+            }}
+          >
+            <X />
+          </Button>
+        </div>
+        <TabsContent value="summary" className="min-h-0 flex-1">
+          <ScrollArea className="h-full">
+            <Summary />
+          </ScrollArea>
+        </TabsContent>
+        <TabsContent value="refs" className="min-h-0 flex-1">
+          <ScrollArea className="h-full">
+            <Refs />
+          </ScrollArea>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+function Summary() {
+  const p = useApp((s) => s.panes.find((x) => x.id === s.focus) ?? s.panes[0])
+  return (
+    <div className="space-y-3 px-4 pb-6 text-[13px] leading-relaxed">
+      <div className="flex items-baseline gap-2">
+        <span className="font-semibold">shrinkwrap.legal</span>
+        <span className="text-xs text-muted-foreground">KI-generiert · ohne Gewähr</span>
+      </div>
+      {!p.single || p.single.kind !== 'decision' ? (
+        <div className="text-muted-foreground">Zusammenfassungen gibt es für Entscheidungen (Rechtssätze ohne).</div>
+      ) : p.summaryLoading ? (
+        <div className="flex items-center gap-2 italic text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Zusammenfassung wird geladen …
+        </div>
+      ) : !p.summary ? null : !p.summary.available ? (
+        <div className="italic">{p.summary.message || 'Keine Zusammenfassung.'}</div>
+      ) : (
+        p.summary.sections.map((s, i) => (
+          <div key={i}>
+            <div className="mb-1 font-semibold">{s.title}</div>
+            {s.items ? (
+              <ul className="list-disc space-y-1 pl-4">
+                {s.items.map((it, j) => (
+                  <li key={j}>{it}</li>
+                ))}
+              </ul>
+            ) : (
+              <div className="whitespace-pre-wrap">{s.text}</div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  )
+}
+
+function Refs() {
+  const p = useApp((s) => s.panes.find((x) => x.id === s.focus) ?? s.panes[0])
+  const d = cursorDoc(p)
+  const docId = d?.doc_id ?? ''
+  const [state, setState] = useState<{ doc: string; hits: Hit[] | null; err: string }>({ doc: '', hits: null, err: '' })
+  useEffect(() => {
+    if (!docId) return
+    let alive = true
+    const t = setTimeout(() => {
+      setState({ doc: docId, hits: null, err: '' })
+      rpc()
+        .call<Hit[]>('references', referencesData(p).data)
+        .then((hits) => alive && setState({ doc: docId, hits, err: '' }))
+        .catch((e) => alive && setState({ doc: docId, hits: [], err: errText(e) }))
+    }, 350)
+    return () => {
+      alive = false
+      clearTimeout(t)
+    }
+  }, [docId]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!docId) return <div className="px-4 text-[13px] text-muted-foreground">Kein Dokument offen.</div>
+  return (
+    <div className="px-2 pb-6">
+      <div className="truncate px-2 pb-2 text-xs text-muted-foreground">{d?.title}</div>
+      {state.hits === null && (
+        <div className="flex items-center gap-2 px-2 text-[13px] text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> lädt …
+        </div>
+      )}
+      {state.err && <div className="px-2 text-[13px] text-destructive">{state.err}</div>}
+      {state.hits?.length === 0 && !state.err && <div className="px-2 text-[13px] text-muted-foreground">Keine Verweise.</div>}
+      {state.hits?.map((h, i) => (
+        <button key={i} className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-accent" onClick={() => followReference(p.id, h)}>
+          <span className="flex items-center gap-1.5">
+            <Badge label={h.badge_label} />
+            <span className="truncate text-[13px] font-medium">{h.section ? `${h.section} ${h.abbr ?? ''}` : h.gz || h.title}</span>
+          </span>
+          <span className="line-clamp-2 text-xs text-muted-foreground">{h.section || h.gz ? h.title : h.subtitle}</span>
+        </button>
+      ))}
+    </div>
+  )
+}

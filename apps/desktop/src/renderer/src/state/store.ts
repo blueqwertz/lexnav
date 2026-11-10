@@ -1,0 +1,325 @@
+// App state (zustand). Like the TUI (docs/DESIGN.md „Split-Ansicht“) all document state of a
+// reader lives in a Pane; the app has one or two panes and the id of the focused one. Every
+// bridge answer is applied to the pane that asked (by id) – if that pane is gone (split closed),
+// the answer changes nothing.
+
+import { create } from 'zustand'
+import type { FindState } from '@/lib/find'
+import { Rpc, type Transport } from '@/lib/rpc'
+import type {
+  Block,
+  DiffMark,
+  Doc,
+  Hello,
+  HighlightRow,
+  Hit,
+  Law,
+  Library,
+  Outcome,
+  Session,
+  Side,
+  Summary,
+  Version,
+  Watch
+} from '@shared/types'
+import type { BridgeStatus } from '@shared/ipc'
+
+export interface Comparison {
+  kind: 'current' | 'previous' | 'watch'
+  old: Version
+  new: Version
+  markup: Doc | null
+  side: Side | null // null: bridge < 0.3.0 → markup only
+  lTitle: string
+  rTitle: string
+}
+
+export interface VersionView {
+  versions: Version[] // oldest first
+  idx: number
+  law: Session | null // the session we came from (Esc returns there)
+  lawDoc: string
+  diff: boolean
+  cmp: Comparison | null
+}
+
+export interface SideView {
+  left: Block[]
+  marks: DiffMark[]
+  lTitle: string
+  rTitle: string
+}
+
+export interface Cursor {
+  doc: string
+  block: number
+}
+
+export interface TempMark {
+  doc: string
+  block: number
+  start: number
+  end: number
+  side?: 'old' | 'new'
+}
+
+export interface ScrollRequest {
+  doc: string
+  block: number // -1: start of the part
+  seq: number
+}
+
+export interface Pane {
+  id: number
+  session: Session | null
+  single: Doc | null
+  docs: Record<string, Doc> // loaded parts of the session (by doc_id)
+  outline: { label: string; block: number }[] // single document: h1/h2
+  cursor: Cursor | null
+  scroll: ScrollRequest | null
+  temp: TempMark | null
+  side: SideView | null
+  vview: VersionView | null
+  viewBadge: string
+  fassung: string
+  summaryVisible: boolean
+  summary: Summary | null
+  summaryLoading: boolean
+  status: string
+  loading: number
+  find: FindState | null // last Strg+F of this side (query + hits)
+  findOpen: boolean
+  findFocus: number // bump → focus the find field
+  selecting: boolean // v: keyboard selection active
+  narrow: boolean // too narrow for side-by-side (reader width)
+  partChanged: string
+}
+
+export interface ResultItem {
+  law?: Law
+  hit?: Hit
+}
+
+export type ResultsPurpose = 'outcome' | 'refs' | 'jud' | 'versions'
+
+export interface ResultsDialog {
+  type: 'results'
+  id: number
+  pane: number
+  title: string
+  purpose: ResultsPurpose
+  items: ResultItem[]
+  out?: Outcome
+  hints?: string
+  loading?: boolean
+  onPick?: (it: ResultItem) => void
+  /** extra keys on the current item (c / d / expand); true = handled */
+  extra?: (it: ResultItem, key: string) => boolean
+}
+
+export type Dialog =
+  | { type: 'quick'; id: number; pane: number; initial?: string }
+  | ResultsDialog
+  | { type: 'projects'; id: number }
+  | { type: 'highlights'; id: number; rows: HighlightRow[] }
+  | { type: 'help'; id: number }
+  | { type: 'palette'; id: number }
+  | { type: 'date'; id: number; pane: number }
+  | { type: 'jump'; id: number; pane: number }
+  | { type: 'watchlist'; id: number }
+  | { type: 'settings'; id: number }
+
+export type Region = 'reader' | 'toc' | 'griff'
+
+export interface AppState {
+  hello: Hello | null
+  bridge: BridgeStatus | null // set when the bridge is down / not found
+  panes: Pane[]
+  focus: number // id of the focused pane
+  region: Region
+  griffCursor: number
+  tocCursor: number // keyboard cursor in the TOC (region 'toc')
+  tocHidden: boolean
+  sidebarOpen: boolean
+  rightOpen: boolean
+  rightTab: 'summary' | 'refs'
+  lib: Library
+  watches: Watch[]
+  watchChanged: number
+  cmpLayout: 'side' | 'markup'
+  theme: 'dark' | 'light' | 'auto'
+  systemDark: boolean
+  serif: boolean
+  readerWidth: number
+  dialogs: Dialog[]
+  splitUsed: boolean
+}
+
+let paneSeq = 0
+export function newPane(): Pane {
+  return {
+    id: ++paneSeq,
+    session: null,
+    single: null,
+    docs: {},
+    outline: [],
+    cursor: null,
+    scroll: null,
+    temp: null,
+    side: null,
+    vview: null,
+    viewBadge: '',
+    fassung: '',
+    summaryVisible: false,
+    summary: null,
+    summaryLoading: false,
+    status: '',
+    loading: 0,
+    find: null,
+    findOpen: false,
+    findFocus: 0,
+    selecting: false,
+    narrow: false,
+    partChanged: ''
+  }
+}
+
+/** Split view: the new side shows the same document at the same place (own cursor/search). */
+export function clonePane(p: Pane): Pane {
+  return {
+    ...p,
+    id: ++paneSeq,
+    docs: { ...p.docs },
+    find: null,
+    findOpen: false,
+    loading: 0,
+    selecting: false,
+    temp: null,
+    scroll: p.cursor ? { doc: p.cursor.doc, block: p.cursor.block, seq: Date.now() } : null,
+    vview: p.vview ? { ...p.vview } : null
+  }
+}
+
+const first = newPane()
+
+export const initialState = (): AppState => ({
+  hello: null,
+  bridge: null,
+  panes: [first],
+  focus: first.id,
+  region: 'reader',
+  griffCursor: -1,
+  tocCursor: -1,
+  tocHidden: false,
+  sidebarOpen: true,
+  rightOpen: false,
+  rightTab: 'summary',
+  lib: { projects: [], active: 0, items: [] },
+  watches: [],
+  watchChanged: 0,
+  cmpLayout: 'side',
+  theme: 'auto',
+  systemDark: false,
+  serif: true,
+  readerWidth: 96,
+  dialogs: [],
+  splitUsed: false
+})
+
+export const useApp = create<AppState>(() => initialState())
+
+// ---------------------------------------------------------------------- bridge
+let rpcInstance: Rpc | null = null
+export function setTransport(t: Transport): Rpc {
+  rpcInstance?.dispose()
+  rpcInstance = new Rpc(t)
+  return rpcInstance
+}
+export function rpc(): Rpc {
+  if (!rpcInstance) throw new Error('Bridge-Transport nicht gesetzt')
+  return rpcInstance
+}
+
+// ---------------------------------------------------------------------- helpers
+export const get = () => useApp.getState()
+export const set = useApp.setState
+
+export function pane(id: number): Pane | undefined {
+  return get().panes.find((p) => p.id === id)
+}
+
+export function focused(): Pane {
+  const s = get()
+  return s.panes.find((p) => p.id === s.focus) ?? s.panes[0]
+}
+
+/** Update pane `id` (no-op if it is gone – an answer for a closed side). */
+export function updatePane(id: number, patch: Partial<Pane> | ((p: Pane) => Partial<Pane>)): void {
+  set((s) => {
+    const i = s.panes.findIndex((p) => p.id === id)
+    if (i < 0) return s
+    const p = s.panes[i]
+    const next = { ...p, ...(typeof patch === 'function' ? patch(p) : patch) }
+    const panes = s.panes.slice()
+    panes[i] = next
+    return { panes }
+  })
+}
+
+export function isSplit(): boolean {
+  return get().panes.length > 1
+}
+
+let dialogSeq = 0
+type DialogInput = Dialog extends infer D ? (D extends Dialog ? Omit<D, 'id'> : never) : never
+
+export function pushDialog(d: DialogInput): number {
+  const id = ++dialogSeq
+  set((s) => {
+    const dialog = { ...d, id } as Dialog
+    // a dialog that belongs to a side gives that side the focus (TUI: inPane + overlay)
+    const pid = 'pane' in dialog ? dialog.pane : s.focus
+    const focus = s.panes.some((p) => p.id === pid) ? pid : s.focus
+    return { dialogs: [...s.dialogs, dialog], focus }
+  })
+  return id
+}
+
+export function closeDialog(id?: number): void {
+  set((s) => ({ dialogs: id === undefined ? s.dialogs.slice(0, -1) : s.dialogs.filter((d) => d.id !== id) }))
+}
+
+export function updateDialog<T extends Dialog>(id: number, fn: (d: T) => Partial<T>): void {
+  set((s) => ({ dialogs: s.dialogs.map((d) => (d.id === id ? ({ ...d, ...fn(d as T) } as Dialog) : d)) }))
+}
+
+export function dialog<T extends Dialog = Dialog>(id: number): T | undefined {
+  return get().dialogs.find((d) => d.id === id) as T | undefined
+}
+
+export function topDialog(): Dialog | undefined {
+  const d = get().dialogs
+  return d[d.length - 1]
+}
+
+export function setting(key: string): string {
+  return get().hello?.settings?.[key] ?? ''
+}
+
+export function isDark(s: Pick<AppState, 'theme' | 'systemDark'> = get()): boolean {
+  return s.theme === 'dark' || (s.theme === 'auto' && s.systemDark)
+}
+
+/** The part (document) under the cursor of a pane. */
+export function cursorDoc(p: Pane): Doc | null {
+  if (p.single) return p.single
+  if (!p.cursor) return null
+  return p.docs[p.cursor.doc] ?? null
+}
+
+/** TOC index of the cursor's part (-1 none). */
+export function cursorIndex(p: Pane): number {
+  if (!p.session || !p.cursor) return -1
+  const doc = p.cursor.doc
+  return p.session.entries.findIndex((e) => e.doc_id === doc)
+}

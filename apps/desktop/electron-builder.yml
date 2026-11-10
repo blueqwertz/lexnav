@@ -1,0 +1,19 @@
+appId: at.risnavigator.desktop
+productName: RIS Navigator
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asarUnpack: []
+mac:
+  category: public.app-category.productivity
+  target: [dmg, zip]
+  # nicht signiert: beim ersten Start Rechtsklick → Öffnen
+  identity: null
+linux:
+  target: [AppImage]
+  category: Office
+win:
+  target: [nsis]

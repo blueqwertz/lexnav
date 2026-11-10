@@ -1,0 +1,34 @@
+// Preload (sandboxed, contextIsolation): the only bridge between renderer and main.
+import { contextBridge, ipcRenderer } from 'electron'
+import { IPC, type BridgeStatus, type RisApi } from '../shared/ipc'
+
+const api: RisApi = {
+  call: (rid, op, data) => ipcRenderer.invoke(IPC.call, { rid, op, data }),
+  cancel: (rid) => ipcRenderer.send(IPC.cancel, rid),
+  onEvent: (cb) => {
+    const f = (_e: unknown, rid: string, event: unknown) => cb(rid, event)
+    ipcRenderer.on(IPC.event, f)
+    return () => ipcRenderer.removeListener(IPC.event, f)
+  },
+  onCommand: (cb) => {
+    const f = (_e: unknown, id: string) => cb(id)
+    ipcRenderer.on(IPC.command, f)
+    return () => ipcRenderer.removeListener(IPC.command, f)
+  },
+  onBridgeDown: (cb) => {
+    const f = (_e: unknown, s: BridgeStatus) => cb(s)
+    ipcRenderer.on(IPC.down, f)
+    return () => ipcRenderer.removeListener(IPC.down, f)
+  },
+  status: () => ipcRenderer.invoke(IPC.status),
+  restart: () => ipcRenderer.invoke(IPC.restart),
+  chooseRepo: () => ipcRenderer.invoke(IPC.chooseRepo),
+  openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
+  copy: (text) => ipcRenderer.invoke(IPC.clipboard, text),
+  setTheme: (mode) => ipcRenderer.send(IPC.theme, mode),
+  setContext: (ctx) => ipcRenderer.send(IPC.context, ctx),
+  info: () => ipcRenderer.invoke(IPC.info),
+  quit: () => ipcRenderer.send(IPC.quit)
+}
+
+contextBridge.exposeInMainWorld('ris', api)
