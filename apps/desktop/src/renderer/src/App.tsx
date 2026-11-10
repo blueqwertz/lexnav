@@ -9,8 +9,9 @@ import { Sidebar } from './components/Sidebar'
 import { PaneView } from './components/PaneView'
 import { RightPanel } from './components/RightPanel'
 import { Dialogs } from './components/Dialogs'
-import { onKeyDown, runFromMenu } from './features/commands'
-import { loadLibrary } from './features/open'
+import { onKeyDown, run, runFromMenu } from './features/commands'
+import { openFind, runFind, setFindQuery } from './features/find'
+import { loadLibrary, searchAndOpen } from './features/open'
 import { restoreSplit, saveSplit } from './features/split'
 import { watchCheck } from './features/watch'
 import { notify } from './lib/notify'
@@ -18,8 +19,26 @@ import { errText } from './lib/rpc'
 import { get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
 
+/** Scripting hook for the headless smoke run (RIS_DESKTOP_SMOKE) and the dev tools. */
+function debugHook(): void {
+  ;(window as any).__ris = {
+    run,
+    state: get,
+    search: (q: string) => searchAndOpen(get().focus, q),
+    key: (key: string, mods: Partial<KeyboardEventInit> = {}) =>
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods })),
+    find: (q: string) => {
+      const pid = get().focus
+      openFind(pid)
+      setFindQuery(pid, q)
+      runFind(pid)
+    }
+  }
+}
+
 async function start(): Promise<void> {
   setTransport(window.ris)
+  debugHook()
   const info = await window.ris.info().catch(() => null)
   let hello: Hello
   try {

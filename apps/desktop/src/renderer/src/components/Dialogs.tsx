@@ -290,8 +290,8 @@ function Preview({ it, d }: { it: ResultItem; d: ResultsDialog }) {
           </div>
         ))}
       {h.web_url && (
-        <button className="flex items-center gap-1 text-xs text-muted-foreground underline" onClick={() => void window.ris.openExternal(h.web_url!)}>
-          <ExternalLink className="h-3 w-3" /> {h.web_url}
+        <button className="flex items-start gap-1 break-all text-left text-xs text-muted-foreground underline" onClick={() => void window.ris.openExternal(h.web_url!)}>
+          <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" /> {h.web_url}
         </button>
       )}
       <div className="flex flex-wrap gap-1.5 pt-2">

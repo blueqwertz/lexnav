@@ -91,7 +91,9 @@ export function Reader({ pid }: { pid: number }) {
     getScrollElement: () => scrollRef.current,
     estimateSize: (i) => estimate(rows[i], charsPerLine, side),
     getItemKey: (i) => rows[i]?.key ?? i,
-    overscan: 12
+    overscan: 12,
+    paddingStart: 28,
+    scrollPaddingStart: 28
   })
 
   const rowOf = useCallback(
