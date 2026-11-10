@@ -157,7 +157,8 @@ export function Sidebar() {
 }
 
 function GriffItem({ it, i, active, cursor, color }: { it: Item; i: number; active: boolean; cursor: boolean; color: string }) {
-  const projects = useApp((s) => s.lib.projects.filter((p) => p.id !== s.lib.active))
+  const lib = useApp((s) => s.lib) // (a selector must not build new arrays – zustand v5)
+  const projects = lib.projects.filter((p) => p.id !== lib.active)
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>

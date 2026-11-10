@@ -232,6 +232,9 @@ function smoke(w: BrowserWindow): void {
   mkdirSync(dir, { recursive: true })
   w.webContents.on('console-message', (_e, level, message) => console.log(`[renderer:${level}] ${message}`))
   w.webContents.on('render-process-gone', (_e, d) => console.log('[renderer gone]', d.reason))
+  // the menu template (labels, roles, accelerators from the keymap) must build on every platform
+  const menu = buildMenu(platform, () => {}, {})
+  console.log('[smoke menu]', menu.items.map((m) => `${m.label}:${m.submenu?.items.length ?? 0}`).join(' '))
   w.webContents.once('did-finish-load', async () => {
     const steps = (process.env.RIS_DESKTOP_SMOKE_JS ?? '').split(';;').filter(Boolean)
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
