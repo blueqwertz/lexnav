@@ -30,7 +30,7 @@ describe('BridgeClient (main process ↔ bridge child)', () => {
 
   it('bridge errors carry message, type and op', async () => {
     const c = fake()
-    const e = await c.call('fail').catch((x) => x)
+    const e = await c.call<never>('fail').catch((x: BridgeError) => x)
     expect(e).toBeInstanceOf(BridgeError)
     expect(e.message).toBe('kaputt')
     expect(e.type).toBe('RisError')
@@ -59,7 +59,7 @@ describe('BridgeClient (main process ↔ bridge child)', () => {
     let down: BridgeDown | null = null
     c.onDown = (e) => (down = e)
     const pending = c.request('slow').result.catch((e) => e)
-    const died = await c.call('die').catch((e) => e)
+    const died = await c.call<never>('die').catch((e: BridgeDown) => e)
     expect(died).toBeInstanceOf(BridgeDown)
     expect(died.message).toContain('No module named ris_core')
     expect(await pending).toBeInstanceOf(BridgeDown)
