@@ -974,7 +974,52 @@ class Navigator:
             out.append(Hit(f"q:jud {sec} {name}", Kind.DECISION, f"Judikatur zu {sym} {sec} {name}",
                            "Rechtssätze + Entscheidungen, neueste zuerst",
                            meta={"query": f"jud zu {sec} {name}"}))
+            out.extend(await self._amendment_refs(doc))
         return out
+
+    async def _bgbl_meta(self, teil: str, nr: str, jahr: str) -> dict:
+        """OGD metadata of a BGBl (GP, RV, AB, …), cached; {} if unknown."""
+        key = f"bgblmeta:{teil}:{nr}:{jahr}"
+        if (v := self.store.cache_get_json(key)) is not None:
+            return v
+        try:
+            hits = await self.ris.bgbl(teil or "I", nr, jahr)
+        except (RisError, httpx.HTTPError):
+            return {}
+        m = dict(hits[0].meta, titel=hits[0].meta.get("titel") or hits[0].title) if hits else {}
+        self.store.cache_put_json(key, m)
+        return m
+
+    async def _amendment_refs(self, doc: Document, limit: int = 12) -> list[Hit]:
+        """The BGBl that created/changed this § (all its Fassungen), newest first – each as the
+        Regierungsvorlage behind it when the RIS knows one (BGBl from 2004), else the BGBl itself."""
+        from .history import norm_history
+        try:
+            versions = await norm_history(self, doc)
+        except (RisError, httpx.HTTPError):
+            return []
+        refs: list[dict] = []
+        for v in sorted(versions, key=lambda v: v.valid_from, reverse=True):
+            c = v.change
+            if c and c.get("query") and all(r["query"] != c["query"] for r in refs):
+                refs.append(c)
+        refs = refs[:limit]
+
+        async def one(r: dict) -> list[Hit]:
+            label = r.get("label") or r["query"]
+            m = await self._bgbl_meta(r.get("teil") or "", r.get("nr") or "", r.get("jahr") or "") \
+                if r.get("organ", "").startswith("BGBl") and int(r.get("jahr") or 0) >= 2004 else {}
+            gp = m.get("Gesetzgebungsperiode")
+            rvs = [x.strip() for x in (m.get("Regierungsvorlage") or "").split(",") if x.strip()]
+            title = short_title(m.get("titel") or "")
+            if gp and rvs:
+                return [Hit(f"q:rv {nr} {gp}", Kind.REGV, f"RV {nr} d.B. {gp}. GP",
+                            f"{label} · {title}".rstrip(" ·"), meta={"query": f"rv {nr} {gp.lower()}"})
+                        for nr in rvs]
+            return [Hit(f"q:{r['query']}", Kind.BGBL, label,
+                        title or ("ohne Regierungsvorlage" if gp else "Novelle – Materialien im RIS erst ab 2004"), meta={"query": r["query"]})]
+
+        return [h for hs in await asyncio.gather(*[one(r) for r in refs]) for h in hs]
 
     # ================================================================ documents
     async def _xml(self, doc_id: str, url: str) -> str:
@@ -1029,6 +1074,9 @@ class Navigator:
                             blocks, hit, heading)
         if hit.kind is Kind.DECISION:
             return Document(hit.doc_id, hit.kind, hit.title, decision_blocks(xml), hit)
+        if hit.kind is Kind.BGBL:
+            pdf = hit.xml_url[:-4] + ".pdf" if "/BgblPdf/" in hit.xml_url and hit.xml_url.endswith(".xml") else None
+            return Document(hit.doc_id, hit.kind, hit.title, bgbl_head(hit) + generic_blocks(xml), hit, pdf_url=pdf)
         return Document(hit.doc_id, hit.kind, hit.title, generic_blocks(xml), hit)
 
     async def summary(self, hit: Hit) -> shrinkwrap.Summary:
@@ -1044,3 +1092,48 @@ class Navigator:
             if data and data.get("summary"):
                 self.store.cache_put_json(key, data)
         return shrinkwrap.to_summary(data)
+
+
+def _german(iso: str | None) -> str:
+    if iso and (m := re.match(r"(\d{4})-(\d{2})-(\d{2})", iso)):
+        return f"{m.group(3)}.{m.group(2)}.{m.group(1)}"
+    return iso or ""
+
+
+def short_title(t: str, n: int = 90) -> str:
+    """'Bundesgesetz, mit dem … geändert werden (Budgetbegleitgesetz 2027-2028)' → the name in
+    brackets if there is one, else the start of the title."""
+    t = re.sub(r"\s+", " ", t or "").strip()
+    if m := re.search(r"\(([^()]{3,80})\)\s*$", t):
+        return m.group(1)
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + " …"
+
+
+def bgbl_head(hit: Hit) -> list[Block]:
+    """What the RIS shows above a BGBl (Dokumentinformationen): type, date, legislative period,
+    Nationalrat (RV, AB, sitting, resolution), Bundesrat, document number, ELI."""
+    m = hit.meta or {}
+    if not (m.get("Gesetzgebungsperiode") or m.get("Ausgabedatum")):
+        return []
+    gp = m.get("Gesetzgebungsperiode")
+    split = lambda k: [x.strip() for x in (m.get(k) or "").split(",") if x.strip()]  # noqa: E731
+    first = [m.get("Typ"), f"ausgegeben am {_german(m['Ausgabedatum'])}" if m.get("Ausgabedatum") else None,
+             f"Gesetzgebungsperiode {gp}" if gp else None]
+    nr = [*(f"Regierungsvorlage {x} d.B." for x in split("Regierungsvorlage")),
+          *(f"Ausschussbericht {x} d.B." for x in split("AusschussberichtNationalrat")),
+          f"Sitzung {m['NummerNationalrat']}" if m.get("NummerNationalrat") else None,
+          f"Beschluss {_german(m['DatumNationalrat'])}" if m.get("DatumNationalrat") else None]
+    br = [*(f"Änderung im Plenum des Nationalrates {x}" for x in split("Aenderung")),
+          *(f"Ausschussbericht {x}" for x in split("AusschussberichtBundesrat")),
+          f"Sitzung {m['NummerBundesrat']}" if m.get("NummerBundesrat") else None,
+          f"Beschluss {_german(m['DatumBundesrat'])}" if m.get("DatumBundesrat") else None]
+    lines = [" · ".join(x for x in first if x)]
+    if any(nr):
+        lines.append("Nationalrat: " + " · ".join(x for x in nr if x))
+    if any(br):
+        lines.append("Bundesrat: " + " · ".join(x for x in br if x))
+    last = [f"Dokumentnummer {hit.doc_id}"]
+    if hit.web_url and "/eli/" in hit.web_url:
+        last.append("ELI " + re.sub(r"^https?://ogd\.ris\.bka\.gv\.at", "https://www.ris.bka.gv.at", hit.web_url))
+    lines.append(" · ".join(last))
+    return [Block("meta", x) for x in lines if x]

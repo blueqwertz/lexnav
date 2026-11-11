@@ -250,7 +250,8 @@ class Bridge:
         return dict(doc_id=doc.doc_id, kind=doc.kind.value, title=doc.title, heading=doc.heading,
                     blocks=[_plain(b) for b in doc.blocks], meta=[list(x) for x in doc.meta],
                     hit=ser_hit(hit), source=web_url(doc), reference=reference,
-                    highlights=self.marks(doc), changed=hist.changed_of(doc), citation=hist.citation(doc))
+                    highlights=self.marks(doc), changed=hist.changed_of(doc), citation=hist.citation(doc),
+                    pdf_url=doc.pdf_url)
 
     # ------------------------------------------------------------------ sessions
     def ser_session(self, s: LawSession) -> dict:
