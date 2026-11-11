@@ -7,7 +7,10 @@ settings:
 importers:
 
   .:
-    dependencies:
+    devDependencies:
+      '@eslint/js':
+        specifier: 9.39.5
+        version: 9.39.5
       '@radix-ui/react-context-menu':
         specifier: 2.4.1
         version: 2.4.1(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -38,40 +41,6 @@ importers:
       '@tanstack/react-virtual':
         specifier: 3.14.26
         version: 3.14.26(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      class-variance-authority:
-        specifier: 0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: 2.1.1
-        version: 2.1.1
-      cmdk:
-        specifier: 1.1.1
-        version: 1.1.1(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      lucide-react:
-        specifier: 0.577.0
-        version: 0.577.0(react@18.3.1)
-      react:
-        specifier: 18.3.1
-        version: 18.3.1
-      react-dom:
-        specifier: 18.3.1
-        version: 18.3.1(react@18.3.1)
-      react-resizable-panels:
-        specifier: 2.1.9
-        version: 2.1.9(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      sonner:
-        specifier: 1.7.4
-        version: 1.7.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      tailwind-merge:
-        specifier: 2.6.1
-        version: 2.6.1
-      zustand:
-        specifier: 5.1.0
-        version: 5.1.0(@types/react@18.3.31)(react@18.3.1)
-    devDependencies:
-      '@eslint/js':
-        specifier: 9.39.5
-        version: 9.39.5
       '@types/node':
         specifier: 22.20.5
         version: 22.20.5
@@ -87,6 +56,15 @@ importers:
       autoprefixer:
         specifier: 10.6.2
         version: 10.6.2(postcss@8.5.33)
+      class-variance-authority:
+        specifier: 0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: 2.1.1
+        version: 2.1.1
+      cmdk:
+        specifier: 1.1.1
+        version: 1.1.1(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       electron:
         specifier: 37.10.3
         version: 37.10.3(supports-color@7.2.0)
@@ -108,9 +86,27 @@ importers:
       jsdom:
         specifier: 25.0.1
         version: 25.0.1(supports-color@7.2.0)
+      lucide-react:
+        specifier: 0.577.0
+        version: 0.577.0(react@18.3.1)
       postcss:
         specifier: 8.5.33
         version: 8.5.33
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: 18.3.1
+        version: 18.3.1(react@18.3.1)
+      react-resizable-panels:
+        specifier: 2.1.9
+        version: 2.1.9(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      sonner:
+        specifier: 1.7.4
+        version: 1.7.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      tailwind-merge:
+        specifier: 2.6.1
+        version: 2.6.1
       tailwindcss:
         specifier: 3.4.19
         version: 3.4.19
@@ -129,6 +125,9 @@ importers:
       vitest:
         specifier: 3.2.7
         version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.5)(jiti@1.21.7)(jsdom@25.0.1(supports-color@7.2.0))(supports-color@7.2.0)
+      zustand:
+        specifier: 5.1.0
+        version: 5.1.0(@types/react@18.3.31)(react@18.3.1)
 
 packages:
 
