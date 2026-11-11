@@ -41,7 +41,7 @@ export function Toc({ pid }: { pid: number }) {
 
   return (
     <div className={cn('flex h-full flex-col', keyFocus && 'ring-1 ring-inset ring-ring/50')}>
-      <div className="flex h-8 shrink-0 items-center px-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="flex h-8 shrink-0 items-center px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <span className="truncate">{title}</span>
       </div>
       {n === 0 && <div className="px-3 text-xs text-muted-foreground">keine Gliederung</div>}
@@ -70,7 +70,7 @@ export function Toc({ pid }: { pid: number }) {
                       tocJump(pid, i)
                     }}
                     className={cn(
-                      'absolute left-0 top-0 flex h-[26px] w-full items-center truncate rounded-md px-2 text-left text-[13px] leading-none text-foreground/80 hover:bg-accent',
+                      'absolute left-0 top-0 flex h-[26px] w-full items-center truncate rounded-md px-2 text-left text-sm leading-none text-foreground/80 hover:bg-accent',
                       i === cur && 'bg-accent font-medium text-foreground',
                       keyFocus && i === tocCursor && 'outline outline-1 outline-ring'
                     )}

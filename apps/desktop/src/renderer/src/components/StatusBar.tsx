@@ -37,7 +37,7 @@ export function StatusBar() {
   const packed = useApp((s) => footerKeys(s).map(([k, l]) => `${k}\u0000${l}`).join('\u0001'))
   const keys = packed.split('\u0001').map((x) => x.split('\u0000') as [string, string])
   return (
-    <div className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-t bg-sidebar px-3 text-[11px] text-muted-foreground">
+    <div className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-t bg-sidebar px-3 text-xs text-muted-foreground">
       {keys.map(([key, label], i) => (
         <Fragment key={i}>
           <span>

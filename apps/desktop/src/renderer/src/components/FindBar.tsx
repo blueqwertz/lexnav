@@ -57,7 +57,7 @@ export function FindBar({ pid }: { pid: number }) {
 
   return (
     <div className="shrink-0 border-t bg-sidebar/80 px-3 pb-2 pt-2">
-      <div className="mb-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
         <span className="font-medium uppercase tracking-wide">{title}</span>
         <span className="truncate">· {f.label}</span>
       </div>
@@ -72,13 +72,13 @@ export function FindBar({ pid }: { pid: number }) {
           className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
         />
         {cnt && <span className="rounded-md bg-primary px-2 py-1 text-xs font-semibold tabular-nums text-primary-foreground">{cnt}</span>}
-        <Button variant="ghost" size="icon-sm" title="Voriger Treffer (p, ↑, Shift+Enter)" onClick={() => stepFind(pid, -1)} disabled={!active}>
+        <Button variant="ghost" size="icon" title="Voriger Treffer (p, ↑, Shift+Enter)" onClick={() => stepFind(pid, -1)} disabled={!active}>
           <ChevronUp />
         </Button>
-        <Button variant="ghost" size="icon-sm" title="Nächster Treffer (n, ↓, Enter)" onClick={() => stepFind(pid, 1)} disabled={!active}>
+        <Button variant="ghost" size="icon" title="Nächster Treffer (n, ↓, Enter)" onClick={() => stepFind(pid, 1)} disabled={!active}>
           <ChevronDown />
         </Button>
-        <Button variant="ghost" size="icon-sm" title="Suche beenden (Esc)" onClick={() => endFind(pid)}>
+        <Button variant="ghost" size="icon" title="Suche beenden (Esc)" onClick={() => endFind(pid)}>
           <X />
         </Button>
       </div>

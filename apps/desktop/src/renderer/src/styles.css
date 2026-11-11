@@ -2,105 +2,121 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Calm, warm neutrals (in the spirit of the Claude desktop app); markers / diff / badges follow
-   the TUI theme (apps/tui/internal/ui/theme.go). */
+/* shadcn/ui default theme (new-york, neutral). */
 @layer base {
   :root {
-    --background: 48 33% 97%;
-    --foreground: 60 3% 8%;
-    --sidebar: 48 20% 94%;
-    --sidebar-foreground: 60 3% 12%;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
-    --card-foreground: 60 3% 8%;
+    --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 60 3% 8%;
-    --primary: 15 63% 52%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 45 15% 91%;
-    --secondary-foreground: 60 3% 10%;
-    --muted: 45 15% 91%;
-    --muted-foreground: 40 4% 38%;
-    --accent: 45 16% 89%;
-    --accent-foreground: 60 3% 8%;
-    --destructive: 0 65% 45%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 45 13% 85%;
-    --input: 45 13% 82%;
-    --ring: 15 63% 52%;
-    --brand: 15 63% 52%;
-    --brand-foreground: 0 0% 100%;
-    --radius: 0.6rem;
-
-    --rz: #c2410c;
-    --note: #8a5300;
-    --hl-fg: #101010;
-    --hl-1: #ffe066;
-    --hl-2: #b2f2bb;
-    --hl-3: #a5d8ff;
-    --hl-4: #fcc2d7;
-    --del-fg: #a51d1d;
-    --del-bg: #ffe3e3;
-    --add-fg: #1e6b30;
-    --add-bg: #d3f9d8;
-    --hit-bg: #f08c00;
-    --cursor-bar: hsl(15 63% 52% / 0.75);
-    color-scheme: light;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
   }
-
   .dark {
-    --background: 60 3% 15%;
-    --foreground: 48 33% 95%;
-    --sidebar: 30 3% 12%;
-    --sidebar-foreground: 48 20% 90%;
-    --card: 40 3% 18%;
-    --card-foreground: 48 33% 95%;
-    --popover: 40 3% 18%;
-    --popover-foreground: 48 33% 95%;
-    --primary: 15 63% 60%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 40 3% 22%;
-    --secondary-foreground: 48 33% 95%;
-    --muted: 40 3% 21%;
-    --muted-foreground: 45 6% 64%;
-    --accent: 40 3% 23%;
-    --accent-foreground: 48 33% 95%;
-    --destructive: 0 70% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 40 3% 25%;
-    --input: 40 3% 28%;
-    --ring: 15 63% 60%;
-
-    --rz: #ff922b;
-    --note: #ffd43b;
-    --hl-1: #ffd43b;
-    --hl-2: #69db7c;
-    --hl-3: #74c0fc;
-    --hl-4: #f783ac;
-    --del-fg: #ffa8a8;
-    --del-bg: #4a1f24;
-    --add-fg: #b2f2bb;
-    --add-bg: #1d3b26;
-    --hit-bg: #ffa94d;
-    color-scheme: dark;
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
   }
+}
 
+@layer base {
   * {
     @apply border-border;
   }
-  html,
-  body,
-  #root {
-    height: 100%;
-    overflow: hidden;
-  }
   body {
-    @apply bg-background font-sans text-foreground antialiased;
-    font-size: 14px;
-    user-select: none;
+    @apply bg-background text-foreground;
   }
-  ::selection {
-    background: hsl(var(--primary) / 0.28);
-  }
+}
+
+/* ---------------------------------------------------- app (functional only) */
+/* Markers and diff need distinct colours to carry meaning (as in the TUI). */
+:root {
+  --hl-fg: #101010;
+  --hl-1: #ffe066;
+  --hl-2: #b2f2bb;
+  --hl-3: #a5d8ff;
+  --hl-4: #fcc2d7;
+  --del-fg: #a51d1d;
+  --del-bg: #ffe3e3;
+  --add-fg: #1e6b30;
+  --add-bg: #d3f9d8;
+  --hit-bg: #f08c00;
+}
+.dark {
+  --hl-1: #ffd43b;
+  --hl-2: #69db7c;
+  --hl-3: #74c0fc;
+  --hl-4: #f783ac;
+  --del-fg: #ffa8a8;
+  --del-bg: #4a1f24;
+  --add-fg: #b2f2bb;
+  --add-bg: #1d3b26;
+  --hit-bg: #ffa94d;
+}
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  user-select: none;
 }
 
 /* window dragging (macOS hiddenInset title bar) */
@@ -114,38 +130,16 @@
   -webkit-app-region: no-drag;
 }
 
-/* thin, quiet scrollbars everywhere (TOC, lists) */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 6px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background-color: hsl(var(--muted-foreground) / 0.5);
-}
-
 /* ------------------------------------------------------------------ reader */
 .reader-scroll {
   scrollbar-gutter: stable;
   user-select: text;
 }
 .reader-serif {
-  font-family: 'Iowan Old Style', 'Charter', 'Source Serif 4', 'Source Serif Pro', Georgia, Cambria, serif;
-  font-size: 14.5px;
-  line-height: 1.6;
+  @apply font-serif text-sm;
 }
 .reader-sans {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  font-size: 13.5px;
-  line-height: 1.6;
+  @apply font-sans text-sm;
 }
 
 .blk {
@@ -203,7 +197,7 @@
 }
 .blk-table {
   color: hsl(var(--muted-foreground));
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  @apply font-mono;
   font-size: 0.8em;
   line-height: 1.45;
   overflow-x: auto;
@@ -215,12 +209,11 @@
 }
 .blk-rz {
   font-weight: 700;
-  color: var(--rz);
   margin-top: 0.6em;
 }
 .blk-note {
   font-style: italic;
-  color: var(--note);
+  color: hsl(var(--muted-foreground));
 }
 .blk-gap {
   min-height: 1em;
@@ -233,7 +226,7 @@
   bottom: 0.35em;
   width: 3px;
   border-radius: 2px;
-  background: var(--cursor-bar);
+  background: hsl(var(--primary));
 }
 
 .hl {

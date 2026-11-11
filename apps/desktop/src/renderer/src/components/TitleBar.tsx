@@ -1,3 +1,4 @@
+import { Badge as UiBadge, type BadgeProps } from '@/components/ui/badge'
 // Slim title bar (macOS: hiddenInset, the traffic lights sit left): sidebar toggle, the search
 // field, the header line of the TUI (document – heading · badges), view buttons.
 
@@ -18,7 +19,7 @@ function IconBtn({ id, label, children, active }: { id: string; label: string; c
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className={cn('no-drag text-muted-foreground', active && 'bg-accent text-foreground')} onClick={() => run(id)}>
+        <Button variant="ghost" size="icon" className={cn('no-drag text-muted-foreground', active && 'bg-accent text-foreground')} onClick={() => run(id)}>
           {children}
         </Button>
       </TooltipTrigger>
@@ -58,18 +59,18 @@ export function TitleBar() {
       >
         <Search className="h-3.5 w-3.5" />
         <span className="flex-1 truncate">Suchen …</span>
-        <kbd className="rounded border bg-muted px-1 text-[10px]">{shortcutHint('quickSearch', platform)}</kbd>
+        <kbd className="rounded border bg-muted px-1 text-xs">{shortcutHint('quickSearch', platform)}</kbd>
       </button>
-      <div className="mx-2 flex min-w-0 flex-1 items-center gap-1.5 text-[13px]">
-        {split && <Pill className="bg-primary text-primary-foreground">Split · {paneIdx === 1 ? 'rechts' : 'links'}</Pill>}
-        {p.fassung && <Pill className="bg-[#b34700] text-white">Fassung vom {germanDate(p.fassung)}</Pill>}
-        {p.viewBadge && <Pill className="bg-[#495057] text-white">{p.viewBadge}</Pill>}
+      <div className="mx-2 flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+        {split && <Pill>Split · {paneIdx === 1 ? 'rechts' : 'links'}</Pill>}
+        {p.fassung && <Pill variant="outline">Fassung vom {germanDate(p.fassung)}</Pill>}
+        {p.viewBadge && <Pill variant="secondary">{p.viewBadge}</Pill>}
         {watchChanged > 0 && (
           <button className="no-drag" onClick={() => run('watchlist')}>
-            <Pill className="bg-[#a61e4d] text-white">● {watchChanged} geändert</Pill>
+            <Pill variant="destructive">● {watchChanged} geändert</Pill>
           </button>
         )}
-        {cnt && <Pill className="bg-primary text-primary-foreground">Treffer {cnt} · n/p</Pill>}
+        {cnt && <Pill>Treffer {cnt} · n/p</Pill>}
         {d ? (
           <span className="min-w-0 truncate">
             <span className="font-semibold">{d.title}</span>
@@ -106,6 +107,10 @@ export function TitleBar() {
   )
 }
 
-function Pill({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold', className)}>{children}</span>
+function Pill({ children, variant }: { children: ReactNode; variant?: BadgeProps["variant"] }) {
+  return (
+    <UiBadge variant={variant} className="shrink-0">
+      {children}
+    </UiBadge>
+  )
 }

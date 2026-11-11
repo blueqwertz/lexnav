@@ -75,10 +75,10 @@ function Shell({
         }
       }}
     >
-      <DialogContent top className={cn('gap-0 overflow-hidden p-0', className)} hideClose aria-describedby={undefined}>
+      <DialogContent className={cn("gap-0 overflow-hidden p-0", className)} aria-describedby={undefined}>
         <DialogTitle className="sr-only">{typeof title === 'string' ? title : 'Dialog'}</DialogTitle>
         {children}
-        {hints && <div className="border-t bg-muted/40 px-3 py-1.5 text-[11px] text-muted-foreground">{hints}</div>}
+        {hints && <div className="border-t bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">{hints}</div>}
       </DialogContent>
     </Dialog>
   )
@@ -177,8 +177,12 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
             setValue('__search')
           }}
           placeholder="533 abgb · 4 Ob 8/25t · rv 951 xxvii · estr rz 102 · art 6 dsgvo · C-311/18"
-          right={busy ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
         />
+        {busy && (
+          <div className="flex items-center gap-2 px-3 py-1 text-xs text-muted-foreground">
+            <Loader2 className="h-3 w-3 animate-spin" /> lädt …
+          </div>
+        )}
         <div className="flex min-h-9 items-center gap-2 border-b px-3 py-1.5 text-xs">
           {u ? (
             <>
@@ -260,7 +264,7 @@ function HitRow({ it }: { it: ResultItem }) {
 function Preview({ it, d }: { it: ResultItem; d: ResultsDialog }) {
   if (it.law) {
     return (
-      <div className="space-y-1.5 text-[13px]">
+      <div className="space-y-1.5 text-sm">
         <div className="flex items-center gap-2">
           <Badge label="Gesetz" />
           <span className="font-semibold">{it.law.abbr}</span>
@@ -276,7 +280,7 @@ function Preview({ it, d }: { it: ResultItem; d: ResultsDialog }) {
   const v = hitVersion(h)
   const act = (key: string) => d.extra?.(it, key)
   return (
-    <div className="space-y-1.5 text-[13px]">
+    <div className="space-y-1.5 text-sm">
       <div className="flex items-center gap-2">
         <Badge label={h.badge_label} />
         {head && <span className="font-semibold">{head}</span>}
@@ -298,16 +302,16 @@ function Preview({ it, d }: { it: ResultItem; d: ResultsDialog }) {
         {(v || h.meta?.history) && d.extra && (
           <>
             {h.meta?.history && (
-              <Button size="xs" variant="outline" onClick={() => act('enter')}>
+              <Button size="sm" variant="outline" onClick={() => act('enter')}>
                 Aufklappen
               </Button>
             )}
             {v && (
-              <Button size="xs" variant="outline" onClick={() => act('c')}>
+              <Button size="sm" variant="outline" onClick={() => act('c')}>
                 <GitCompare /> Vergleich mit geltender <Kbd>c</Kbd>
               </Button>
             )}
-            <Button size="xs" variant="outline" onClick={() => act('d')}>
+            <Button size="sm" variant="outline" onClick={() => act('d')}>
               Diff zur vorigen <Kbd>d</Kbd>
             </Button>
           </>
@@ -503,9 +507,9 @@ function Highlights({ id, rows: initial }: { id: number; rows: HighlightRow[] })
           </CommandList>
           <ScrollArea className="col-span-2 p-3">
             {cur && (
-              <div className="space-y-2 text-[13px]">
+              <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-2">
-                  <span className="rounded px-1.5 text-xs font-semibold text-[#101010]" style={{ background: HL_DARK[Math.max(1, Math.min(4, cur.color))] }}>
+                  <span className="rounded px-1.5 text-xs font-semibold text-black" style={{ background: HL_DARK[Math.max(1, Math.min(4, cur.color))] }}>
                     {HL_NAMES[Math.max(1, Math.min(4, cur.color))]}
                   </span>
                   <span className="font-semibold">{cur.where}</span>
@@ -513,10 +517,10 @@ function Highlights({ id, rows: initial }: { id: number; rows: HighlightRow[] })
                 <div className="whitespace-pre-wrap font-serif leading-relaxed">{cur.text}</div>
                 {cur.note && <div className="italic">{cur.note}</div>}
                 <div className="flex gap-1.5 pt-1">
-                  <Button size="xs" variant="outline" onClick={() => open(cur)}>
+                  <Button size="sm" variant="outline" onClick={() => open(cur)}>
                     Öffnen
                   </Button>
-                  <Button size="xs" variant="outline" onClick={() => remove(cur)}>
+                  <Button size="sm" variant="outline" onClick={() => remove(cur)}>
                     <Trash2 /> Löschen
                   </Button>
                 </div>
@@ -554,7 +558,7 @@ function Help({ id }: { id: number }) {
     <Shell id={id} title="Tastenkürzel" className="max-w-4xl" hints="Esc schließt · alles auch per Rechtsklick und Menü · F2 / Befehle listet alle Befehle">
       <Header>Tastenkürzel</Header>
       <ScrollArea className="h-[70vh]">
-        <div className="columns-2 gap-8 p-4 text-[13px]">
+        <div className="columns-2 gap-8 p-4 text-sm">
           <div className="mb-4 break-inside-avoid">
             <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Quick Search ({shortcutHint('quickSearch', platform)})</div>
             {QUICK_HELP.map(([k, v]) => (
@@ -685,8 +689,12 @@ function Jump({ id, pane }: { id: number; pane: number }) {
           value={text}
           onValueChange={setText}
           placeholder="1295 · § 5a · Art. 7 · Wort aus der Überschrift"
-          right={busy ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
         />
+        {busy && (
+          <div className="flex items-center gap-2 px-3 py-1 text-xs text-muted-foreground">
+            <Loader2 className="h-3 w-3 animate-spin" /> lädt …
+          </div>
+        )}
         {status && <div className="px-3 py-1 text-xs text-muted-foreground">{status}</div>}
         <CommandList className="max-h-[50vh] p-1">
           {text.trim() && !busy && <CommandEmpty>Keine Bestimmung gefunden</CommandEmpty>}
@@ -742,7 +750,7 @@ function Watchlist({ id }: { id: number }) {
       >
         <Header
           right={
-            <Button size="xs" variant="ghost" onClick={check} disabled={busy}>
+            <Button size="sm" variant="ghost" onClick={check} disabled={busy}>
               {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} jetzt prüfen
             </Button>
           }
@@ -787,12 +795,12 @@ function Settings({ id }: { id: number }) {
   const save = (key: string, value: string) => void rpc().call('set_setting', { key, value }).catch(() => {})
   const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     <div className="flex items-center justify-between gap-4 py-2">
-      <span className="text-[13px]">{label}</span>
+      <span className="text-sm">{label}</span>
       <div className="flex items-center gap-1">{children}</div>
     </div>
   )
   const Choice = ({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) => (
-    <Button size="xs" variant={on ? 'secondary' : 'ghost'} className={cn(on && 'ring-1 ring-ring/50')} onClick={onClick}>
+    <Button size="sm" variant={on ? 'secondary' : 'ghost'} className={cn(on && 'ring-1 ring-ring/50')} onClick={onClick}>
       {children}
     </Button>
   )
@@ -857,10 +865,10 @@ function Settings({ id }: { id: number }) {
           </div>
           <div className="truncate">Daten: <span className="font-mono">{get().hello?.db}</span></div>
           <div className="flex gap-2 pt-1">
-            <Button size="xs" variant="outline" onClick={() => void window.ris.chooseRepo().then((s) => (setSt(s), s.alive && location.reload()))}>
+            <Button size="sm" variant="outline" onClick={() => void window.ris.chooseRepo().then((s) => (setSt(s), s.alive && location.reload()))}>
               Repo wählen …
             </Button>
-            <Button size="xs" variant="outline" onClick={() => run('bridgeRestart')}>
+            <Button size="sm" variant="outline" onClick={() => run('bridgeRestart')}>
               <RefreshCw /> Bridge neu starten
             </Button>
           </div>
