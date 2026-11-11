@@ -1,5 +1,6 @@
 // One side: title row (split), TOC | reader (resizable), Strg+F bar.
 
+import { useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { counter } from '@/lib/find'
@@ -9,18 +10,22 @@ import { cursorDoc, useApp } from '@/state/store'
 import { FindBar } from './FindBar'
 import { Reader } from './Reader'
 import { Toc } from './Toc'
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable'
 
-export function PaneView({ pid, index }: { pid: number; index: number }) {
+export function PaneView({ pid }: { pid: number; index?: number }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))
   const split = useApp((s) => s.panes.length > 1)
   const focused = useApp((s) => s.focus === pid)
   const tocHidden = useApp((s) => s.tocHidden)
+  const [ocrDoc, setOcrDoc] = useState('')
   if (!p) return null
+  const pdf = !p.session && p.single?.pdf_url ? p.single : null
+  const scan = !!pdf && ocrDoc !== pdf.doc_id
   const showToc = !tocHidden && (!!p.session || p.outline.length > 0)
   return (
     <div className="flex h-full min-w-0 flex-col" onMouseDown={() => focusPane(pid)}>
-      {split && <PaneTitle pid={pid} index={index} focused={focused} />}
+      {split && <PaneTitle pid={pid} focused={focused} />}
       <div className="min-h-0 flex-1">
         <ResizablePanelGroup direction="horizontal" autoSaveId={`pane-toc-${split ? 'split' : 'single'}`}>
           {showToc && (
@@ -32,7 +37,28 @@ export function PaneView({ pid, index }: { pid: number; index: number }) {
             </>
           )}
           <ResizablePanel id="reader" order={2} minSize={40}>
-            <Reader pid={pid} />
+            {pdf ? (
+              <div className="flex h-full flex-col">
+                <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3 text-xs text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate">Liegt nur als Scan vor (BGBl 1945–2003)</span>
+                  <Tabs value={scan ? 'scan' : 'ocr'} onValueChange={(v) => setOcrDoc(v === 'ocr' ? pdf.doc_id : '')}>
+                    <TabsList className="h-7">
+                      <TabsTrigger value="scan" className="text-xs">
+                        Scan
+                      </TabsTrigger>
+                      <TabsTrigger value="ocr" className="text-xs">
+                        Text (OCR)
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
+                <div className="min-h-0 flex-1">
+                  {scan ? <iframe title={pdf.title} src={pdf.pdf_url!} className="h-full w-full border-0" /> : <Reader pid={pid} />}
+                </div>
+              </div>
+            ) : (
+              <Reader pid={pid} />
+            )}
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
@@ -41,7 +67,7 @@ export function PaneView({ pid, index }: { pid: number; index: number }) {
   )
 }
 
-function PaneTitle({ pid, index, focused }: { pid: number; index: number; focused: boolean }) {
+function PaneTitle({ pid, focused }: { pid: number; focused: boolean }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))!
   const d = cursorDoc(p)
   let title = d ? d.title + (d.heading ? ` – ${d.heading}` : '') : p.status || 'leer – / sucht hier'
@@ -56,7 +82,6 @@ function PaneTitle({ pid, index, focused }: { pid: number; index: number; focuse
       )}
     >
       <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', focused ? 'bg-primary' : 'bg-muted-foreground/40')} />
-      <span className="shrink-0 font-medium">{index === 0 ? 'links' : 'rechts'}</span>
       <span className={cn('min-w-0 flex-1 truncate', focused && 'font-medium')}>{title}</span>
       {cnt && <span className="shrink-0 rounded bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground">Treffer {cnt}</span>}
       {p.loading > 0 && <Loader2 className="h-3 w-3 shrink-0 animate-spin" />}

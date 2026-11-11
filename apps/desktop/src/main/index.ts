@@ -191,6 +191,7 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      plugins: true, // built-in PDF viewer for scanned BGBl (1945–2003)
       offscreen: !!SMOKE
     }
   })

@@ -123,6 +123,8 @@ export interface Doc {
   citation: string
   diff?: DiffInfo | null
   side?: Side | null
+  /** scanned original (BGBl 1945–2003) */
+  pdf_url?: string | null
 }
 
 export interface Entry {

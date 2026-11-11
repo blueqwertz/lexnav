@@ -76,7 +76,11 @@ export function Toc({ pid }: { pid: number }) {
                     )}
                     style={{ transform: `translateY(${it.start}px)`, paddingLeft: 8 + depth(i) * 12 }}
                   >
-                    <span className="truncate">{label(i)}</span>
+                    {entries ? (
+                      <TocLabel section={entries[i].section} heading={entries[i].heading} />
+                    ) : (
+                      <span className="truncate">{label(i)}</span>
+                    )}
                   </button>
                 )
               })}
@@ -105,6 +109,23 @@ export function Toc({ pid }: { pid: number }) {
       </ContextMenu>
     </div>
   )
+}
+
+/** "§ 89" bold, heading muted; a heading that only repeats the § ("§ 89.") is dropped. */
+function TocLabel({ section, heading }: { section: string; heading?: string | null }) {
+  const h = tocHeading(section, heading)
+  return (
+    <span className="flex min-w-0 items-baseline gap-2">
+      <span className="shrink-0 font-semibold tabular-nums text-foreground">{section}</span>
+      {h && <span className="truncate text-muted-foreground">{h}</span>}
+    </span>
+  )
+}
+
+export function tocHeading(section: string, heading?: string | null): string {
+  const norm = (x: string) => x.replace(/[\s.]+/g, '').toLowerCase()
+  const h = (heading ?? '').trim()
+  return !h || norm(h) === norm(section) ? '' : h
 }
 
 function outlineCurrent(outline: { block: number }[], block: number): number {

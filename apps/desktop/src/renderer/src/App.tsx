@@ -37,7 +37,13 @@ function debugHook(): void {
   }
 }
 
+let started = false
+
 async function start(): Promise<void> {
+  // React.StrictMode runs mount effects twice in dev – boot only once (else e.g. two Quick-Search
+  // dialogs are stacked and the second pops up again after a search was chosen).
+  if (started) return
+  started = true
   setTransport(window.ris)
   debugHook()
   const info = await window.ris.info().catch(() => null)
