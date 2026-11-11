@@ -27,3 +27,14 @@ def test_bgbl_head_empty_for_pdf_archive():
 def test_short_title():
     assert short_title("Bundesgesetz, mit dem … geändert werden (Budgetbegleitgesetz 2027-2028) ") == "Budgetbegleitgesetz 2027-2028"
     assert short_title("Bundesgesetz über X") == "Bundesgesetz über X"
+
+
+def test_history_label_uses_resolved_result():
+    from ris_core.query import parse
+    from ris_core.service import LawRef, Outcome, history_label
+    q = parse("35 gmbhg")[0]
+    law = LawRef("10001720", "GmbHG", "GmbH-Gesetz")
+    hit = Hit("NOR1", Kind.NORM, "GmbH-Gesetz", section="§ 35", abbr="GmbHG")
+    assert history_label(Outcome(q, open_hit=hit, law=law)) == "§ 35 GmbHG (GmbH-Gesetz)"
+    b = Hit("BGBLA_2026_I_62", Kind.BGBL, "x", meta={"Bgblnummer": "BGBl. I Nr. 62/2026", "titel": "… (Budgetbegleitgesetz 2027-2028)"})
+    assert history_label(Outcome(parse("bgbl i 62/2026")[0], open_hit=b)) == "BGBl. I Nr. 62/2026 (Budgetbegleitgesetz 2027-2028)"

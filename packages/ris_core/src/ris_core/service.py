@@ -181,7 +181,7 @@ class Navigator:
                 ai_tried = True
                 out = await self._ai(text, context)
                 if out is not None and out.ok:
-                    self.store.history_add(text, out.query.label())
+                    self.store.history_add(text, history_label(out))
                     return out
             out = await self.run(q)
             last = out
@@ -189,7 +189,7 @@ class Navigator:
                 fuzzy = out
                 continue
             if out.ok:
-                self.store.history_add(text, q.label())
+                self.store.history_add(text, history_label(out))
                 return out
         # rules produced something (e.g. 'was ist notwehr nach § 3' as a norm of a law called
         # 'was ist notwehr nach') that found nothing: let the AI try before giving up
@@ -197,7 +197,7 @@ class Navigator:
                 queries and queries[0].kind in (Kind.NORM, Kind.LAW):
             out = await self._ai(text, context)
             if out is not None and out.ok:
-                self.store.history_add(text, out.query.label())
+                self.store.history_add(text, history_label(out))
                 return out
         if fuzzy is not None and not (last and last.ok):
             return fuzzy
@@ -1137,3 +1137,27 @@ def bgbl_head(hit: Hit) -> list[Block]:
         last.append("ELI " + re.sub(r"^https?://ogd\.ris\.bka\.gv\.at", "https://www.ris.bka.gv.at", hit.web_url))
     lines.append(" · ".join(last))
     return [Block("meta", x) for x in lines if x]
+
+
+def history_label(out: Outcome) -> str:
+    """How a search is listed under 'Zuletzt gesucht': the resolved result, not the typed text –
+    '§ 35 GmbHG (GmbH-Gesetz)' for '35 gmbhg'. Text before ' (' stays '<§> <Abkürzung>' (context)."""
+    q = out.query
+    if q.kind is Kind.NORM and out.law:
+        sym = "Art" if q.section_type == "Artikel" else "§"
+        h = out.open_hit
+        sec = (h.section if h and h.section else f"{sym} {q.section}").strip()
+        abbr = out.law.abbr or (h.abbr if h else None) or q.law or ""
+        title = (out.law.title or "").strip()
+        return f"{sec} {abbr}" + (f" ({title})" if title and title.lower() != abbr.lower() else "")
+    if q.kind is Kind.LAW and out.law:
+        return f"{out.law.abbr} ({out.law.title})" if out.law.abbr and out.law.title else out.law.label
+    if out.open_hit is not None:
+        h = out.open_hit
+        if h.kind is Kind.DECISION and h.gz:
+            return h.gz + (f" ({h.date})" if h.date else "")
+        if h.kind is Kind.BGBL and (h.meta or {}).get("Bgblnummer"):
+            t = short_title((h.meta or {}).get("titel") or "")
+            return h.meta["Bgblnummer"] + (f" ({t})" if t else "")
+        return h.title or q.label()
+    return q.label()
