@@ -122,16 +122,38 @@ export function blockClass(style: string): string {
   }
 }
 
-/** Inline indentation: list items hang (symbol outdented), `indent` levels add 2ch each. */
-export function blockIndent(text: string, style: string, indent: number): { paddingLeft?: string; textIndent?: string } {
+/** Indent step per level, in em (scales with the reader font, unlike ch in a proportional font). */
+const LEVEL_EM = 1.8
+/** First-line indent of an Absatz (.blk-abs) – list symbols line up with it. */
+const ABS_EM = 1.2
+
+/** Length of a list item's symbol including the space after it ("1. ", "a) ", "– "), else 0. */
+export function listSymbol(text: string, style: string): number {
+  if (style !== 'li') return 0
+  const sym = text.split(' ', 1)[0] ?? ''
+  if (!sym || sym.length > 8 || sym.length === text.length) return 0
+  return sym.length + 1
+}
+
+/** Width of the symbol column of a list item, in em: room for "1." / "a)", wider for "10." … */
+export function symbolWidth(symLen: number): number {
+  return Math.max(1.5, 0.5 * (symLen - 1) + 0.4)
+}
+
+/** Inline indentation: a list item hangs – the symbol sits in its own column (rendered by
+ * BlockText as an inline-block of symbolWidth), wrapped lines align with the text after it;
+ * `indent` levels add LEVEL_EM each. */
+export function blockIndent(text: string, style: string, indent: number): { paddingLeft?: string } {
+  const sym = listSymbol(text, style)
   if (style === 'li') {
     const lvl = Math.max(1, indent)
-    const sym = Math.min((text.split(' ', 1)[0] ?? '').length + 1, 6)
-    const first = 2 * (lvl - 1) + 1
-    return { paddingLeft: `${first + sym}ch`, textIndent: `-${sym}ch` }
+    const base = ABS_EM + LEVEL_EM * (lvl - 1)
+    return { paddingLeft: `${round(base + (sym ? symbolWidth(sym) : 0))}em` }
   }
-  if (indent > 0) return { paddingLeft: `${2 * indent}ch` }
+  if (indent > 0) return { paddingLeft: `${round(LEVEL_EM * indent)}em` }
   return {}
 }
+
+const round = (x: number) => Math.round(x * 100) / 100
 
 export const HEADING_STYLES = new Set(['h1', 'h2', 'h3', 'ptitle'])

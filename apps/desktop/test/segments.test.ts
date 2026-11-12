@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blockIndent, boldRanges, segments } from '../src/renderer/src/lib/segments'
+import { blockIndent, boldRanges, listSymbol, segments } from '../src/renderer/src/lib/segments'
 
 const plain = (segs: { text: string }[]) => segs.map((s) => s.text).join('')
 
@@ -64,10 +64,14 @@ describe('block text rendering', () => {
     expect(segments('', 'gap')).toEqual([{ text: '', start: 0 }])
   })
 
-  it('list items hang, indent levels add 2ch', () => {
-    expect(blockIndent('1. Erstens', 'li', 1)).toEqual({ paddingLeft: '4ch', textIndent: '-3ch' })
-    expect(blockIndent('a) Zweitens', 'li', 2)).toEqual({ paddingLeft: '6ch', textIndent: '-3ch' })
-    expect(blockIndent('Text', 'abs', 2)).toEqual({ paddingLeft: '4ch' })
+  it('list items hang in a symbol column, indent levels add 1.8em', () => {
+    expect(listSymbol('1. Erstens', 'li')).toBe(3)
+    expect(listSymbol('Erstens', 'li')).toBe(0)
+    expect(listSymbol('1. Erstens', 'abs')).toBe(0)
+    expect(blockIndent('1. Erstens', 'li', 1)).toEqual({ paddingLeft: '2.7em' })
+    expect(blockIndent('a) Zweitens', 'li', 2)).toEqual({ paddingLeft: '4.5em' })
+    expect(blockIndent('10. Zehntens', 'li', 1)).toEqual({ paddingLeft: '3.1em' })
+    expect(blockIndent('Text', 'abs', 2)).toEqual({ paddingLeft: '3.6em' })
     expect(blockIndent('Text', 'abs', 0)).toEqual({})
   })
 })

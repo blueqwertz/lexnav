@@ -8,12 +8,16 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { BlockText } from './BlockText'
 import { ReaderMenu, type MenuTarget } from './ReaderMenu'
+import { Button } from './ui/button'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './ui/empty'
+import { Kbd, Shortcut } from './ui/kbd'
 import { cn } from '@/lib/utils'
 import { columnStyle } from '@/lib/layout'
 import { afterMove, ensureLoaded } from '@/features/open'
+import { run } from '@/features/commands'
 import { shortcutHint } from '@shared/keymap'
 import { platform } from '@/lib/platform'
 import { relayoutCompare } from '@/features/versions'
@@ -500,14 +504,24 @@ function EmptyState({ loading, status }: { loading: boolean; status: string }) {
       </div>
     )
   return (
-    <div className="max-w-md text-center text-sm text-muted-foreground">
-      <div className="mb-2 text-base font-medium text-foreground">Nichts geöffnet</div>
-      <div>
-        <kbd className="rounded border bg-muted px-1">/</kbd> oder <kbd className="rounded border bg-muted px-1">{shortcutHint('quickSearch', platform)}</kbd> → Quick Search
-      </div>
-      <div className="mt-1 text-xs">z. B. 533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · art 6 dsgvo · estr rz 102</div>
-      {status && <div className="mt-3 text-xs">{status}</div>}
-    </div>
+    <Empty className="max-w-md flex-none">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Search />
+        </EmptyMedia>
+        <EmptyTitle>Nichts geöffnet</EmptyTitle>
+        <EmptyDescription>z. B. 533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · art 6 dsgvo · estr rz 102</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" size="sm" onClick={() => run('quickSearch')}>
+          Quick Search <Shortcut hint={shortcutHint('quickSearch', platform)} />
+        </Button>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          oder <Kbd>/</Kbd> im Text
+        </span>
+        {status && <span className="text-xs text-muted-foreground">{status}</span>}
+      </EmptyContent>
+    </Empty>
   )
 }
 

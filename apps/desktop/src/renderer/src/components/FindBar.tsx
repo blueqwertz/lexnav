@@ -1,13 +1,18 @@
 // Strg+F bar at the bottom of a pane: field, counter 3/17, status, the hits around the current.
 
 import { useEffect, useRef } from 'react'
-import { ChevronDown, ChevronUp, Loader2, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { counter } from '@/lib/find'
 import { cn } from '@/lib/utils'
 import { endFind, gotoFind, runFind, setFindQuery, stepFind } from '@/features/find'
 import { useApp } from '@/state/store'
 import { readers } from '@/state/readers'
-import { Button } from './ui/button'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText } from './ui/input-group'
+import { Item, ItemGroup } from './ui/item'
+import { Kbd, KbdGroup } from './ui/kbd'
+import { Separator } from './ui/separator'
+import { Spinner } from './ui/spinner'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 import { MatchLine } from './MatchLine'
 
 export function FindBar({ pid }: { pid: number }) {
@@ -55,53 +60,74 @@ export function FindBar({ pid }: { pid: number }) {
     e.stopPropagation()
   }
 
+  const nav = (label: string, keys: string[], onClick: () => void, icon: React.ReactNode, disabled = false) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <InputGroupButton size="icon-xs" aria-label={label} onClick={onClick} disabled={disabled}>
+          {icon}
+        </InputGroupButton>
+      </TooltipTrigger>
+      <TooltipContent>
+        {label}
+        <KbdGroup>
+          {keys.map((k) => (
+            <Kbd key={k}>{k}</Kbd>
+          ))}
+        </KbdGroup>
+      </TooltipContent>
+    </Tooltip>
+  )
+
   return (
-    <div className="shrink-0 border-t bg-sidebar/80 px-3 pb-2 pt-2">
-      <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
-        <span className="font-medium uppercase tracking-wide">{title}</span>
-        <span className="truncate">· {f.label}</span>
+    <div className="shrink-0 border-t bg-sidebar px-3 pb-2.5 pt-2">
+      <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{title}</span>
+        <span className="min-w-0 truncate">· {f.label}</span>
       </div>
-      <div className="flex items-center gap-2">
-        <input
-          ref={ref}
-          value={f.query}
-          onChange={(e) => setFindQuery(pid, e.target.value)}
-          onKeyDown={onKey}
-          placeholder={placeholder}
-          spellCheck={false}
-          className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
-        />
-        {cnt && <span className="rounded-md bg-primary px-2 py-1 text-xs font-semibold tabular-nums text-primary-foreground">{cnt}</span>}
-        <Button variant="ghost" size="icon" title="Voriger Treffer (p, ↑, Shift+Enter)" onClick={() => stepFind(pid, -1)} disabled={!active}>
-          <ChevronUp />
-        </Button>
-        <Button variant="ghost" size="icon" title="Nächster Treffer (n, ↓, Enter)" onClick={() => stepFind(pid, 1)} disabled={!active}>
-          <ChevronDown />
-        </Button>
-        <Button variant="ghost" size="icon" title="Suche beenden (Esc)" onClick={() => endFind(pid)}>
-          <X />
-        </Button>
-      </div>
-      <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-        {f.busy && <Loader2 className="h-3 w-3 animate-spin" />}
-        <span className="truncate">{f.status || 'Enter sucht · danach n/p bzw. ↓/↑ nächster/voriger Treffer · Esc beendet'}</span>
-      </div>
+      <InputGroup className="h-8 bg-background">
+        <InputGroupAddon>{f.busy ? <Spinner /> : <Search />}</InputGroupAddon>
+        <InputGroupInput ref={ref} value={f.query} onChange={(e) => setFindQuery(pid, e.target.value)} onKeyDown={onKey} placeholder={placeholder} spellCheck={false} />
+        <InputGroupAddon align="inline-end" className="gap-1">
+          {cnt && <InputGroupText className="px-1 text-xs tabular-nums">{cnt}</InputGroupText>}
+          {nav('Voriger Treffer', ['p', '↑', '⇧↩'], () => stepFind(pid, -1), <ChevronUp />, !active)}
+          {nav('Nächster Treffer', ['n', '↓', '↩'], () => stepFind(pid, 1), <ChevronDown />, !active)}
+          <Separator orientation="vertical" className="mx-0.5 h-4" />
+          {nav('Suche beenden', ['Esc'], () => endFind(pid), <X />)}
+        </InputGroupAddon>
+      </InputGroup>
       {shown.length > 0 && (
-        <div className="mt-1 space-y-px">
+        <ItemGroup className="mt-1.5 gap-px">
           {shown.map((k, n) => {
             const i = start + n
             return (
-              <button
-                key={k}
-                onClick={() => gotoFind(pid, i, '')}
-                className={cn('flex w-full items-center rounded px-1 py-0.5 text-left hover:bg-accent', i === f.cur && 'bg-accent')}
-              >
-                <MatchLine m={f.matches[k]} />
-              </button>
+              <Item key={k} asChild size="xs" className={cn('w-full text-left hover:bg-sidebar-accent', i === f.cur && 'bg-sidebar-accent')}>
+                <button onClick={() => gotoFind(pid, i, '')}>
+                  <MatchLine m={f.matches[k]} />
+                </button>
+              </Item>
             )
           })}
-        </div>
+        </ItemGroup>
       )}
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+        {f.status ? (
+          <span className="truncate">{f.status}</span>
+        ) : (
+          <span className="flex items-center gap-1.5 truncate">
+            <Kbd>↩</Kbd> sucht · danach
+            <KbdGroup>
+              <Kbd>n</Kbd>
+              <Kbd>p</Kbd>
+            </KbdGroup>
+            bzw.
+            <KbdGroup>
+              <Kbd>↓</Kbd>
+              <Kbd>↑</Kbd>
+            </KbdGroup>
+            nächster/voriger Treffer · <Kbd>Esc</Kbd> beendet
+          </span>
+        )}
+      </div>
     </div>
   )
 }

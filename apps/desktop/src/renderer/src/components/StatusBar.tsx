@@ -1,10 +1,10 @@
 // Bottom line with the keys that matter right now (the TUI's footer, context dependent).
 
-import { Fragment } from 'react'
 import { findActive } from '@/features/find'
 import { platform } from '@/lib/platform'
 import { useApp } from '@/state/store'
 import { shortcutHint } from '@shared/keymap'
+import { Shortcut } from './ui/kbd'
 
 export function footerKeys(s: ReturnType<typeof useApp.getState>): [string, string][] {
   const p = s.panes.find((x) => x.id === s.focus) ?? s.panes[0]
@@ -37,13 +37,12 @@ export function StatusBar() {
   const packed = useApp((s) => footerKeys(s).map(([k, l]) => `${k}\u0000${l}`).join('\u0001'))
   const keys = packed.split('\u0001').map((x) => x.split('\u0000') as [string, string])
   return (
-    <div className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-t bg-sidebar px-3 text-xs text-muted-foreground">
+    <div className="flex h-8 shrink-0 items-center gap-3.5 overflow-hidden whitespace-nowrap border-t bg-sidebar px-3 text-xs text-muted-foreground">
       {keys.map(([key, label], i) => (
-        <Fragment key={i}>
-          <span>
-            <span className="font-semibold text-foreground/80">{key}</span> {label}
-          </span>
-        </Fragment>
+        <span key={i} className="flex items-center gap-1.5">
+          <Shortcut hint={key} />
+          {label}
+        </span>
       ))}
     </div>
   )

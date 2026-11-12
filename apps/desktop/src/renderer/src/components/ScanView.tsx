@@ -2,8 +2,8 @@
 // fetched by the main process and shown from a blob: URL in Chromium's PDF viewer.
 
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { errText } from '@/lib/rpc'
+import { Spinner } from './ui/spinner'
 import { Button } from './ui/button'
 
 export function ScanView({ url, title }: { url: string; title: string }) {
@@ -37,7 +37,7 @@ export function ScanView({ url, title }: { url: string; title: string }) {
   if (!state.src)
     return (
       <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Scan wird geladen …
+        <Spinner /> Scan wird geladen …
       </div>
     )
   return <iframe title={title} src={state.src} className="h-full w-full border-0" />
