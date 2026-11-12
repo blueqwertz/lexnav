@@ -293,118 +293,205 @@ async def document_by_id(nav, doc_id: str) -> Document:
 
 
 # ---------------------------------------------------------------------- diff
-_TOKEN = re.compile(r"\s+|\w+|[^\w\s]")
+# Tokens: a paragraph number "(3)" / "(3a)" is one token (renumbered → struck as a whole),
+# then words, runs of blanks, single punctuation.
+_TOKEN = re.compile(r"\(\w{1,4}\)|\s+|\w+|[^\w\s]")
+_WORD = re.compile(r"\w+")
+SEP = "\x00"  # paragraph boundary inside a group of joined paragraphs
 
 
-def diff_docs(a: Document, b: Document) -> dict:
-    """Word diff a → b. Blocks of the result carry segments ('=', '-', '+')."""
-    def tokens(doc: Document) -> list[tuple[str, str]]:
-        out: list[tuple[str, str]] = []
-        for blk in doc.blocks:
-            out += [("t", t) for t in _TOKEN.findall(blk.text)]
-            out.append(("sep", blk.style))
-        return out
-
-    ta, tb = tokens(a), tokens(b)
-    sm = difflib.SequenceMatcher(None, ta, tb, autojunk=False)
-    blocks: list[dict] = []
-    cur: list[dict] = []
-    added = removed = 0
-
-    def push(op: str, text: str) -> None:
-        if cur and cur[-1]["op"] == op:
-            cur[-1]["text"] += text
-        else:
-            cur.append({"op": op, "text": text})
-
-    def flush(style: str) -> None:
-        nonlocal cur
-        if cur:
-            blocks.append({"style": style, "segs": cur})
-        cur = []
-
-    for tag, i1, i2, j1, j2 in sm.get_opcodes():
-        if tag == "equal":
-            for kind, t in tb[j1:j2]:
-                flush(t) if kind == "sep" else push("=", t)
-            continue
-        if tag in ("delete", "replace"):
-            for kind, t in ta[i1:i2]:
-                if kind == "sep":
-                    if tag == "delete":
-                        flush(t)
-                else:
-                    push("-", t)
-                    removed += bool(t.strip())
-        if tag in ("insert", "replace"):
-            for kind, t in tb[j1:j2]:
-                if kind == "sep":
-                    flush(t)
-                else:
-                    push("+", t)
-                    added += bool(t.strip())
-    flush("abs")
-    return dict(blocks=blocks, added=added, removed=removed, a=a.doc_id, b=b.doc_id,
-                a_title=a.title, b_title=b.title)
-
-
-def _words(text: str) -> list[str]:
-    return [t for t in _TOKEN.findall(text) if not t.isspace()]
-
-
-def _similarity(x: str, y: str) -> float:
-    """Word-level similarity 0…1 of two paragraphs (for pairing changed paragraphs)."""
-    wx, wy = _words(x.lower()), _words(y.lower())
-    if not wx or not wy:
-        return 1.0 if wx == wy else 0.0
-    return difflib.SequenceMatcher(None, wx, wy, autojunk=False).ratio()
-
-
-PAIR_MIN = 0.3  # changed paragraphs below this similarity are shown as removed + added
-
-
-def _pair_range(old: list[str], new: list[str]) -> list[tuple[int | None, int | None]]:
-    """Order-preserving pairing of the changed paragraphs old[i] ↔ new[j] that maximises the
-    summed similarity (pairs below PAIR_MIN stay unpaired: removed / added rows)."""
-    n, m = len(old), len(new)
-    sim = [[_similarity(old[i], new[j]) for j in range(m)] for i in range(n)]
-    score = [[0.0] * (m + 1) for _ in range(n + 1)]
-    for i in range(n - 1, -1, -1):
-        for j in range(m - 1, -1, -1):
-            best = max(score[i + 1][j], score[i][j + 1])
-            if sim[i][j] >= PAIR_MIN:
-                best = max(best, score[i + 1][j + 1] + sim[i][j])
-            score[i][j] = best
-    out: list[tuple[int | None, int | None]] = []
-    i = j = 0
-    while i < n and j < m:
-        if sim[i][j] >= PAIR_MIN and score[i][j] == score[i + 1][j + 1] + sim[i][j]:
-            out.append((i, j))
-            i, j = i + 1, j + 1
-        elif score[i][j] == score[i + 1][j]:
-            out.append((i, None))
-            i += 1
-        else:
-            out.append((None, j))
-            j += 1
-    out += [(k, None) for k in range(i, n)] + [(None, k) for k in range(j, m)]
+def _tokens(texts: list[str]) -> list[str]:
+    out: list[str] = []
+    for k, t in enumerate(texts):
+        if k:
+            out.append(SEP)
+        out += _TOKEN.findall(t)
     return out
 
 
-def align_blocks(a: list, b: list) -> list[tuple[int | None, int | None]]:
-    """Rows of a side-by-side view: (old block, new block) – unchanged paragraphs pair up
-    exactly, changed ones by similarity, the rest is removed (new None) or added (old None)."""
+def _opcodes(ta: list[str], tb: list[str]) -> list[tuple[str, int, int, int, int]]:
+    """Token diff with a semantic cleanup: an unchanged stretch between two changes that is only
+    blanks / punctuation, or tiny next to both changes, is folded into one replacement – so a
+    rewritten phrase reads as one struck phrase followed by one new phrase instead of
+    alternating word by word. Paragraph boundaries (SEP) are never folded."""
+    ops = [list(o) for o in difflib.SequenceMatcher(None, ta, tb, autojunk=False).get_opcodes()]
+
+    def size(o) -> int:
+        return max(len("".join(ta[o[1]:o[2]]).strip()), len("".join(tb[o[3]:o[4]]).strip()))
+
+    changed = True
+    while changed:
+        changed = False
+        for k in range(1, len(ops) - 1):
+            prev, eq, nxt = ops[k - 1], ops[k], ops[k + 1]
+            if eq[0] != "equal" or prev[0] == "equal" or nxt[0] == "equal":
+                continue
+            toks = ta[eq[1]:eq[2]]
+            if SEP in toks:
+                continue
+            text = "".join(toks).strip()
+            if _WORD.search(text) and 2 * len(text) >= min(size(prev), size(nxt)):
+                continue
+            ops[k - 1:k + 2] = [["replace", prev[1], nxt[2], prev[3], nxt[4]]]
+            changed = True
+            break
+    return [tuple(o) for o in ops]  # type: ignore[misc]
+
+
+def _wlist(text: str) -> list[str]:
+    return _WORD.findall(text.lower())
+
+
+def _matched(x: list[str], y: list[str]) -> int:
+    """Number of words of x and y that line up (in order)."""
+    if not x or not y:
+        return 0
+    return sum(b.size for b in difflib.SequenceMatcher(None, x, y, autojunk=False).get_matching_blocks())
+
+
+def _related(m: int, x: int, y: int) -> bool:
+    """Two paragraphs with x and y words and m words in common belong together: at least half of
+    the shorter one recurs, and the overlap is not negligible next to the longer one."""
+    if x == 0 or y == 0:
+        return x == y
+    return m >= 0.5 * min(x, y) and m >= 0.2 * max(x, y)
+
+
+MERGE_MAX = 3  # at most 3 old paragraphs merge into one new one (or one splits into 3)
+
+
+def _group_range(old: list[str], new: list[str]) -> list[tuple[list[int], list[int]]]:
+    """Order-preserving grouping of the changed paragraphs that maximises the words they share:
+    1:1 pairs, paragraphs merged (k old → 1 new) or split (1 old → k new), the rest removed
+    ([i], []) or added ([], [j])."""
+    n, m = len(old), len(new)
+    wo, wn = [_wlist(t) for t in old], [_wlist(t) for t in new]
+    cache: dict = {}
+
+    def gain(i: int, k: int, j: int, l: int) -> int:  # noqa: E741
+        """Shared words of old[i:i+k] ↔ new[j:j+l], or -1 when they do not belong together."""
+        key = (i, k, j, l)
+        if key in cache:
+            return cache[key]
+        xs, ys = wo[i:i + k], wn[j:j + l]
+        x, y = sum(xs, []), sum(ys, [])
+        g = _matched(x, y)
+        ok = _related(g, len(x), len(y))
+        if ok and (k > 1 or l > 1):  # most of every merged / split part recurs on the other side
+            single = y if k > 1 else x
+            ok = all(p and _matched(p, single) >= 0.5 * len(p) for p in (xs if k > 1 else ys))
+        cache[key] = g if ok else -1
+        return cache[key]
+
+    best = [[0] * (m + 1) for _ in range(n + 1)]
+    moves = [(1, 1)] + [(k, 1) for k in range(2, MERGE_MAX + 1)] + [(1, l) for l in range(2, MERGE_MAX + 1)]
+    for i in range(n, -1, -1):
+        for j in range(m, -1, -1):
+            if i == n and j == m:
+                continue
+            b = max(best[i + 1][j] if i < n else -1, best[i][j + 1] if j < m else -1)
+            for k, l in moves:  # noqa: E741
+                if i + k <= n and j + l <= m and (g := gain(i, k, j, l)) >= 0:
+                    b = max(b, g + best[i + k][j + l])
+            best[i][j] = b
+    out: list[tuple[list[int], list[int]]] = []
+    i = j = 0
+    while i < n or j < m:
+        for k, l in moves:  # noqa: E741  (1:1 before merges on a tie)
+            if i + k <= n and j + l <= m and (g := gain(i, k, j, l)) >= 0 and best[i][j] == g + best[i + k][j + l]:
+                out.append((list(range(i, i + k)), list(range(j, j + l))))
+                i, j = i + k, j + l
+                break
+        else:
+            if i < n and best[i][j] == best[i + 1][j]:
+                out.append(([i], []))
+                i += 1
+            else:
+                out.append(([], [j]))
+                j += 1
+    return out
+
+
+def align_groups(a: list, b: list) -> list[tuple[list[int], list[int]]]:
+    """Paragraph alignment old → new as groups (old indices, new indices): unchanged paragraphs
+    pair up exactly, changed ones by shared words (also merged / split), the rest is removed
+    ([i], []) or added ([], [j])."""
     key = lambda blk: " ".join(blk.text.split())  # noqa: E731
     ka, kb = [key(x) for x in a], [key(x) for x in b]
     sm = difflib.SequenceMatcher(None, ka, kb, autojunk=False)
-    rows: list[tuple[int | None, int | None]] = []
+    out: list[tuple[list[int], list[int]]] = []
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
-            rows += [(i1 + k, j1 + k) for k in range(i2 - i1)]
+            out += [([i1 + k], [j1 + k]) for k in range(i2 - i1)]
             continue
-        for x, y in _pair_range(ka[i1:i2], kb[j1:j2]):
-            rows.append((None if x is None else i1 + x, None if y is None else j1 + y))
-    return rows
+        for xs, ys in _group_range(ka[i1:i2], kb[j1:j2]):
+            out.append(([i1 + x for x in xs], [j1 + y for y in ys]))
+    return out
+
+
+def align_blocks(a: list, b: list) -> list[tuple]:
+    """align_groups as rows (old, new): an index, None, or a tuple of indices (merge / split)."""
+    one = lambda xs: None if not xs else xs[0] if len(xs) == 1 else tuple(xs)  # noqa: E731
+    return [(one(xs), one(ys)) for xs, ys in align_groups(a, b)]
+
+
+def _count(text: str) -> int:
+    return len(_WORD.findall(text))
+
+
+def diff_docs(a: Document, b: Document) -> dict:
+    """Markup a → b: paragraphs aligned like the side-by-side view, a word diff inside each
+    group. Blocks of the result carry segments ('=', '-', '+'); within a change the struck old
+    words come first, then the new ones."""
+    blocks: list[dict] = []
+    added = removed = 0
+    for xs, ys in align_groups(a.blocks, b.blocks):
+        if not ys:
+            for i in xs:
+                blk = a.blocks[i]
+                blocks.append({"style": blk.style, "segs": [{"op": "-", "text": blk.text}]})
+                removed += _count(blk.text)
+            continue
+        if not xs:
+            for j in ys:
+                blk = b.blocks[j]
+                blocks.append({"style": blk.style, "segs": [{"op": "+", "text": blk.text}]})
+                added += _count(blk.text)
+            continue
+        ta = _tokens([a.blocks[i].text for i in xs])
+        tb = _tokens([b.blocks[j].text for j in ys])
+        styles = iter(b.blocks[j].style for j in ys)
+        cur: list[dict] = []
+
+        def push(op: str, text: str) -> None:
+            if cur and cur[-1]["op"] == op:
+                cur[-1]["text"] += text
+            else:
+                cur.append({"op": op, "text": text})
+
+        def flush() -> None:
+            nonlocal cur
+            blocks.append({"style": next(styles), "segs": cur})
+            cur = []
+
+        for tag, i1, i2, j1, j2 in _opcodes(ta, tb):
+            if tag == "equal":
+                for t in tb[j1:j2]:
+                    flush() if t == SEP else push("=", t)
+                continue
+            gone = "".join(" " if t == SEP else t for t in ta[i1:i2])
+            if gone.strip():
+                push("-", gone)
+                removed += _count(gone)
+            for t in tb[j1:j2]:
+                if t == SEP:
+                    flush()
+                else:
+                    push("+", t)
+                    added += _count(t)
+        flush()
+    return dict(blocks=blocks, added=added, removed=removed, a=a.doc_id, b=b.doc_id,
+                a_title=a.title, b_title=b.title)
 
 
 def _pair_marks(old: str, new: str) -> tuple[list[dict], list[dict]]:
@@ -416,8 +503,7 @@ def _pair_marks(old: str, new: str) -> tuple[list[dict], list[dict]]:
     for t in tb:
         pb.append(pb[-1] + len(t))
     ml, mr = [], []
-    sm = difflib.SequenceMatcher(None, ta, tb, autojunk=False)
-    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+    for tag, i1, i2, j1, j2 in _opcodes(ta, tb):
         if tag == "equal":
             continue
         if i2 > i1 and "".join(ta[i1:i2]).strip():
@@ -439,21 +525,36 @@ def _pair_marks(old: str, new: str) -> tuple[list[dict], list[dict]]:
     return trim(ml, old), trim(mr, new)
 
 
+def _joined(blocks: list, idx: list[int]):
+    """One block for a group: merged paragraphs keep their own lines ('\\n')."""
+    from .models import Block
+    if len(idx) == 1:
+        return blocks[idx[0]]
+    first = blocks[idx[0]]
+    return Block(first.style, "\n".join(blocks[i].text for i in idx), first.indent)
+
+
 def side_by_side(a: Document, b: Document) -> dict:
     """Paragraph-aligned comparison a (old, left) ↔ b (new, right): rows with the old and the
-    new block (None where a paragraph was added / removed) and the changed spans of each side
-    (code points). Counts are those of the word diff (`diff_docs`), so both views agree."""
+    new block (None where a paragraph was added / removed; paragraphs merged or split in the
+    new version share one row, joined line by line) and the changed spans of each side (code
+    points)."""
     rows = []
-    for i, j in align_blocks(a.blocks, b.blocks):
-        ob = a.blocks[i] if i is not None else None
-        nb = b.blocks[j] if j is not None else None
-        if ob is not None and nb is not None:
-            ml, mr = ([], []) if ob.text == nb.text else _pair_marks(ob.text, nb.text)
-        else:
-            ml = [dict(start=0, end=len(ob.text), op="-")] if ob is not None and ob.text.strip() else []
-            mr = [dict(start=0, end=len(nb.text), op="+")] if nb is not None and nb.text.strip() else []
-        op = "=" if ob is not None and nb is not None and not ml and not mr else (
-            "-" if nb is None else "+" if ob is None else "~")
+    for xs, ys in align_groups(a.blocks, b.blocks):
+        # an added / removed run is one row per paragraph
+        if not xs or not ys:
+            for i in xs:
+                ob = a.blocks[i]
+                ml = [dict(start=0, end=len(ob.text), op="-")] if ob.text.strip() else []
+                rows.append(dict(op="-", old=ob, new=None, old_marks=ml, new_marks=[]))
+            for j in ys:
+                nb = b.blocks[j]
+                mr = [dict(start=0, end=len(nb.text), op="+")] if nb.text.strip() else []
+                rows.append(dict(op="+", old=None, new=nb, old_marks=[], new_marks=mr))
+            continue
+        ob, nb = _joined(a.blocks, xs), _joined(b.blocks, ys)
+        ml, mr = ([], []) if ob.text == nb.text else _pair_marks(ob.text, nb.text)
+        op = "=" if not ml and not mr else "~"
         rows.append(dict(op=op, old=ob, new=nb, old_marks=ml, new_marks=mr))
     return dict(rows=rows, a=a.doc_id, b=b.doc_id)
 

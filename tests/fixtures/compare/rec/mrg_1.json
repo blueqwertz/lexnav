@@ -712,7 +712,7 @@
    },
    {
     "style": "li",
-    "text": "3. Mietverträge, die durch Ablauf der Zeit ohne Kündigung erlöschen, sofern die ursprüngliche oder verlängerte vertragsmäßige Dauer ein halbes Jahr nicht übersteigt und der Mietgegenstand",
+    "text": "3. Mietverträge, die durch Ablauf der Zeit ohne Kündigung erlöschen, sofern die ursprüngliche oder verlängerte vertragsmäßige Dauer ein halbes Jahr nicht übersteigt, und der Mietgegenstand",
     "indent": 0
    },
    {
@@ -727,7 +727,7 @@
    },
    {
     "style": "li",
-    "text": "4. Wohnungen oder Wohnräume, die vom Mieter bloß als Zweitwohnung zu Zwecken der Erholung oder der Freizeitgestaltung gemietet werden; eine Zweitwohnung im Sinne der Z 3 und 4 liegt vor, wenn daneben ein gewöhnlicher Aufenthalt im Sinne des § 66 JN besteht,",
+    "text": "4. Wohnungen oder Wohnräume, die vom Mieter bloß als Zweitwohnung zu Zwecken der Erholung oder der Freizeitgestaltung gemietet werden.; eine Zweitwohnung im Sinne der Z 3 und 4 liegt vor, wenn daneben ein gewöhnlicher Aufenthalt im Sinne des § 66 JN besteht,",
     "indent": 0
    },
    {
@@ -752,12 +752,17 @@
    },
    {
     "style": "li",
-    "text": "2. WohnungenMietgegenstände, die durch den Ausbau eines Dachbodens oder einen Aufbau auf Grund einer nach dem 31. Dezember 2001 erteilten Baubewilligung neu errichtet worden sind, sowie unausgebaute Dachbodenräumlichkeiten, die mit der Abrede vermietet werden, dass – wenn auch zum Teil oder zur Gänze durch den Hauptmieter – entweder in ihnen oder in einem Wohnhausan mitihrer nichtStelle mehrdurchgeführten alsAufbau zweieine selbständigenWohnung Wohnungenoder Geschäftsräumlichkeit errichtet werde,",
+    "text": "2. Wohnungen in einem Wohnhaus mit nicht mehr als zwei selbständigen Wohnungen, wobei Wohnräume, die nachträglich durch einen Ausbau des Dachbodens neu geschaffen wurden oder werden, nicht zählen,",
     "indent": 0
    },
    {
     "style": "li",
-    "text": "2a. wobei WohnräumeMietgegenstände, die nachträglich durch einen AusbauZubau desauf DachbodensGrund einer nach dem 30. September 2006 erteilten Baubewilligung neu geschaffenerrichtet wurdenworden oder werden, nicht zählensind,",
+    "text": "2. Mietgegenstände, die durch den Ausbau eines Dachbodens oder einen Aufbau auf Grund einer nach dem 31. Dezember 2001 erteilten Baubewilligung neu errichtet worden sind, sowie unausgebaute Dachbodenräumlichkeiten, die mit der Abrede vermietet werden, dass – wenn auch zum Teil oder zur Gänze durch den Hauptmieter – entweder in ihnen oder in einem an ihrer Stelle durchgeführten Aufbau eine Wohnung oder Geschäftsräumlichkeit errichtet werde,",
+    "indent": 0
+   },
+   {
+    "style": "li",
+    "text": "2a. Mietgegenstände, die durch einen Zubau auf Grund einer nach dem 30. September 2006 erteilten Baubewilligung neu errichtet worden sind,",
     "indent": 0
    },
    {
@@ -847,21 +852,21 @@
      "op": "+"
     },
     {
-     "block": 5,
-     "start": 303,
-     "end": 321,
-     "op": "+"
-    },
-    {
      "block": 6,
      "start": 0,
-     "end": 131,
+     "end": 149,
      "op": "+"
     },
     {
      "block": 8,
      "start": 164,
-     "end": 187,
+     "end": 165,
+     "op": "-"
+    },
+    {
+     "block": 8,
+     "start": 165,
+     "end": 188,
      "op": "+"
     },
     {
@@ -873,19 +878,25 @@
     {
      "block": 10,
      "start": 0,
-     "end": 252,
+     "end": 253,
      "op": "+"
     },
     {
      "block": 11,
      "start": 133,
-     "end": 257,
+     "end": 134,
+     "op": "-"
+    },
+    {
+     "block": 11,
+     "start": 134,
+     "end": 258,
      "op": "+"
     },
     {
      "block": 12,
      "start": 0,
-     "end": 225,
+     "end": 226,
      "op": "+"
     },
     {
@@ -896,217 +907,31 @@
     },
     {
      "block": 16,
-     "start": 3,
-     "end": 12,
+     "start": 0,
+     "end": 196,
      "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 12,
-     "end": 348,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 358,
-     "end": 366,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 366,
-     "end": 368,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 369,
-     "end": 372,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 372,
-     "end": 377,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 378,
-     "end": 383,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 383,
-     "end": 389,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 390,
-     "end": 394,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 394,
-     "end": 408,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 409,
-     "end": 412,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 412,
-     "end": 418,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 419,
-     "end": 423,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 423,
-     "end": 427,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 428,
-     "end": 441,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 441,
-     "end": 448,
-     "op": "+"
-    },
-    {
-     "block": 16,
-     "start": 449,
-     "end": 458,
-     "op": "-"
-    },
-    {
-     "block": 16,
-     "start": 458,
-     "end": 500,
-     "op": "+"
     },
     {
      "block": 17,
      "start": 0,
-     "end": 3,
+     "end": 443,
      "op": "+"
     },
     {
-     "block": 17,
-     "start": 4,
-     "end": 19,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 19,
-     "end": 34,
+     "block": 18,
+     "start": 0,
+     "end": 138,
      "op": "+"
     },
     {
-     "block": 17,
-     "start": 39,
-     "end": 52,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 65,
-     "end": 71,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 71,
-     "end": 76,
-     "op": "+"
-    },
-    {
-     "block": 17,
-     "start": 77,
-     "end": 80,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 80,
-     "end": 83,
-     "op": "+"
-    },
-    {
-     "block": 17,
-     "start": 84,
-     "end": 94,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 94,
-     "end": 158,
-     "op": "+"
-    },
-    {
-     "block": 17,
-     "start": 163,
-     "end": 173,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 173,
-     "end": 182,
-     "op": "+"
-    },
-    {
-     "block": 17,
-     "start": 183,
-     "end": 189,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 189,
-     "end": 195,
-     "op": "+"
-    },
-    {
-     "block": 17,
-     "start": 196,
-     "end": 221,
-     "op": "-"
-    },
-    {
-     "block": 17,
-     "start": 221,
-     "end": 225,
-     "op": "+"
-    },
-    {
-     "block": 19,
+     "block": 20,
      "start": 0,
      "end": 368,
      "op": "+"
     }
    ],
-   "added": 283,
-   "removed": 23,
+   "added": 249,
+   "removed": 29,
    "a": "NOR12032492",
    "b": "NOR40105099"
   },
