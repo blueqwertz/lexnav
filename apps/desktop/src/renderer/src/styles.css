@@ -212,6 +212,29 @@ body {
   hyphens: none;
   overflow-x: auto;
 }
+.blk-row {
+  display: flex;
+  gap: 1.5em;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: normal;
+  text-align: left;
+}
+.tbl-cell {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tbl-num {
+  flex: 0 0 auto;
+  min-width: 4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tbl-sep {
+  font-size: 0;
+}
 .blk-quote {
   font-style: italic;
   border-left: 3px solid hsl(var(--border));
