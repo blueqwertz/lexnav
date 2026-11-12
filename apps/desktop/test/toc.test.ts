@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tocHeading } from '../src/renderer/src/components/Toc'
+import { tocHeading } from '../src/renderer/src/lib/layout'
 
 describe('TOC heading', () => {
   it('drops a heading that only repeats the §', () => {

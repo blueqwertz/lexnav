@@ -12,6 +12,7 @@ import { Loader2 } from 'lucide-react'
 import { BlockText } from './BlockText'
 import { ReaderMenu, type MenuTarget } from './ReaderMenu'
 import { cn } from '@/lib/utils'
+import { columnStyle } from '@/lib/layout'
 import { afterMove, ensureLoaded } from '@/features/open'
 import { shortcutHint } from '@shared/keymap'
 import { platform } from '@/lib/platform'
@@ -55,13 +56,6 @@ function estimate(row: Row, charsPerLine: number, side: Pane['side']): number {
   const lines = Math.max(1, Math.ceil(len / charsPerLine))
   const head = b && ['h1', 'h2', 'h3', 'ptitle'].includes(b.style) ? 14 : 1
   return lines * 21 + head + (row.kind === 'block' && row.first ? 16 : 0)
-}
-
-/** The text column sits on the left; only when the free space next to it gets large (more than
- * ~32rem) does it move right, until it is centred – like a page in a wide window. */
-export function columnStyle(widthCh: number): React.CSSProperties {
-  const free = `(100% - ${widthCh}ch)`
-  return { maxWidth: `${widthCh}ch`, marginLeft: `max(0px, min(calc(${free} / 2), calc(${free} - 32rem)))` }
 }
 
 /** Offset of (node, off) inside a block element = length of the text before it. */
