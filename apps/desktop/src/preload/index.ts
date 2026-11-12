@@ -25,6 +25,7 @@ const api: RisApi = {
   chooseRepo: () => ipcRenderer.invoke(IPC.chooseRepo),
   openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
   copy: (text) => ipcRenderer.invoke(IPC.clipboard, text),
+  fetchPdf: (url) => ipcRenderer.invoke(IPC.fetchPdf, url),
   setTheme: (mode) => ipcRenderer.send(IPC.theme, mode),
   setContext: (ctx) => ipcRenderer.send(IPC.context, ctx),
   info: () => ipcRenderer.invoke(IPC.info),

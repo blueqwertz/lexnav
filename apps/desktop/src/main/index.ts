@@ -1,7 +1,7 @@
 // Electron main process: one window, the bridge as child process, IPC between renderer and
 // bridge (requests, streaming events, cancel), native menu, external links, clipboard.
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, shell, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, shell, type WebContents } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { BridgeClient, BridgeError, Cancelled, bridgeCommand, type CallHandle } from './bridge'
@@ -144,6 +144,13 @@ ipcMain.handle(IPC.openExternal, async (_ev, url: string) => {
   if (!/^https?:\/\//i.test(url)) return false
   await shell.openExternal(url)
   return true
+})
+ipcMain.handle(IPC.fetchPdf, async (_ev, url: string) => {
+  const u = new URL(String(url))
+  if (u.protocol !== 'https:' || u.hostname !== 'ogd.ris.bka.gv.at' || !u.pathname.endsWith('.pdf')) throw new Error('nur PDFs von ogd.ris.bka.gv.at')
+  const r = await net.fetch(u.toString())
+  if (!r.ok) throw new Error(`RIS: HTTP ${r.status}`)
+  return await r.arrayBuffer()
 })
 ipcMain.handle(IPC.clipboard, (_ev, text: string) => clipboard.writeText(String(text ?? '')))
 ipcMain.on(IPC.theme, (_ev, mode: 'dark' | 'light' | 'system') => {

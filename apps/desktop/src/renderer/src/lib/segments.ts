@@ -1,5 +1,4 @@
-// Text rendering of one block: which runs of the text are bold (leading „§ 879.“/„(1)“, „(2)“
-// inside the text), highlighted (markers 1–4), changed (diff: removed / added), the current
+// Text rendering of one block: which runs of the text are bold (leading „§ 879.“), highlighted (markers 1–4), changed (diff: removed / added), the current
 // search hit. Same rules as the TUI reader (apps/tui/internal/ui/reader.go lineText). Offsets
 // are UTF-16 code units (JS string indices), as the bridge sends them for units=utf16.
 
@@ -25,23 +24,14 @@ export interface Segment {
   hit?: boolean
 }
 
-export const RE_LEAD = /^(§\s*\d+[a-z]*\.|Artikel\s+[\dIVXL]+[a-z]*\.|Art\.\s*\d+[a-z]*\.)|^\(\d+[a-z]?\)/i
-const RE_ABS = /\s\(\d+[a-z]?\)\s/g
+export const RE_LEAD = /^(§\s*\d+[a-z]*\.|Artikel\s+[\dIVXL]+[a-z]*\.|Art\.\s*\d+[a-z]*\.)/i
 
-/** Bold ranges: the leading designation of a paragraph/list item, „(2)“ inside the text. */
+/** Bold ranges: only the leading designation of a paragraph/list item („§ 124.“, „Art. 7.“) –
+ * Absatznummern „(1)“ stay regular, as in the KODEX. */
 export function boldRanges(text: string, style: string): Range[] {
-  const out: Range[] = []
-  if (style === 'abs' || style === 'li') {
-    const m = RE_LEAD.exec(text)
-    if (m && m[0].length > 0) out.push({ start: 0, end: m[0].length })
-  }
-  RE_ABS.lastIndex = 0
-  let m: RegExpExecArray | null
-  while ((m = RE_ABS.exec(text))) {
-    out.push({ start: m.index + 1, end: m.index + m[0].length - 1 })
-    RE_ABS.lastIndex = m.index + m[0].length - 1 // „ (1) (2) “ – the space is shared
-  }
-  return out
+  if (style !== 'abs' && style !== 'li') return []
+  const m = RE_LEAD.exec(text)
+  return m && m[0].length > 0 ? [{ start: 0, end: m[0].length }] : []
 }
 
 /** Split `text` into runs with uniform styling. */

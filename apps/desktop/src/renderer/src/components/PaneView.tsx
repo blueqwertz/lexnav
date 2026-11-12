@@ -9,6 +9,7 @@ import { focusPane, toggleSplit } from '@/features/split'
 import { cursorDoc, useApp } from '@/state/store'
 import { FindBar } from './FindBar'
 import { Reader } from './Reader'
+import { ScanView } from './ScanView'
 import { Toc } from './Toc'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable'
@@ -53,7 +54,7 @@ export function PaneView({ pid }: { pid: number; index?: number }) {
                   </Tabs>
                 </div>
                 <div className="min-h-0 flex-1">
-                  {scan ? <iframe title={pdf.title} src={pdf.pdf_url!} className="h-full w-full border-0" /> : <Reader pid={pid} />}
+                  {scan ? <ScanView url={pdf.pdf_url!} title={pdf.title} /> : <Reader pid={pid} />}
                 </div>
               </div>
             ) : (

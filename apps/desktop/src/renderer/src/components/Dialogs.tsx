@@ -211,8 +211,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
             <CommandGroup heading="Zuletzt gesucht">
               {shown.map((h, i) => (
                 <CommandItem key={i} value={`h${i}`} onSelect={() => start(h.query)}>
-                  <span className="font-medium">{h.query}</span>
-                  {h.label && h.label.toLowerCase() !== h.query.toLowerCase() && <span className="truncate text-muted-foreground">{h.label}</span>}
+                  <HistoryLabel query={h.query} label={h.label} />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -220,6 +219,18 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
         </CommandList>
       </Command>
     </Shell>
+  )
+}
+
+/** '§ 35 GmbHG (GmbH-Gesetz)' → '§ 35 GmbHG' + muted 'GmbH-Gesetz'; without a label the query. */
+function HistoryLabel({ query, label }: { query: string; label: string }) {
+  const m = /^(.*?) \((.*)\)$/.exec(label || '')
+  const main = m ? m[1] : label || query
+  return (
+    <span className="flex min-w-0 items-baseline gap-2">
+      <span className="shrink-0 font-medium">{main}</span>
+      {m && <span className="truncate text-muted-foreground">{m[2]}</span>}
+    </span>
   )
 }
 
