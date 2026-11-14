@@ -1,4 +1,4 @@
-# ris-navigator
+# LexNav
 
 Schneller Zugang zum österreichischen Rechtsinformationssystem (RIS, OGD-Schnittstelle v2.6)
 am Laptop: Gesetze, Entscheidungen, BGBl, Regierungsvorlagen, Findok, EU-Recht.
@@ -38,7 +38,7 @@ Stand). Voraussetzungen: [uv](https://docs.astral.sh/uv/) (Kern), Node ≥ 20 un
 uv sync                                   # Kern + Bridge (einmal, im Repo)
 cd apps/desktop && pnpm i && pnpm dev     # Entwicklung (Hot Reload)
 pnpm build && pnpm start                  # gebaute App starten
-pnpm package                              # entpackte App in dist/ (mac: dist/mac*/RIS Navigator.app)
+pnpm package                              # entpackte App in dist/ (mac: dist/mac*/LexNav.app)
 pnpm dist                                 # Installer: dmg/zip (mac), AppImage (Linux), nsis (Windows); unsigniert
 ```
 
