@@ -776,7 +776,7 @@ func (a *App) View() tea.View {
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
 	v.KeyboardEnhancements.ReportEventTypes = false
-	v.WindowTitle = "ris-navigator"
+	v.WindowTitle = "LexNav"
 	if a.quitting {
 		v.SetContent("")
 		return v
