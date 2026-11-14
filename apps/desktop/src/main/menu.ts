@@ -90,7 +90,6 @@ export function buildMenu(platform: Platform, send: Send, ctx: Record<string, bo
       check('rightPanelToggle', 'right'),
       check('splitToggle', 'split'),
       sep,
-      cmd('summaryToggle'),
       cmd('compareLayout'),
       sep,
       {

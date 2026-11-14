@@ -160,7 +160,6 @@ export interface Opened {
   docs?: IndexedDoc[]
   errors?: string[]
   doc?: Doc | null
-  summary?: boolean
 }
 
 export interface Docs {
@@ -206,18 +205,6 @@ export interface HighlightRow {
   text: string
   note?: string | null
   where: string
-}
-
-export interface SummarySection {
-  title: string
-  text: string
-  items?: string[] | null
-}
-
-export interface Summary {
-  available: boolean
-  sections: SummarySection[]
-  message: string
 }
 
 export interface FindTarget {

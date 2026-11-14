@@ -82,7 +82,7 @@ async function start(): Promise<void> {
 export function App() {
   const sidebarOpen = useApp((s) => s.sidebarOpen)
   const panes = useApp((s) => s.panes)
-  const rightVisible = useApp((s) => s.rightOpen || !!s.panes.find((p) => p.id === s.focus)?.summaryVisible)
+  const rightVisible = useApp((s) => s.rightOpen)
   const dark = useApp((s) => isDark(s))
   const bridge = useApp((s) => s.bridge)
   const tocHidden = useApp((s) => s.tocHidden)

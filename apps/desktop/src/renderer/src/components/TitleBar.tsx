@@ -47,7 +47,7 @@ export function TitleBar() {
   const split = useApp((s) => s.panes.length > 1)
   const sidebar = useApp((s) => s.sidebarOpen)
   const toc = useApp((s) => !s.tocHidden)
-  const right = useApp((s) => s.rightOpen || !!s.panes.find((x) => x.id === s.focus)?.summaryVisible)
+  const right = useApp((s) => s.rightOpen)
   const dark = useApp((s) => isDark(s))
   const watchChanged = useApp((s) => s.watchChanged)
   const status = useApp((s) => s.panes.find((x) => x.id === s.focus)?.status ?? '')
@@ -118,7 +118,7 @@ export function TitleBar() {
         <IconBtn id="watchlist" label="Watchlist">
           <Eye />
         </IconBtn>
-        <IconBtn id="rightPanelToggle" label="Rechte Leiste (Zusammenfassung, Verweise)" active={right}>
+        <IconBtn id="rightPanelToggle" label="Rechte Leiste (Verweise)" active={right}>
           <PanelRight />
         </IconBtn>
       </div>

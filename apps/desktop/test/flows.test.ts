@@ -275,8 +275,9 @@ describe('Fassungsvergleich', () => {
 })
 
 describe('applyOpened', () => {
-  it('a single document: outline from h1/h2, summary for decisions', async () => {
-    f.on('summary', () => ({ available: true, sections: [{ title: 'Kern', text: 'x' }], message: '' }))
+  it('a single document: outline from h1/h2, never asks for a summary', async () => {
+    let asked = 0
+    f.on('summary', () => (asked++, { available: false, sections: [], message: '' }))
     const pid = get().focus
     const d: Doc = {
       ...doc('JJT_1', '4 Ob 8/25t'),
@@ -287,11 +288,10 @@ describe('applyOpened', () => {
         { style: 'h2', text: 'Begründung', indent: 0 }
       ]
     }
-    applyOpened(pid, { kind: 'doc', doc: d, summary: true })
+    applyOpened(pid, { kind: 'doc', doc: d })
     await settle()
     const p = focused()
     expect(p.outline.map((o) => o.label)).toEqual(['Kopf', 'Begründung'])
-    expect(p.summaryVisible).toBe(true)
-    expect(p.summary?.sections[0].title).toBe('Kern')
+    expect(asked).toBe(0)
   })
 })
