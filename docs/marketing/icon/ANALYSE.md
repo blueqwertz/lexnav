@@ -71,3 +71,20 @@ Entscheidung des Nutzers (20.11.2026): Das Logo soll sofort „Recht“ sagen, d
 Offen: Der Schnitt ist im SVG noch eine Linie in Hintergrundfarbe. Für das endgültige Logo
 in VectorCraft Konturen umwandeln und mit Pathfinder „Minus Front“ echt ausschneiden.
 Danach Markencheck (§-Bildmarken im Rechtsbereich sind häufig).
+
+## v4: breiter und „fetziger“ (`logo-v4.vectorcraft`, `logo-v4.svg`)
+
+Rückmeldung zu v3: zu schmal, zu brav. Änderungen:
+
+- Ellipsen statt Kreise (rx 180, ry 108) → breite Form, offene Innenräume
+- Strich 88, 18° kursiv, Bögen enger gestapelt (Abstand 1,9 × ry)
+- Schrägstrich bernsteinfarben (`#F2A93B`) im Schnitt → Akzent, `/` sofort sichtbar
+- Kleine Größen (16/32 px) ohne Bernstein: der Strich wäre dort nur ein Pixelfleck
+
+Eine Datei mit drei Artboards: **Logo** 1080², **Mobile Web** 390×844 (Kopfzeile, Hero,
+Suchfeld mit `/`, Favicon 16/32, Touch-Icon), **App-Icon** 1024² (macOS-Raster, Kachel 824,
+Radius 185, Graphit mit Papier-§).
+
+Erzeugt mit `build_logo.py` (Form in `paragraph_mark.py`) → `logo-v4.svg`. Die
+`.vectorcraft`-Datei ist daraus in VectorCraft importiert, Artboards nachträglich gesetzt.
+Schrift „Inter“ fehlt auf dem Mac, VectorCraft ersetzt sie (Mobile-Web-Texte sind Platzhalter).
