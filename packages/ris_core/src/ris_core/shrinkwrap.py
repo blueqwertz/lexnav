@@ -1,15 +1,22 @@
 """AI summaries of court decisions from shrinkwrap.legal (public API, no auth).
 
 GET https://api.shrinkwrap.legal/api/case-law/shrinkwrap/{court}/{docNumber}
+
+Paused by default: the shrinkwrap.legal terms only allow use through their browser
+extensions (no API access without asking first). Nothing is requested unless
+RIS_NAVIGATOR_SHRINKWRAP=1 is set.
 """
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 
 import httpx
 
 API = "https://api.shrinkwrap.legal/api"
+ENABLED = os.environ.get("RIS_NAVIGATOR_SHRINKWRAP", "").strip() == "1"
+PAUSED = "shrinkwrap.legal-Zusammenfassungen sind pausiert."
 COURT = {"Justiz": "Justiz", "Vwgh": "VwGH", "Vfgh": "VfGH", "Bvwg": "BVwG", "Lvwg": "LVwG",
          "Dsk": "DSB", "Gbk": "GBK"}
 
@@ -44,6 +51,8 @@ def supported(court_app: str | None, doc_id: str) -> bool:
 
 
 async def fetch(http: httpx.AsyncClient, court_app: str, doc_id: str) -> dict | None:
+    if not ENABLED:
+        return None
     url = f"{API}/case-law/shrinkwrap/{COURT[court_app]}/{doc_id}"
     r = await http.get(url, timeout=25.0)
     if r.status_code in (404, 204):
@@ -73,6 +82,8 @@ def to_summary(data: dict | None) -> Summary:
 
 async def laws(http: httpx.AsyncClient, query: str, limit: int = 10) -> list[dict]:
     """Law lookup by abbreviation/short title (federal: jurisdiction AT)."""
+    if not ENABLED:
+        return []
     r = await http.get(f"{API}/norm/laws", params={"jurisdiction": "AT", "query": query,
                                                     "limit": limit}, timeout=15.0)
     r.raise_for_status()
