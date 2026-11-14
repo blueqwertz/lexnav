@@ -124,6 +124,8 @@ export type Dialog =
   | { type: 'jump'; id: number; pane: number }
   | { type: 'watchlist'; id: number }
   | { type: 'settings'; id: number }
+  | { type: 'about'; id: number }
+  | { type: 'welcome'; id: number }
 
 export type Region = 'reader' | 'toc' | 'griff'
 

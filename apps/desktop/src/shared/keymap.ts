@@ -125,6 +125,7 @@ export const COMMANDS: CommandDef[] = [
   // ------------------------------------------------------------------ App
   { id: 'palette', title: 'Befehle …', help: 'alle Befehle, tippen filtert', group: 'App', keys: ['f2'], mac: ['cmd+shift+p'], other: ['ctrl+shift+p'], global: true },
   { id: 'help', title: 'Tastenkürzel …', help: 'diese Übersicht', group: 'App', keys: ['?', 'f1'] },
+  { id: 'about', title: 'Über LexNav …', help: 'Version, Datenquellen, Hinweise, Lizenzen', group: 'App' },
   { id: 'settings', title: 'Einstellungen …', group: 'App', mac: ['cmd+,'], other: ['ctrl+,'], global: true },
   { id: 'bridgeRestart', title: 'Bridge neu starten', help: 'Python-Kern (ris_core.bridge) neu starten', group: 'App' },
   { id: 'quit', title: 'Beenden', group: 'App', other: ['ctrl+q'], mac: ['cmd+q'], global: true }

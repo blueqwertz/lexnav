@@ -15,8 +15,10 @@ export default defineConfig({
   },
   renderer: {
     resolve: {
-      alias: { '@': resolve('src/renderer/src'), '@shared': resolve('src/shared') }
+      alias: { '@': resolve('src/renderer/src'), '@shared': resolve('src/shared'), '@legal': resolve('../../docs/legal') }
     },
+    // the licence terms are embedded from docs/legal (outside the app folder)
+    server: { fs: { allow: ['.', '../../docs/legal'] } },
     plugins: [react()]
   }
 })

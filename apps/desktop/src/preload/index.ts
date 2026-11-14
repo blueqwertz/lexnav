@@ -29,6 +29,7 @@ const api: RisApi = {
   setTheme: (mode) => ipcRenderer.send(IPC.theme, mode),
   setContext: (ctx) => ipcRenderer.send(IPC.context, ctx),
   info: () => ipcRenderer.invoke(IPC.info),
+  openNotices: () => ipcRenderer.invoke(IPC.openNotices),
   quit: () => ipcRenderer.send(IPC.quit)
 }
 

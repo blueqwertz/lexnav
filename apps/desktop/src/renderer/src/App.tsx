@@ -1,3 +1,4 @@
+import { EULA_SETTING, EULA_VERSION } from '@shared/legal'
 import { useEffect } from 'react'
 import { AlertTriangle, FolderSearch, RefreshCw } from 'lucide-react'
 import { Toaster } from './components/ui/sonner'
@@ -19,7 +20,7 @@ import { restoreSplit, saveSplit } from './features/split'
 import { watchCheck } from './features/watch'
 import { notify } from './lib/notify'
 import { errText } from './lib/rpc'
-import { get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
+import { closeDialog, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
 
 /** Scripting hook for the headless smoke run (RIS_DESKTOP_SMOKE) and the dev tools. */
@@ -27,6 +28,12 @@ function debugHook(): void {
   ;(window as any).__ris = {
     run,
     state: get,
+    /** what "Zustimmen" in the first-start dialog does */
+    acceptTerms: () => {
+      void rpc().call('set_setting', { key: EULA_SETTING, value: EULA_VERSION })
+      const w = get().dialogs.find((d) => d.type === 'welcome')
+      if (w) closeDialog(w.id)
+    },
     search: (q: string) => searchAndOpen(get().focus, q),
     key: (key: string, mods: Partial<KeyboardEventInit> = {}) =>
       (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods })),
@@ -70,13 +77,16 @@ async function start(): Promise<void> {
     cmpLayout: s.compare_layout === 'markup' ? 'markup' : 'side',
     readerWidth: width >= 40 && width <= 200 ? width : 96
   })
-  void rpc()
-    .call<Record<string, string | null>>('settings', { keys: ['desktop_font'] })
-    .then((x) => set({ serif: x.desktop_font !== 'sans' }))
-    .catch(() => {})
+  const extra = await rpc()
+    .call<Record<string, string | null>>('settings', { keys: ['desktop_font', EULA_SETTING] })
+    .catch((): Record<string, string | null> => ({}))
+  set({ serif: extra.desktop_font !== 'sans' })
   void loadLibrary()
   void watchCheck(false)
-  if (!restoreSplit(s.split ?? '') && s.start_search !== '0') pushDialog({ type: 'quick', pane: get().focus })
+  const restored = restoreSplit(s.split ?? '')
+  // first start / new terms: notice + licence terms first (it opens Quick Search when accepted)
+  if (extra[EULA_SETTING] !== EULA_VERSION) pushDialog({ type: 'welcome' })
+  else if (!restored && s.start_search !== '0') pushDialog({ type: 'quick', pane: get().focus })
 }
 
 export function App() {
