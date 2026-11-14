@@ -12,9 +12,10 @@ import re
 import httpx
 
 from .models import Hit, Kind
+from .useragent import USER_AGENT
 
 BASE = "https://www.parlament.gv.at"
-HEADERS = {"User-Agent": "Mozilla/5.0 (ris-navigator)"}
+HEADERS = {"User-Agent": USER_AGENT}
 ROMAN = {1: "I", 4: "IV", 5: "V", 9: "IX", 10: "X", 40: "XL", 50: "L"}
 CURRENT_GP = "XXVIII"
 

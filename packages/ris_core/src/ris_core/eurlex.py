@@ -23,13 +23,14 @@ from html.parser import HTMLParser
 import httpx
 
 from .models import Block, Hit, Kind
+from .useragent import USER_AGENT
 
 SPARQL = "https://publications.europa.eu/webapi/rdf/sparql"
 CELLAR = "http://publications.europa.eu/resource/celex/"
 EURLEX = "https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:"
 EURLEX_WEB = "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:"
 LANG = "http://publications.europa.eu/resource/authority/language/"
-HEADERS = {"User-Agent": "Mozilla/5.0 (ris-navigator)"}
+HEADERS = {"User-Agent": USER_AGENT}
 PREFIX = "PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>\n"
 
 

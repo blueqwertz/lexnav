@@ -17,10 +17,11 @@ from dataclasses import dataclass
 import httpx
 
 from .models import Hit, Kind
+from .useragent import USER_AGENT
 
 BASE = "https://findok.bmf.gv.at/findok"
 WEB = "https://findok.bmf.gv.at/findok/volltext"
-HEADERS = {"User-Agent": "Mozilla/5.0 (ris-navigator)", "Accept": "application/json"}
+HEADERS = {"User-Agent": USER_AGENT, "Accept": "application/json"}
 TAG = re.compile(r"<[^>]+>")
 
 
