@@ -214,7 +214,6 @@ type Opened struct {
 	Docs    []IndexedDoc `json:"docs"`
 	Errors  []string     `json:"errors"`
 	Doc     *Doc         `json:"doc"`
-	Summary bool         `json:"summary"`
 }
 
 type Docs struct {
@@ -259,18 +258,6 @@ type HighlightRow struct {
 	Text           string  `json:"text"`
 	Note           *string `json:"note"`
 	Where          string  `json:"where"`
-}
-
-type SummarySection struct {
-	Title string   `json:"title"`
-	Text  string   `json:"text"`
-	Items []string `json:"items"`
-}
-
-type Summary struct {
-	Available bool             `json:"available"`
-	Sections  []SummarySection `json:"sections"`
-	Message   string           `json:"message"`
 }
 
 type FindTarget struct {

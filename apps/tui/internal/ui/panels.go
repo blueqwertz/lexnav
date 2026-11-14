@@ -88,47 +88,6 @@ func (a *App) renderTOC(g geometry) string {
 	return Box(rows, g.tocW, g.mainH, base)
 }
 
-func (a *App) renderSummary(g geometry) string {
-	t := a.theme
-	base := Attr{Fg: t.Fg, Bg: t.Surface}
-	w := g.sumW - 2
-	var rows []Line
-	add := func(s string, at Attr) {
-		for _, ln := range wrapPlain(s, w) {
-			rows = append(rows, Text(" "+ln, at))
-		}
-	}
-	rows = append(rows, Text(" shrinkwrap.legal", Attr{Fg: t.Fg, Bg: t.Surface, Bold: true}).
-		AddLineR(Text("  KI-generiert · ohne Gewähr", Attr{Fg: t.Muted, Bg: t.Surface})), Line{})
-	switch {
-	case a.summaryLoading:
-		add("shrinkwrap.legal-Zusammenfassung wird geladen …", Attr{Fg: t.Muted, Bg: t.Surface, Italic: true})
-	case a.summary == nil:
-	case !a.summary.Available:
-		msg := a.summary.Message
-		if msg == "" {
-			msg = "Keine Zusammenfassung."
-		}
-		add(msg, Attr{Fg: t.Fg, Bg: t.Surface, Italic: true})
-	default:
-		for _, s := range a.summary.Sections {
-			add(s.Title, Attr{Fg: t.Fg, Bg: t.Surface, Bold: true, Underline: true})
-			if s.Items != nil {
-				for _, it := range s.Items {
-					add("• "+it, base)
-				}
-			} else {
-				add(s.Text, base)
-			}
-			rows = append(rows, Line{})
-		}
-	}
-	if a.summaryScroll > max(0, len(rows)-g.mainH) {
-		a.summaryScroll = max(0, len(rows)-g.mainH)
-	}
-	return Box(rows[min(a.summaryScroll, len(rows)):], g.sumW, g.mainH, base)
-}
-
 // AddLineR is AddLine returning the line (for chaining in literals).
 func (l Line) AddLineR(o Line) Line {
 	l.AddLine(o)

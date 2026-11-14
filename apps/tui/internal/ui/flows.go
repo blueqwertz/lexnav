@@ -246,12 +246,6 @@ func (a *App) applyOpened(o rpc.Opened, ctx openCtx) tea.Cmd {
 			}
 		}
 		a.toc = List{N: len(a.tocOutline), Cursor: -1}
-		a.summary, a.summaryScroll = nil, 0
-		a.summaryVisible = o.Summary
-		if o.Summary && o.Doc.Hit != nil {
-			a.summaryLoading = true
-			cmds = append(cmds, a.loadSummary(*o.Doc.Hit))
-		}
 	default:
 		if o.Empty || o.Session == nil {
 			if ctx.results != nil && ctx.chosenLaw != nil {
@@ -266,7 +260,6 @@ func (a *App) applyOpened(o rpc.Opened, ctx openCtx) tea.Cmd {
 		if f, ok := o.Session.Info["fassung"].(string); ok {
 			a.fassung = f
 		}
-		a.summaryVisible, a.summary = false, nil
 		parts := a.partsFrom(o.Docs)
 		pi := 0
 		for i, p := range parts {
@@ -494,21 +487,6 @@ func (a *App) jumpTo(idx, block, off int, temp *TempMark) tea.Cmd {
 		a.syncTOC(true)
 		return tea.Batch(a.toastErrors(d.Errors), a.prefetch(key, idx), a.afterMove())
 	})))
-}
-
-func (a *App) loadSummary(h rpc.Hit) tea.Cmd {
-	id := h.DocID
-	return a.call("summary", map[string]any{"hit": h}, typed(func(a *App, s rpc.Summary, err error) tea.Cmd {
-		if a.single == nil || a.single.DocID != id {
-			return nil
-		}
-		a.summaryLoading = false
-		if err != nil {
-			s = rpc.Summary{Message: "shrinkwrap.legal nicht erreichbar: " + errText(err)}
-		}
-		a.summary = &s
-		return nil
-	}))
 }
 
 // ---------------------------------------------------------------------- highlights

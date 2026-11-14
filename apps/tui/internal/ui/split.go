@@ -17,7 +17,7 @@ import (
 // split. Bridge answers carry the pane that asked (resultMsg.pane) and are applied with that
 // pane in front (inPane) – an answer never lands on the other side.
 //
-// In the split there is no Griffband or summary (both columns need the room). Each side gets
+// In the split there is no Griffband (both columns need the room). Each side gets
 // its own TOC/outline left of its text when there is room for it (text ≥ splitTextMin columns),
 // otherwise it is hidden and comes back when the window gets wider. Closing the split keeps
 // the focused side and brings everything back.
@@ -30,11 +30,6 @@ type pane struct {
 	toc        List
 	tocOutline []tocItem // single document outline (h1/h2)
 	activeRef  string
-
-	summaryVisible bool
-	summary        *rpc.Summary
-	summaryLoading bool
-	summaryScroll  int
 
 	status      string
 	loading     int

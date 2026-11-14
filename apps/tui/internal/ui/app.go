@@ -1,6 +1,6 @@
 // Package ui is the Bubble Tea front end of ris-navigator.
 //
-// One root model (*App) owns the layout (header · Griffband · TOC · Reader · Zusammenfassung
+// One root model (*App) owns the layout (header · Griffband · TOC · Reader
 // · footer), a stack of overlays (quick search, results, projects, …) and the toasts. Every
 // bridge call is a tea.Cmd; results come back as resultMsg and are applied in Update.
 package ui
@@ -176,11 +176,11 @@ func (a *App) SetMode(mode string) tea.Cmd {
 // ---------------------------------------------------------------------- layout
 
 type geometry struct {
-	griffW, tocW, sumW, readerW, mainH int
+	griffW, tocW, readerW, mainH int
 }
 
 func (a *App) geom() geometry {
-	g := geometry{griffW: 12, tocW: 34, sumW: 56, mainH: max(1, a.h-2)}
+	g := geometry{griffW: 12, tocW: 34, mainH: max(1, a.h-2)}
 	if f := a.find(); f != nil {
 		g.mainH = max(3, g.mainH-f.Dock(a))
 	}
@@ -193,23 +193,16 @@ func (a *App) geom() geometry {
 	if a.w < 88 {
 		g.tocW = 20
 	}
-	if a.w < 134 {
-		g.sumW = 40
-	}
 	if a.tocHidden {
 		g.tocW = 0
 	}
-	if !a.summaryVisible {
-		g.sumW = 0
-	}
-	if a.split() { // split view: two readers, no Griffband / TOC / summary
+	if a.split() { // split view: two readers, no Griffband / TOC
 		i := a.paneIdx(a.pane)
-		g.griffW, g.tocW, g.sumW = 0, a.splitTOCW(i), 0 // per-side TOC only when there is room
+		g.griffW, g.tocW = 0, a.splitTOCW(i) // per-side TOC only when there is room
 		g.readerW = a.paneWidth(i) - a.textX(i)
 		return g
 	}
 	if a.reader.Side != nil { // side-by-side: both columns need the room
-		g.sumW = 0
 		if a.w < 160 {
 			g.tocW = 0
 		}
@@ -217,30 +210,11 @@ func (a *App) geom() geometry {
 			g.griffW = 6
 		}
 	}
-	width := func() int {
-		used := g.griffW + 1
-		if g.tocW > 0 {
-			used += g.tocW + 1
-		}
-		if g.sumW > 0 {
-			used += g.sumW + 1
-		}
-		return a.w - used
+	used := g.griffW + 1
+	if g.tocW > 0 {
+		used += g.tocW + 1
 	}
-	// a visible summary squeezes the TOC first, then hides it, and only then itself
-	if g.sumW > 0 && width() < 44 && g.tocW > 20 {
-		g.tocW = 20
-	}
-	if g.sumW > 0 && width() < 40 {
-		g.tocW = 0
-	}
-	if g.sumW > 0 && width() < 30 {
-		g.sumW = max(0, min(g.sumW, a.w-g.griffW-1-1-30))
-		if g.sumW < 24 {
-			g.sumW = 0
-		}
-	}
-	g.readerW = width()
+	g.readerW = a.w - used
 	return g
 }
 
@@ -440,9 +414,6 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 	case "s":
 		if a.vview != nil {
 			return a.toggleCompareLayout()
-		}
-		if a.single != nil || a.summary != nil {
-			a.summaryVisible = !a.summaryVisible
 		}
 		return nil
 	case "ctrl+g":
@@ -743,12 +714,6 @@ func (a *App) mouse(m tea.MouseMsg) tea.Cmd {
 					d = -3
 				}
 				a.toc.Offset = max(0, min(a.toc.Offset+d, max(0, a.toc.N-(g.mainH-1))))
-			} else if g.sumW > 0 && x >= a.w-g.sumW {
-				if ev.Button == tea.MouseWheelUp {
-					a.summaryScroll = max(0, a.summaryScroll-3)
-				} else {
-					a.summaryScroll += 3
-				}
 			}
 			return nil
 		}
@@ -838,9 +803,6 @@ func (a *App) Render() string {
 			panels = append(panels, a.renderTOC(g), a.sep(a.focus == "toc", g.mainH))
 		}
 		panels = append(panels, padLeft(a.reader.View(t, a.loadingText()), 1, Attr{Bg: t.Bg}, g.readerW))
-		if g.sumW > 0 {
-			panels = append(panels, a.sep(true, g.mainH), a.renderSummary(g))
-		}
 		main = lipgloss.JoinHorizontal(lipgloss.Top, panels...)
 	}
 	dock := 0
