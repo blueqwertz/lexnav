@@ -216,7 +216,10 @@ class Navigator:
         if q.text:
             norm_like = re.match(r"^\S+\s+\S+$", q.text) and re.search(r"\d", q.text)
             if norm_like:
-                hits = await self.ris.judikatur(app, norm=q.text)
+                sec, law = q.text.split(" ", 1)
+                hits = await self.ris.judikatur(app, norm=f"{law} §{sec}", rechtssaetze=True,
+                                                size=100)
+                hits.sort(key=lambda h: h.date or "", reverse=True)
             else:
                 hits = await self.ris.judikatur(app, suchworte=q.text)
             return Outcome(q, hits=hits)

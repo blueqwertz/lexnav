@@ -172,13 +172,16 @@ class RisClient:
     # ---------------------------------------------------------------- Judikatur
     async def judikatur(self, app: str = "Justiz", gz: str | None = None, rs: str | None = None,
                         suchworte: str | None = None, norm: str | None = None,
-                        texte: bool = True, size: int = 50) -> list[Hit]:
+                        texte: bool = True, rechtssaetze: bool = False,
+                        size: int = 50) -> list[Hit]:
         params = {
             "Applikation": app, "Geschaeftszahl": gz, "Rechtssatznummer": rs,
             "Suchworte": suchworte, "Norm": norm,
         }
         if texte and not rs:
             params["Dokumenttyp.SucheInEntscheidungstexten"] = "true"
+        if rechtssaetze:
+            params["Dokumenttyp.SucheInRechtssaetzen"] = "true"
         _, rows = await self.search("Judikatur", params, size=size)
         hits = [parse_judikatur(d) for d in rows]
         if gz:
