@@ -124,14 +124,18 @@ class Store:
                 if stmt.strip():
                     self.db.execute(_qualify(stmt))
         self.db.commit()
+        self.cache_stats = {"hits": 0, "misses": 0, "stale": 0}
 
     # ------------------------------------------------------------------ cache
     def cache_get(self, key: str, max_age: float | None = None) -> str | None:
         r = self.db.execute("SELECT value, fetched FROM cache WHERE key=?", (key,)).fetchone()
         if not r:
+            self.cache_stats["misses"] += 1
             return None
         if max_age is not None and time.time() - r["fetched"] > max_age:
+            self.cache_stats["stale"] += 1
             return None
+        self.cache_stats["hits"] += 1
         return r["value"]
 
     def cache_put(self, key: str, value: str) -> None:

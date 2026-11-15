@@ -23,6 +23,7 @@ from html.parser import HTMLParser
 import httpx
 
 from .models import Block, Hit, Kind
+from .net import SourceUnavailable
 from .useragent import USER_AGENT
 
 SPARQL = "https://publications.europa.eu/webapi/rdf/sparql"
@@ -429,6 +430,7 @@ def hit_for(celex: str, title: str = "", date: str = "", ecli: str = "") -> Hit:
 async def fetch_html(http: httpx.AsyncClient, celex: str, langs: tuple[str, ...] = ("deu",)) -> tuple[str, str]:
     """Returns (html, language). German first; then the given fallbacks."""
     last = ""
+    down: httpx.HTTPError | None = None
     for lang in langs:
         try:
             r = await http.get(CELLAR + celex, timeout=60.0, follow_redirects=True,
@@ -436,7 +438,9 @@ async def fetch_html(http: httpx.AsyncClient, celex: str, langs: tuple[str, ...]
                                         "Accept-Language": lang})
         except httpx.HTTPError as e:
             last = str(e)
+            down = e
             continue
+        down = None
         if r.status_code == 200 and len(r.content) > 200:
             return r.text, lang
         last = f"Cellar HTTP {r.status_code}"
@@ -451,6 +455,8 @@ async def fetch_html(http: httpx.AsyncClient, celex: str, langs: tuple[str, ...]
                 last += f"; EUR-Lex HTTP {r.status_code}"
         except httpx.HTTPError as e:
             last += f"; EUR-Lex: {e}"
+            if isinstance(down, SourceUnavailable) and isinstance(e, SourceUnavailable):
+                raise e                      # Cellar and EUR-Lex both unreachable
     raise EurLexError(f"Kein Text für CELEX {celex} ({last})")
 
 

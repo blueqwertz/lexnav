@@ -154,3 +154,36 @@ async def test_ris_mrg_1_side_by_side_against_geltend(nav):
     rows = hist.side_by_side(da, db)["rows"]
     assert [r["new"].text for r in rows if r["new"]] == [b.text for b in db.blocks]
     assert any(r["op"] == "+" and r["new"].text.startswith("1a.") for r in rows)
+
+
+async def test_abgb_load_is_limited_per_host(nav, caplog):
+    """Plan 4.3: opening the ABGB (TOC + prefetch) never has more than 4 requests in flight
+    per host; the log shows every request with its in-flight count."""
+    import logging
+
+    from ris_core import net
+    net.reset()
+    caplog.set_level(logging.INFO, logger="ris_core.net")
+    out = await nav.search("abgb", use_ai=False)
+    s = await nav.open_law(out.law, out.open_hit)
+    await nav.load_toc(s)
+    import asyncio
+    await asyncio.gather(*[nav.law_document(s, i) for i in range(min(40, len(s.entries)))])
+    st = net.status()["RIS"]
+    assert st["requests"] > 10 and st["peak"] <= net.MAX_PER_HOST
+    lines = [r.getMessage() for r in caplog.records if "in flight" in r.getMessage()]
+    assert len(lines) >= st["requests"] and all(int(x.rsplit(" ", 1)[1].rstrip(")")) < net.MAX_PER_HOST for x in lines)
+
+
+async def test_canary_url():
+    """Plan 4.1: the daily interface watch fails (→ issue) if LEXNAV_CANARY_URL is unreachable.
+    Without the variable the test checks the RIS API endpoint itself."""
+    import os
+
+    import httpx
+
+    from ris_core.net import make_client
+    url = os.environ.get("LEXNAV_CANARY_URL") or "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=ABGB"
+    async with make_client("LexNav-watch") as c:
+        r = await c.get(url)
+    assert r.status_code == 200, f"{url} → HTTP {r.status_code}"

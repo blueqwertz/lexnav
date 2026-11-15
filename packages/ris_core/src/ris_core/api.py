@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from .models import Hit, Kind
+from .net import SourceUnavailable, make_client
 from .useragent import USER_AGENT
 
 BASE = "https://data.bka.gv.at/ris/api/v2.6"
@@ -52,11 +53,7 @@ class RisError(RuntimeError):
 class RisClient:
     def __init__(self, client: httpx.AsyncClient | None = None, max_parallel: int = 6):
         self._own = client is None
-        self.http = client or httpx.AsyncClient(
-            timeout=httpx.Timeout(30.0, connect=10.0),
-            headers={"User-Agent": USER_AGENT},
-            follow_redirects=True,
-        )
+        self.http = client or make_client(USER_AGENT)
         self._sem = asyncio.Semaphore(max_parallel)
 
     async def aclose(self) -> None:
@@ -72,6 +69,11 @@ class RisClient:
                     r = await self.http.get(f"{BASE}/{endpoint}", params=params)
                     r.raise_for_status()
                     return r.json()
+                except SourceUnavailable as e:
+                    # 429/503 were already retried with backoff in the transport
+                    if attempt == 2 or e.detail.startswith("HTTP"):
+                        raise
+                    await asyncio.sleep(0.6 * (attempt + 1))
                 except (httpx.TransportError, httpx.HTTPStatusError) as e:
                     if attempt == 2:
                         raise RisError(f"RIS nicht erreichbar: {e}") from e
@@ -95,6 +97,10 @@ class RisClient:
                     r = await self.http.get(url)
                     r.raise_for_status()
                     return r.text
+                except SourceUnavailable as e:
+                    if attempt == 2 or e.detail.startswith("HTTP"):
+                        raise
+                    await asyncio.sleep(0.6 * (attempt + 1))
                 except (httpx.TransportError, httpx.HTTPStatusError) as e:
                     if attempt == 2:
                         raise RisError(f"Dokument nicht ladbar: {url}: {e}") from e
@@ -170,6 +176,8 @@ class RisClient:
         async with self._sem:
             try:
                 r = await self.http.get(xml)
+            except SourceUnavailable:
+                raise
             except httpx.TransportError as e:
                 raise RisError(f"RIS nicht erreichbar: {e}") from e
         if r.status_code == 404:
