@@ -2,6 +2,7 @@
 // defined in ris_core.userdata (same as the web account export); main only shows the file
 // dialogs and reads/writes the file.
 
+import { host } from '@/lib/host'
 import { notify } from '@/lib/notify'
 import { errText, isCancel } from '@/lib/rpc'
 import { rpc } from '@/state/store'
@@ -35,7 +36,7 @@ export function countsText(c: ImportCounts): string {
 export async function exportData(): Promise<void> {
   try {
     const data = await rpc().call<{ highlights: unknown[]; projects: unknown[]; watchlist: unknown[] }>('data_export')
-    const path = await window.ris.saveFile(exportFileName(), JSON.stringify(data, null, 2) + '\n')
+    const path = await host().desktop?.saveFile(exportFileName(), JSON.stringify(data, null, 2) + '\n')
     if (!path) return
     notify(
       `${plural(data.highlights.length, 'Markierung', 'Markierungen')}, ${plural(data.projects.length, 'Projekt', 'Projekte')}, ${plural(data.watchlist.length, 'Watchlist-Eintrag', 'Watchlist-Einträge')} → ${path}`,
@@ -49,7 +50,7 @@ export async function exportData(): Promise<void> {
 
 export async function importData(): Promise<void> {
   try {
-    const text = await window.ris.openFile()
+    const text = await host().desktop?.openFile()
     if (text == null) return
     let data: unknown
     try {

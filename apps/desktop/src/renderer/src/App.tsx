@@ -1,5 +1,5 @@
 import { EULA_SETTING, EULA_VERSION } from '@shared/legal'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertTriangle, FolderSearch, RefreshCw } from 'lucide-react'
 import { Toaster } from './components/ui/sonner'
 import { TooltipProvider } from './components/ui/tooltip'
@@ -16,11 +16,15 @@ import { StatusBar } from './components/StatusBar'
 import { onKeyDown, run, runFromMenu } from './features/commands'
 import { openFind, runFind, setFindQuery } from './features/find'
 import { loadLibrary, searchAndOpen } from './features/open'
-import { restoreSplit, saveSplit } from './features/split'
+import { openPaneRef, paneRef, restoreSplit, saveSplit } from './features/split'
 import { watchCheck } from './features/watch'
 import { onRpcError } from './features/sources'
 import { notify } from './lib/notify'
-import { errText } from './lib/rpc'
+import { errText, RpcError } from './lib/rpc'
+import { host } from './lib/host'
+import { browserNoticeSeen } from './lib/browser-notice'
+import type { Connection } from './lib/websocket'
+import { WebFooter } from './components/WebFooter'
 import { closeDialog, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
 
@@ -49,48 +53,69 @@ function debugHook(): void {
 
 let started = false
 
-async function start(): Promise<void> {
-  // React.StrictMode runs mount effects twice in dev – boot only once (else e.g. two Quick-Search
-  // dialogs are stacked and the second pops up again after a search was chosen).
+function startTransport(): void {
+  // StrictMode mounts effects twice in dev. Keep the transport and its request IDs.
   if (started) return
   started = true
-  setTransport(window.ris).onError = onRpcError
-  debugHook()
-  const info = await window.ris.info().catch(() => null)
+  const { transport, desktop } = host()
+  setTransport(transport).onError = (e) => {
+    if (desktop || !(e instanceof RpcError) || e.type !== 'BridgeDown') onRpcError()
+  }
+  if (desktop) debugHook()
+}
+
+async function start(): Promise<void> {
+  const desktop = host().desktop
+  const info = await desktop?.info().catch(() => null)
   let hello: Hello
   try {
-    hello = await rpc().call<Hello>('hello', { units: 'utf16', client: 'ris-desktop', protocol: 1 })
+    hello = await rpc().call<Hello>('hello', { units: 'utf16', client: desktop ? 'ris-desktop' : 'lexnav-web', protocol: 1 })
   } catch (e) {
-    const st = await window.ris.status()
-    set({ bridge: { ...st, error: st.error || errText(e) } })
-    notify(`${errText(e)} – läuft \`uv sync\` im Repo?`, 'error', 'Bridge nicht erreichbar')
+    if (desktop) {
+      const st = await desktop.status()
+      set({ bridge: { ...st, error: st.error || errText(e) } })
+      notify(`${errText(e)} – läuft \`uv sync\` im Repo?`, 'error', 'Bridge nicht erreichbar')
+    } else if (!(e instanceof RpcError && e.type === 'BridgeDown')) {
+      notify(errText(e), 'error', 'LexNav-Server antwortet nicht')
+    }
+    return
+  }
+  if (!desktop && get().hello) {
+    // Each connection owns its own bridge. Reopen the visible parts so reader RPCs
+    // use sessions registered on the new bridge.
+    set({ hello })
+    for (const p of get().panes) void openPaneRef(p.id, paneRef(p))
+    void loadLibrary()
     return
   }
   const s = hello.settings ?? {}
   const env = (info?.envTheme ?? '').toLowerCase()
   const stored = (s.theme ?? '').toLowerCase()
   const theme = env === 'dark' || env === 'light' ? env : stored === 'dark' || stored === 'light' ? stored : 'auto'
-  window.ris.setTheme(theme === 'auto' ? 'system' : (theme as 'dark' | 'light'))
+  desktop?.setTheme(theme === 'auto' ? 'system' : theme)
   const width = Number(s.ris_width)
   set({
     hello,
-    theme: theme as 'dark' | 'light' | 'auto',
+    theme,
     cmpLayout: s.compare_layout === 'markup' ? 'markup' : 'side',
     readerWidth: width >= 40 && width <= 200 ? width : 96
   })
-  const extra = await rpc()
-    .call<Record<string, string | null>>('settings', { keys: ['desktop_font', EULA_SETTING] })
-    .catch((): Record<string, string | null> => ({}))
+  const extra: Record<string, string | null> = desktop
+    ? await rpc().call<Record<string, string | null>>('settings', { keys: ['desktop_font', EULA_SETTING] }).catch(() => ({}))
+    : {}
   set({ serif: extra.desktop_font !== 'sans' })
   void loadLibrary()
-  void watchCheck(false)
+  if (desktop) void watchCheck(false)
   const restored = restoreSplit(s.split ?? '')
-  // first start / new terms: notice + licence terms first (it opens Quick Search when accepted)
-  if (extra[EULA_SETTING] !== EULA_VERSION) pushDialog({ type: 'welcome' })
+  const noticeSeen = desktop ? extra[EULA_SETTING] === EULA_VERSION : browserNoticeSeen()
+  if (!noticeSeen) pushDialog({ type: 'welcome' })
   else if (!restored && s.start_search !== '0') pushDialog({ type: 'quick', pane: get().focus })
 }
 
 export function App() {
+  const { desktop } = host()
+  const [connection, setConnection] = useState<Connection>('connecting')
+  const ready = useApp((s) => !!s.hello)
   const sidebarOpen = useApp((s) => s.sidebarOpen)
   const panes = useApp((s) => s.panes)
   const rightVisible = useApp((s) => s.rightOpen)
@@ -100,24 +125,31 @@ export function App() {
   const theme = useApp((s) => s.theme)
 
   useEffect(() => {
-    void start()
-    const offCmd = window.ris.onCommand(runFromMenu)
-    const offDown = window.ris.onBridgeDown((st) => {
+    const first = !started
+    startTransport()
+    if (desktop && first) void start()
+    const offCmd = desktop?.onCommand(runFromMenu)
+    const offDown = desktop?.onBridgeDown((st) => {
       set({ bridge: st })
       notify(st.error, 'error', 'Bridge nicht erreichbar')
     })
-    window.addEventListener('keydown', onKeyDown)
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onMq = () => set({ systemDark: mq.matches })
-    onMq()
-    mq.addEventListener('change', onMq)
-    return () => {
-      offCmd()
-      offDown()
-      window.removeEventListener('keydown', onKeyDown)
-      mq.removeEventListener('change', onMq)
+    const offConnection = host().onConnection?.((state) => {
+      setConnection(state)
+      if (state === 'connected') void start()
+    })
+    const handleKey = (e: KeyboardEvent) => {
+      if (desktop || (get().hello && !get().dialogs.some((d) => d.type === 'welcome'))) onKeyDown(e)
     }
-  }, [])
+    window.addEventListener('keydown', handleKey)
+    const offTheme = host().watchSystemTheme((systemDark) => set({ systemDark }))
+    return () => {
+      offCmd?.()
+      offDown?.()
+      offConnection?.()
+      window.removeEventListener('keydown', handleKey)
+      offTheme()
+    }
+  }, [desktop])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -129,7 +161,7 @@ export function App() {
   }, [panes])
 
   useEffect(() => {
-    window.ris.setContext({
+    desktop?.setContext({
       sidebar: sidebarOpen,
       toc: !tocHidden,
       right: rightVisible,
@@ -138,12 +170,19 @@ export function App() {
       themeDark: theme === 'dark',
       themeAuto: theme === 'auto'
     })
-  }, [sidebarOpen, tocHidden, rightVisible, panes.length, theme])
+  }, [desktop, sidebarOpen, tocHidden, rightVisible, panes.length, theme])
 
   return (
     <TooltipProvider delayDuration={500}>
       <div className="flex h-screen flex-col bg-background text-foreground">
-        <TitleBar />
+        {desktop && <TitleBar />}
+        {!desktop && connection !== 'connected' && (
+          <div role="status" className="border-b bg-muted px-3 py-2 text-sm">
+            {connection === 'connecting'
+              ? 'Verbindung zum LexNav-Server wird aufgebaut …'
+              : 'Verbindung zum LexNav-Server unterbrochen. LexNav verbindet sich automatisch neu.'}
+          </div>
+        )}
         <div className="min-h-0 flex-1">
           <ResizablePanelGroup direction="horizontal" autoSaveId="ris-main">
             {sidebarOpen && (
@@ -176,6 +215,7 @@ export function App() {
           </ResizablePanelGroup>
         </div>
         <StatusBar />
+        {!desktop && <WebFooter ready={ready} />}
         <Dialogs />
         <Toaster theme={dark ? 'dark' : 'light'} />
       </div>
@@ -220,10 +260,10 @@ function BridgeDown() {
           </div>
         </CardContent>
         <CardFooter className="gap-2">
-          <Button size="sm" onClick={() => void window.ris.restart().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
+          <Button size="sm" onClick={() => void host().desktop?.restart().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
             <RefreshCw /> Neu starten
           </Button>
-          <Button size="sm" variant="outline" onClick={() => void window.ris.chooseRepo().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
+          <Button size="sm" variant="outline" onClick={() => void host().desktop?.chooseRepo().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
             <FolderSearch /> Repo wählen …
           </Button>
         </CardFooter>

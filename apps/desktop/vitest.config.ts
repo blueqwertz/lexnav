@@ -1,5 +1,7 @@
 import { resolve } from 'node:path'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
+
+const rendererHost = process.env.LEXNAV_TEST_HOST
 
 export default defineConfig({
   resolve: {
@@ -8,7 +10,11 @@ export default defineConfig({
   server: { fs: { allow: ['.', '../../docs/legal'] } },
   test: {
     include: ['test/**/*.test.ts'],
-    environment: 'node',
+    exclude: rendererHost
+      ? [...configDefaults.exclude, 'test/{bridge-client,repo,smoke}.test.ts']
+      : configDefaults.exclude,
+    environment: rendererHost ? 'jsdom' : 'node',
+    setupFiles: rendererHost ? ['test/setup-host.ts'] : [],
     testTimeout: 20000
   }
 })

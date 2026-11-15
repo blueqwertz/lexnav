@@ -1,5 +1,6 @@
 // All modal dialogs (the TUI's overlays). Only the top of the dialog stack is shown; Esc closes.
 
+import { host } from '@/lib/host'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, ExternalLink, FolderSearch, GitCompare, Monitor, Moon, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react'
 import { COMMANDS, formatKey, keysFor, shortcutHint, type HelpGroup } from '@shared/keymap'
@@ -9,7 +10,7 @@ import { platform } from '@/lib/platform'
 import { errText, isCancel, SEARCH_TIMEOUT, TimeoutError } from '@/lib/rpc'
 import { notify } from '@/lib/notify'
 import { HL_DARK, HL_NAMES } from '@/lib/theme'
-import { run, setMode } from '@/features/commands'
+import { commandAvailable, run, setMode } from '@/features/commands'
 import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchContext } from '@/features/open'
 import { hitVersion, lawAt } from '@/features/versions'
 import { watchCheck, watchOpen, watchRemove, watchSeen } from '@/features/watch'
@@ -31,6 +32,10 @@ import { Switch } from './ui/switch'
 import { PRODUCT, WEBSITE } from '@shared/brand'
 import { DISCLAIMER, EULA_SETTING, EULA_VERSION, SOURCES } from '@shared/legal'
 import { EULA_TEXT } from '@/lib/eula'
+import { acknowledgeBrowserNotice } from '@/lib/browser-notice'
+import IMPRINT_TEXT from '@legal/IMPRESSUM.md?raw'
+import PRIVACY_TEXT from '@legal/DATENSCHUTZ-WEB.md?raw'
+import { legalTitles } from './WebFooter'
 
 export function Dialogs() {
   const top = useApp((s) => s.dialogs[s.dialogs.length - 1])
@@ -58,6 +63,8 @@ export function Dialogs() {
       return <Settings key={top.id} id={top.id} />
     case 'about':
       return <About key={top.id} id={top.id} />
+    case 'legal':
+      return <Legal key={top.id} d={top} />
     case 'welcome':
       return <Welcome key={top.id} id={top.id} />
   }
@@ -343,7 +350,7 @@ function Preview({ it, d }: { it: ResultItem; d: ResultsDialog }) {
           </div>
         ))}
       {h.web_url && (
-        <button className="flex items-start gap-1 break-all text-left text-xs text-muted-foreground underline" onClick={() => void window.ris.openExternal(h.web_url!)}>
+        <button className="flex items-start gap-1 break-all text-left text-xs text-muted-foreground underline" onClick={() => void host().openExternal(h.web_url!)}>
           <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" /> {h.web_url}
         </button>
       )}
@@ -600,7 +607,7 @@ function Help({ id }: { id: number }) {
   const groups = useMemo(() => {
     const m = new Map<HelpGroup, typeof COMMANDS>()
     for (const c of COMMANDS) {
-      if (/^griff[2-9]$/.test(c.id) || c.id === 'focusCycleBack') continue
+      if (!commandAvailable(c.id) || /^griff[2-9]$/.test(c.id) || c.id === 'focusCycleBack') continue
       const keys = [...keysFor(c, platform), ...(c.display ?? [])]
       if (!keys.length) continue
       m.set(c.group, [...(m.get(c.group) ?? []), c])
@@ -608,7 +615,7 @@ function Help({ id }: { id: number }) {
     return [...m.entries()]
   }, [])
   return (
-    <Shell id={id} title="Tastenkürzel" className="max-w-4xl" hints="Esc schließt · alles auch per Rechtsklick und Menü · F2 / Befehle listet alle Befehle">
+    <Shell id={id} title="Tastenkürzel" className="max-w-4xl" hints={host().desktop ? 'Esc schließt · alles auch per Rechtsklick und Menü · F2 / Befehle listet alle Befehle' : 'Esc schließt · F2 öffnet die Befehlspalette'}>
       <Header>Tastenkürzel</Header>
       <ScrollArea className="h-[70vh]">
         <div className="columns-2 gap-8 p-4 text-sm">
@@ -657,7 +664,7 @@ function Help({ id }: { id: number }) {
 function Palette({ id }: { id: number }) {
   const [q, setQ] = useState('')
   const ws = words(q)
-  const cmds = COMMANDS.filter((c) => !c.noPalette && matchAll(`${c.title} ${c.help ?? ''}`.toLowerCase(), ws))
+  const cmds = COMMANDS.filter((c) => commandAvailable(c.id) && !c.noPalette && matchAll(`${c.title} ${c.help ?? ''}`.toLowerCase(), ws))
   return (
     <Shell id={id} title="Befehle" className="max-w-xl" hints="Enter ausführen · tippen filtert · Esc schließen">
       <Command shouldFilter={false} loop>
@@ -878,6 +885,7 @@ function PathLine({ label, value }: { label: string; value?: string }) {
 }
 
 function Settings({ id }: { id: number }) {
+  const desktop = host().desktop
   const theme = useApp((s) => s.theme)
   const serif = useApp((s) => s.serif)
   const width = useApp((s) => s.readerWidth)
@@ -885,11 +893,11 @@ function Settings({ id }: { id: number }) {
   const [start, setStart] = useState(setting('start_search') !== '0')
   const [st, setSt] = useState<{ repo: string; repoFrom: string; command: string } | null>(null)
   useEffect(() => {
-    void window.ris.status().then(setSt)
-  }, [])
+    void desktop?.status().then(setSt)
+  }, [desktop])
   const save = (key: string, value: string) => void rpc().call('set_setting', { key, value }).catch(() => {})
   return (
-    <Shell id={id} title="Einstellungen" className="max-w-xl" hints="gespeichert in ris.db – gilt auch für die TUI (Theme, Vergleich, Start mit Suche)">
+    <Shell id={id} title="Einstellungen" className="max-w-xl" hints={desktop ? 'gespeichert in ris.db – gilt auch für die TUI (Theme, Vergleich, Start mit Suche)' : undefined}>
       <Header>Einstellungen</Header>
       <FieldGroup className="min-w-0 gap-0 divide-y px-4 py-1">
         <SettingRow label="Darstellung">
@@ -911,7 +919,11 @@ function Settings({ id }: { id: number }) {
             variant="outline"
             size="sm"
             value={serif ? 'serif' : 'sans'}
-            onValueChange={(v) => v && (set({ serif: v === 'serif' }), save('desktop_font', v))}
+            onValueChange={(v) => {
+              if (!v) return
+              set({ serif: v === 'serif' })
+              if (desktop) save('desktop_font', v)
+            }}
           >
             <ToggleGroupItem value="serif" className="font-serif">
               Serif
@@ -952,19 +964,19 @@ function Settings({ id }: { id: number }) {
             Über {PRODUCT} …
           </Button>
         </div>
-        <div className="min-w-0 space-y-1 py-3 text-xs text-muted-foreground">
+        {desktop && <div className="min-w-0 space-y-1 py-3 text-xs text-muted-foreground">
           <PathLine label="Repo:" value={st ? `${st.repo}${st.repoFrom ? ` (${st.repoFrom})` : ''}` : ''} />
           <PathLine label="Bridge:" value={st?.command} />
           <PathLine label="Daten:" value={get().hello?.db} />
           <div className="flex gap-2 pt-2">
-            <Button size="sm" variant="outline" onClick={() => void window.ris.chooseRepo().then((s) => (setSt(s), s.alive && location.reload()))}>
+            <Button size="sm" variant="outline" onClick={() => void desktop.chooseRepo().then((s) => (setSt(s), s.alive && location.reload()))}>
               <FolderSearch /> Repo wählen …
             </Button>
             <Button size="sm" variant="outline" onClick={() => run('bridgeRestart')}>
               <RefreshCw /> Bridge neu starten
             </Button>
           </div>
-        </div>
+        </div>}
       </FieldGroup>
     </Shell>
   )
@@ -975,7 +987,7 @@ function Settings({ id }: { id: number }) {
 
 const ext = (url: string) => (e: React.MouseEvent) => {
   e.preventDefault()
-  void window.ris.openExternal(url)
+  void host().openExternal(url)
 }
 
 /** Data sources with their attribution (launch plan 1.3) – About and Settings. */
@@ -1027,10 +1039,11 @@ export function MarkdownText({ text }: { text: string }) {
 }
 
 function About({ id }: { id: number }) {
+  const coreVersion = useApp((s) => s.hello?.version)
   const [version, setVersion] = useState('')
   const [eula, setEula] = useState(false)
   useEffect(() => {
-    void window.ris.info().then((i) => setVersion(i.version))
+    void host().desktop?.info().then((i) => setVersion(i.version))
   }, [])
   return (
     <Shell id={id} title={`Über ${PRODUCT}`} className="max-w-xl">
@@ -1040,7 +1053,7 @@ function About({ id }: { id: number }) {
           <div>
             <div className="text-lg font-semibold">{PRODUCT}</div>
             <div className="text-xs text-muted-foreground">
-              Version {version || '–'} ·{' '}
+              Version {(host().desktop ? version : coreVersion) || '–'} ·{' '}
               <a href={WEBSITE} onClick={ext(WEBSITE)} className="underline-offset-2 hover:underline">
                 {WEBSITE.replace('https://', '')}
               </a>
@@ -1053,7 +1066,7 @@ function About({ id }: { id: number }) {
           </div>
           {eula && (
             <div className="rounded-md border p-3">
-              <MarkdownText text={EULA_TEXT} />
+              <Terms />
             </div>
           )}
           <div className="flex flex-wrap gap-2">
@@ -1063,7 +1076,7 @@ function About({ id }: { id: number }) {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => void window.ris.openNotices().then((ok) => ok || notify('Drittlizenzen liegen nur dem gebauten Paket bei', 'info'))}
+              onClick={() => void host().openNotices().then((ok) => ok || notify('Drittlizenzen liegen nur dem gebauten Paket bei', 'info'))}
             >
               Drittlizenzen
             </Button>
@@ -1074,10 +1087,36 @@ function About({ id }: { id: number }) {
   )
 }
 
+function Terms() {
+  return (
+    <div className="space-y-3">
+      {!host().desktop && (
+        <p className="text-sm text-muted-foreground">Entwurf für die Desktop-App. Die Nutzungsbedingungen für die Web-App folgen vor der Veröffentlichung.</p>
+      )}
+      <MarkdownText text={EULA_TEXT} />
+    </div>
+  )
+}
+
+function Legal({ d }: { d: Extract<DialogT, { type: 'legal' }> }) {
+  const title = legalTitles[d.page]
+  const text = d.page === 'imprint' ? IMPRINT_TEXT : PRIVACY_TEXT
+  return (
+    <Shell id={d.id} title={title} className="max-w-xl">
+      <Header>{title}</Header>
+      <ScrollArea className="max-h-[70vh]">
+        <div className="px-4 py-4">{d.page === 'terms' ? <Terms /> : <MarkdownText text={text} />}</div>
+      </ScrollArea>
+    </Shell>
+  )
+}
+
 /** First start (and after a new version of the terms): notice + licence terms, must be accepted. */
 function Welcome({ id }: { id: number }) {
+  const desktop = host().desktop
   const accept = () => {
-    void rpc().call('set_setting', { key: EULA_SETTING, value: EULA_VERSION }).catch(() => {})
+    if (desktop) void rpc().call('set_setting', { key: EULA_SETTING, value: EULA_VERSION }).catch(() => {})
+    else acknowledgeBrowserNotice()
     closeDialog(id)
     pushDialog({ type: 'quick', pane: get().focus })
   }
@@ -1095,16 +1134,16 @@ function Welcome({ id }: { id: number }) {
           <div className="space-y-4 px-4 py-4">
             <Disclaimer />
             <div className="rounded-md border p-3">
-              <MarkdownText text={EULA_TEXT} />
+              {desktop ? <Terms /> : <MarkdownText text={PRIVACY_TEXT} />}
             </div>
           </div>
         </ScrollArea>
         <div className="flex items-center justify-end gap-2 border-t bg-muted/40 px-3 py-2">
-          <Button size="sm" variant="ghost" onClick={() => window.ris.quit()}>
+          {desktop && <Button size="sm" variant="ghost" onClick={() => desktop.quit()}>
             Ablehnen und beenden
-          </Button>
+          </Button>}
           <Button size="sm" onClick={accept} autoFocus>
-            Zustimmen
+            {desktop ? 'Zustimmen' : 'Weiter zur Suche'}
           </Button>
         </div>
       </DialogContent>

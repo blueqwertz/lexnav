@@ -18,7 +18,7 @@ export function packageRoot(id: string): string | null {
   return clean.slice(0, i + '/node_modules/'.length) + name
 }
 
-export function bundledPackages(part: string): Plugin {
+export function bundledPackages(part: string, manifest = OUT): Plugin {
   return {
     name: 'bundled-packages',
     apply: 'build',
@@ -28,10 +28,10 @@ export function bundledPackages(part: string): Plugin {
         const r = packageRoot(id)
         if (r && existsSync(resolve(r, 'package.json'))) roots.add(r)
       }
-      const all: Record<string, string[]> = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : {}
+      const all: Record<string, string[]> = existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')) : {}
       all[part] = [...roots].sort()
-      mkdirSync(dirname(OUT), { recursive: true })
-      writeFileSync(OUT, JSON.stringify(all, null, 1))
+      mkdirSync(dirname(manifest), { recursive: true })
+      writeFileSync(manifest, JSON.stringify(all, null, 1))
     }
   }
 }

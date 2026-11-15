@@ -272,7 +272,7 @@ export function applyOpened(pid: number, o: Opened, ctx: OpenCtx = {}, keepVersi
     if (!s.complete) loadFullTOC(pid, s.key)
     else headings(pid, s.key)
     prefetch(s.key, idx)
-    if (ctx.rememberFor && ctx.chosenLaw) {
+    if (ctx.rememberFor && ctx.chosenLaw && (get().hello?.ops.includes('remember_law') ?? true)) {
       void rpc().call('remember_law', { query: ctx.rememberFor, law: ctx.chosenLaw }).catch(() => {})
     }
   }
