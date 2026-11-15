@@ -46,7 +46,7 @@ import httpx
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import HTTPConnection
-from starlette.responses import JSONResponse
+from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -401,6 +401,12 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
 
     routes: list = [Route("/health", health), WebSocketRoute("/rpc", rpc)]
     if cfg.web_dir and cfg.web_dir.is_dir():
+        notices = cfg.web_dir / "drittlizenzen"
+        if notices.is_file():
+            async def third_party_notices(request):
+                return FileResponse(notices, media_type="text/plain")
+
+            routes.append(Route("/drittlizenzen", third_party_notices))
         routes.append(Mount("/", StaticFiles(directory=cfg.web_dir, html=True), name="web"))
 
     @contextlib.asynccontextmanager

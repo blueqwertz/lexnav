@@ -1,6 +1,7 @@
 """Collect the licences of everything LexNav ships into THIRD_PARTY_NOTICES.txt (launch plan 1.5).
 
     uv run python scripts/third_party_notices.py            # after `pnpm build` in apps/desktop
+    uv run --extra web python scripts/third_party_notices.py --web  # web build
 
 Sources:
   * npm packages that really end up in the app: out/bundled-packages.json (written by the Vite
@@ -104,16 +105,18 @@ def npm_license(pkg: dict) -> str:
     return str(lic or "")
 
 
-def npm_packages(desktop: Path) -> list[tuple[str, str, str, str]]:
+def npm_packages(desktop: Path, web: bool = False) -> list[tuple[str, str, str, str]]:
     roots: set[Path] = set()
-    bundled = desktop / "out" / "bundled-packages.json"
+    bundled = desktop / ("dist/web-bundled-packages.json" if web else "out/bundled-packages.json")
     if not bundled.exists():
-        sys.exit(f"{bundled} fehlt – zuerst `pnpm build` in apps/desktop")
+        command = "build:web" if web else "build"
+        sys.exit(f"{bundled} fehlt – zuerst `pnpm {command}` in apps/desktop")
     for part in json.loads(bundled.read_text()).values():
         roots.update(Path(p) for p in part)
-    app = json.loads((desktop / "package.json").read_text())
-    for name in app.get("dependencies", {}):  # copied into app.asar by electron-builder
-        roots.add(desktop / "node_modules" / name)
+    if not web:
+        app = json.loads((desktop / "package.json").read_text())
+        for name in app.get("dependencies", {}):  # copied into app.asar by electron-builder
+            roots.add(desktop / "node_modules" / name)
     seen: dict[str, tuple[str, str, str, str]] = {}
     for root in roots:
         root = root.resolve()
@@ -159,8 +162,8 @@ def py_text(dist: metadata.Distribution) -> str:
     return "\n\n".join(texts)
 
 
-def py_packages(top: str = "ris-core") -> list[tuple[str, str, str, str]]:
-    out, todo, done = [], [(top, "")], set()
+def py_packages(extra: str = "") -> list[tuple[str, str, str, str]]:
+    out, todo, done = [], [("ris-core", "")], set()
     while todo:
         name, req = todo.pop()
         key = re.sub(r"[-_.]+", "-", name).lower()
@@ -176,8 +179,11 @@ def py_packages(top: str = "ris-core") -> list[tuple[str, str, str, str]]:
         if key != "ris-core":
             out.append((dist.metadata["Name"], dist.version, py_license(dist), py_text(dist)))
         for req in dist.requires or []:
-            if "extra ==" in req:  # optional extras (ai, jev) are not shipped
-                continue
+            opt = re.search(r"""extra\s*==\s*['"]([^'"]+)['"]""", req)
+            if opt:
+                if key != "ris-core" or opt[1] != extra:
+                    continue
+                req = req.split(";", 1)[0]
             todo.append((re.split(r"[\s;<>=!~\[(]", req, maxsplit=1)[0], req))
     return sorted(out)
 
@@ -193,14 +199,20 @@ def section(title: str, rows: list[tuple[str, str, str, str]]) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=DESKTOP / "build" / "THIRD_PARTY_NOTICES.txt")
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--web", action="store_true")
     args = ap.parse_args()
+    default_out = "dist/web/drittlizenzen" if args.web else "build/THIRD_PARTY_NOTICES.txt"
+    out = args.out or DESKTOP / default_out
 
-    npm = npm_packages(DESKTOP)
-    py = py_packages()
-    electron_dir = DESKTOP / "node_modules" / "electron"
-    electron_pkg = json.loads((electron_dir / "package.json").read_text())
-    electron = [("electron", electron_pkg["version"], "MIT", license_text(electron_dir / "dist") or license_text(electron_dir))]
+    npm = npm_packages(DESKTOP, web=args.web)
+    py = py_packages("web" if args.web else "")
+    electron = []
+    if not args.web:
+        electron_dir = DESKTOP / "node_modules" / "electron"
+        electron_pkg = json.loads((electron_dir / "package.json").read_text())
+        electron = [("electron", electron_pkg["version"], "MIT",
+                     license_text(electron_dir / "dist") or license_text(electron_dir))]
 
     bad = [(n, v, lic) for n, v, lic, _ in [*npm, *py, *electron] if not allowed(lic)]
     if bad:
@@ -212,17 +224,23 @@ def main() -> int:
         "LexNav – Lizenzen von Drittkomponenten",
         "",
         "LexNav enthält die folgenden Komponenten Dritter. Sie stehen unter ihren eigenen Lizenzen;",
-        "die Lizenztexte folgen. Die Lizenzen von Chromium (Teil von Electron) stehen in der Datei",
-        "LICENSES.chromium.html, die neben dieser Datei liegt.",
-        "",
-        f"Electron: 1 · npm-Pakete: {len(npm)} · Python-Pakete: {len(py)}",
+        "die Lizenztexte folgen.",
     ]
-    lines += section("Electron", electron)
-    lines += section("npm-Pakete (Desktop-App)", npm)
-    lines += section("Python-Pakete (Kern ris_core)", py)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"{args.out} – {len(npm)} npm, {len(py)} Python, Electron {electron_pkg['version']}")
+    if args.web:
+        lines += section("npm-Pakete (Web-App)", npm)
+    else:
+        lines += [
+            "Die Lizenzen von Chromium (Teil von Electron) stehen in der Datei",
+            "LICENSES.chromium.html, die neben dieser Datei liegt.",
+            "",
+            f"Electron: 1 · npm-Pakete: {len(npm)} · Python-Pakete: {len(py)}",
+        ]
+        lines += section("Electron", electron)
+        lines += section("npm-Pakete (Desktop-App)", npm)
+        lines += section("Python-Pakete (Kern ris_core)", py)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{out} – {len(npm)} npm, {len(py)} Python geprüft, {len(electron)} Electron")
     return 0
 
 
