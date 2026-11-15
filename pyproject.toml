@@ -1,0 +1,20 @@
+[project]
+name = "ris-navigator"
+version = "0.1.0"
+description = "Schneller Zugang zum österreichischen RIS (OGD) – TUI + GUI"
+requires-python = ">=3.12"
+dependencies = ["ris-core", "ris-tui"]
+
+[tool.uv.workspace]
+members = ["packages/ris_core", "apps/tui"]
+
+[tool.uv.sources]
+ris-core = { workspace = true }
+ris-tui = { workspace = true }
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
