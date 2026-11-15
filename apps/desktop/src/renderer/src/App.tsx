@@ -18,6 +18,7 @@ import { openFind, runFind, setFindQuery } from './features/find'
 import { loadLibrary, searchAndOpen } from './features/open'
 import { restoreSplit, saveSplit } from './features/split'
 import { watchCheck } from './features/watch'
+import { onRpcError } from './features/sources'
 import { notify } from './lib/notify'
 import { errText } from './lib/rpc'
 import { closeDialog, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
@@ -53,7 +54,7 @@ async function start(): Promise<void> {
   // dialogs are stacked and the second pops up again after a search was chosen).
   if (started) return
   started = true
-  setTransport(window.ris)
+  setTransport(window.ris).onError = onRpcError
   debugHook()
   const info = await window.ris.info().catch(() => null)
   let hello: Hello

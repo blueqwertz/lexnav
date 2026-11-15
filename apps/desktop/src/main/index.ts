@@ -3,7 +3,8 @@
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, shell, type WebContents } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFile, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { BridgeClient, BridgeError, Cancelled, bridgeCommand, type CallHandle } from './bridge'
 import { buildMenu } from './menu'
 import { argValue, isRepo, resolveRepo } from './repo'
@@ -162,6 +163,23 @@ ipcMain.handle(IPC.openNotices, async () => {
   const file = app.isPackaged ? join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt') : join(app.getAppPath(), 'build', 'THIRD_PARTY_NOTICES.txt')
   if (!existsSync(file)) return false
   return (await shell.openPath(file)) === ''
+})
+// export/import (plan 4.5): the renderer only gets the text, never a file system path to choose
+const JSON_FILTER = [{ name: 'LexNav-Export (JSON)', extensions: ['json'] }]
+const MAX_IMPORT = 50 * 1024 * 1024
+ipcMain.handle(IPC.saveFile, async (_ev, req: { name: string; content: string }) => {
+  const name = basename(String(req?.name ?? 'LexNav-Export.json')).replace(/[^\w.\-]/g, '_') || 'LexNav-Export.json'
+  const r = await dialog.showSaveDialog(win!, { title: 'Daten exportieren', defaultPath: join(app.getPath('documents'), name), filters: JSON_FILTER })
+  if (r.canceled || !r.filePath) return ''
+  await writeFile(r.filePath, String(req?.content ?? ''), 'utf-8')
+  return r.filePath
+})
+ipcMain.handle(IPC.openFile, async () => {
+  const r = await dialog.showOpenDialog(win!, { title: 'Daten importieren', properties: ['openFile'], filters: JSON_FILTER })
+  const file = r.filePaths[0]
+  if (r.canceled || !file) return null
+  if ((await stat(file)).size > MAX_IMPORT) throw new Error('Datei zu groß (max. 50 MB)')
+  return await readFile(file, 'utf-8')
 })
 ipcMain.handle(IPC.openExternal, async (_ev, url: string) => {
   if (!/^https?:\/\//i.test(url)) return false
