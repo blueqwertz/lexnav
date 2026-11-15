@@ -1,0 +1,14 @@
+{
+  "users": 50,
+  "ops": 150,
+  "answered": 150,
+  "seconds": 30.2,
+  "hosts": {
+    "data.bka.gv.at": {
+      "requests": 150,
+      "peak_parallel": 1,
+      "max_per_second": 6
+    }
+  },
+  "ok": true
+}
