@@ -34,6 +34,7 @@ BLOCK_STYLES = {
     "note": Style(italic=True, color="yellow"),
     "quote": Style(italic=True),
     "partsep": Style(dim=True),
+    "rz": Style(bold=True, color="#e8590c"),
 }
 CENTERED = {"h1", "h2", "ptitle"}
 RE_LEAD = re.compile(r"^(§\s*\d+[a-z]*\.|Artikel\s+[\dIVXL]+[a-z]*\.|Art\.\s*\d+[a-z]*\.)|^\(\d+[a-z]?\)",

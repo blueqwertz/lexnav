@@ -35,3 +35,20 @@ def test_court_detection():
     assert parse("Ra 2020/01/0001")[0].court == "Vwgh"
     assert parse("E 1234/2021")[0].court == "Vfgh"
     assert parse("4Ob8/25t")[0].court == "Justiz"
+
+
+@pytest.mark.parametrize("text,kind,label", [
+    ("rv 958 xxvii", Kind.REGV, "RV 958 d.B. XXVII. GP"),
+    ("958 BlgNR 27. GP", Kind.REGV, "RV 958 d.B. XXVII. GP"),
+    ("erläut rv 958 blgnr xxvii. gp", Kind.REGV, "RV 958 d.B. XXVII. GP"),
+    ("rv erbrechts-änderungsgesetz", Kind.REGV, "RV: erbrechts-änderungsgesetz"),
+    ("RV/3100783/2020", Kind.FINDOK, "Findok GZ RV/3100783/2020"),
+    ("estr rz 102", Kind.FINDOK, "EStR Rz 102"),
+    ("rz 102 estr", Kind.FINDOK, "EStR Rz 102"),
+    ("EStR 2000 Rz 102", Kind.FINDOK, "EStR 2000 Rz 102"),
+    ("findok liebhaberei", Kind.FINDOK, "Findok: liebhaberei"),
+])
+def test_rv_findok(text, kind, label):
+    q = parse(text)[0]
+    assert q.kind is kind
+    assert q.label() == label

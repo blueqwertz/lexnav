@@ -179,7 +179,8 @@ class RisApp(App):
 
     # ------------------------------------------------------------------ opening
     async def open_hit(self, hit: Hit) -> None:
-        if hit.kind is Kind.NORM and hit.gesetzesnummer:
+        hit = await self.nav.promote(hit)
+        if hit.gesetzesnummer and hit.kind is not Kind.DECISION:
             await self.open_law(LawRef(hit.gesetzesnummer, hit.abbr, hit.title), focus=hit)
             return
         self.set_status(f"lade {hit.title[:50]} …")
@@ -298,7 +299,7 @@ class RisApp(App):
         if not s:
             return
         cur = self.reader.current_part()
-        items = [(e.label, ("law", i)) for i, e in enumerate(s.entries)]
+        items = [("  " * e.depth + e.label, ("law", i)) for i, e in enumerate(s.entries)]
         title = f"{s.law.label} · {len(s.entries)}"
         self.toc.set_items(items, title, current=cur.key if cur else None, complete=s.complete)
 

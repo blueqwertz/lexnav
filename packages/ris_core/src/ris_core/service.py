@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from dataclasses import dataclass, field
 
 import httpx
 
-from . import shrinkwrap
+from . import findok, parlament, shrinkwrap
 from .api import DOC_BASE, RisClient, RisError
+from .htmlblocks import html_blocks
 from .llm import Interpreter
 from .models import Block, Document, Hit, Kind, Query
 from .query import ARTIKEL_LAWS, parse
@@ -34,6 +36,12 @@ class LawRef:
     def label(self) -> str:
         return self.abbr or (self.title or self.gesetzesnummer)[:12]
 
+    @property
+    def source(self) -> str:
+        """ris | findok | parl – encoded in the key so projects/highlights keep working."""
+        g = self.gesetzesnummer
+        return "findok" if g.startswith("findok:") else "parl" if g.startswith("parl:") else "ris"
+
 
 @dataclass
 class Outcome:
@@ -56,6 +64,7 @@ class TocEntry:
     section_num: str | None
     heading: str | None = None
     xml_url: str | None = None
+    depth: int = 0
 
     @property
     def label(self) -> str:
@@ -163,12 +172,114 @@ class Navigator:
                 hits = await self.ris.bgbl(q.bgbl_teil or "I", q.bgbl_nr or "", q.bgbl_jahr or "")
                 return Outcome(q, hits=hits, open_hit=hits[0] if len(hits) == 1 else None)
             if q.kind is Kind.REGV:
-                hits = await self.ris.regv(titel=q.text) or await self.ris.regv(suchworte=q.text)
-                return Outcome(q, hits=hits, open_hit=hits[0] if len(hits) == 1 else None)
+                return await self._run_regv(q)
+            if q.kind is Kind.FINDOK:
+                return await self._run_findok(q)
             hits = await self.ris.fulltext(q.text or "")
             return Outcome(q, hits=hits)
         except (RisError, httpx.HTTPError) as e:
             return Outcome(q, message=str(e))
+
+    # ================================================================ Regierungsvorlagen
+    async def _rv_list(self, gp: str) -> list[dict]:
+        key = f"parl:rvlist:{gp}"
+        if (v := self.store.cache_get_json(key, max_age=24 * 3600)) is not None:
+            return v
+        v = await parlament.rv_list(self.http, gp)
+        self.store.cache_put_json(key, v)
+        return v
+
+    async def _gegenstand(self, gp: str, nr: str) -> dict | None:
+        key = f"parl:geg:{gp}:{nr}"
+        if (v := self.store.cache_get_json(key, max_age=3 * 24 * 3600)) is not None:
+            return v
+        v = await parlament.gegenstand(self.http, gp, nr)
+        if v:
+            self.store.cache_put_json(key, v)
+        return v
+
+    async def _run_regv(self, q: Query) -> Outcome:
+        if q.doc_nr:
+            for gp in ([q.gp] if q.gp else parlament.previous_gps(n=2)):
+                c = await self._gegenstand(gp, q.doc_nr)
+                if c:
+                    hit = parlament.hit_for(gp, q.doc_nr, c.get("title") or "", (c.get("einlangen") or "")[:10],
+                                            c.get("type") or "")
+                    law = LawRef(hit.doc_id, hit.abbr, hit.title, c.get("type"))
+                    return Outcome(q, open_hit=hit, law=law)
+            return Outcome(q, message=f"RV {q.doc_nr} nicht gefunden")
+        words = [w for w in re.split(r"\s+", (q.text or "").lower()) if w]
+        hits = []
+        for gp in parlament.previous_gps(n=4):
+            try:
+                rows = await self._rv_list(gp)
+            except httpx.HTTPError:
+                continue
+            for r in rows:
+                t = r["title"].lower()
+                if all(w in t for w in words):
+                    hits.append(parlament.hit_for(r["gp"], r["nr"], r["title"], r["date"], r["status"]))
+        if not hits:   # older periods: RIS RegV
+            hits = await self.ris.regv(titel=q.text) or await self.ris.regv(suchworte=q.text)
+        return Outcome(q, hits=hits[:60], open_hit=hits[0] if len(hits) == 1 else None)
+
+    # ================================================================ Findok
+    async def _findok_rl(self, abkz: str) -> dict | None:
+        key = f"findok:abkz:{abkz.lower()}"
+        if (v := self.store.cache_get_json(key, max_age=7 * 24 * 3600)) is not None:
+            return v
+        v = await findok.by_abkz(self.http, abkz)
+        if v:
+            self.store.cache_put_json(key, v)
+        return v
+
+    async def resolve_richtlinie(self, name: str) -> dict | None:
+        """'EStR' -> 'EStR 2000' (exact abkz first, then via title search)."""
+        if (d := await self._findok_rl(name)) is not None:
+            return d
+        cached = self.store.law_get("findok:" + _key(name))
+        if cached and (d := await self._findok_rl(cached["abbr"])):
+            return d
+        res = await findok.search(self.http, titel=name, typen=("BMF",), size=10)
+        for _, hits in res.values():
+            for h in hits:
+                abk = h.title.split(",")[0].strip()
+                if abk.lower().startswith(name.lower()) and (d := await self._findok_rl(abk)):
+                    self.store.law_put("findok:" + _key(name), "findok:" + abk, abk, d.get("titel"), "RL")
+                    return d
+        return None
+
+    async def _run_findok(self, q: Query) -> Outcome:
+        if q.law:
+            d = await self.resolve_richtlinie(q.law)
+            if not d:
+                return Outcome(q, message=f"Richtlinie '{q.law}' nicht in Findok gefunden")
+            abk = (d.get("titel") or q.law).split(",")[0].strip()
+            law = LawRef("findok:" + abk, abk, d.get("titel"), "Richtlinie")
+            if q.section:
+                items = findok.toc(d)
+                rz = int(re.match(r"\d+", q.section).group())
+                t = findok.find_rz(items, rz)
+                if t:
+                    hit = Hit(t.segment_id, Kind.FINDOK, law.title or abk, t.label,
+                              gesetzesnummer=law.gesetzesnummer, abbr=abk, section=t.label)
+                    return Outcome(q, open_hit=hit, law=law)
+                return Outcome(q, law=law, message=f"Rz {q.section} nicht gefunden – Inhaltsverzeichnis")
+            return Outcome(q, law=law)
+        if q.gz:
+            d = await findok.by_gz(self.http, q.gz)
+            if d:
+                ids = {k: d.get(k) for k in ("dokumentId", "segmentId", "konsehId", "indexName")}
+                hit = Hit(d.get("segmentId") or d["dokumentId"], Kind.FINDOK,
+                          findok.strip_tags(d.get("titel")) or q.gz,
+                          findok.strip_tags((d.get("dokumentTitel") or {}).get("titel")),
+                          web_url=findok.web_url(ids), court_app="Bfg", gz=q.gz,
+                          meta={"findok": ids})
+                return Outcome(q, open_hit=hit)
+        typen = (q.court,) if q.court else ("BMF", "BFG")
+        res = await findok.search(self.http, text=q.text or q.gz, typen=typen, size=30)
+        hits = [h for _, hs in res.values() for h in hs]
+        return Outcome(q, hits=hits, message="" if hits else "Keine Findok-Treffer")
 
     async def _run_norm(self, q: Query) -> Outcome:
         laws = await self.resolve_law(q.law or "")
@@ -271,8 +382,33 @@ class Navigator:
         return LawSession(law, [TocEntry(r["doc_id"], r["section"], r["section_num"], r["heading"],
                                          r["xml_url"]) for r in rows], complete=fresh)
 
+    async def _open_other(self, law: LawRef) -> LawSession:
+        if law.source == "findok":
+            d = await self._findok_rl(law.gesetzesnummer.split(":", 1)[1])
+            if not d:
+                return LawSession(law, [], complete=True)
+            law.title = law.title or d.get("titel")
+            ids = {"dokumentId": d.get("dokumentId"), "konsehId": d.get("konsehId"),
+                   "indexName": d.get("indexName")}
+            seen: dict[str, TocEntry] = {}
+            for t in findok.toc(d):
+                if t.segment_id not in seen:
+                    seen[t.segment_id] = TocEntry(t.segment_id, t.label, None, t.rz or None,
+                                                  json.dumps(ids), t.depth)
+            return LawSession(law, list(seen.values()), complete=True)
+        _, gp, _, nr = law.gesetzesnummer.split(":")
+        c = await self._gegenstand(gp, nr)
+        if not c:
+            return LawSession(law, [], complete=True)
+        law.title = law.title or c.get("title")
+        entries = [TocEntry(f"{law.gesetzesnummer}#{i}", title, None, None, url)
+                   for i, (title, url) in enumerate(parlament.documents(c))]
+        return LawSession(law, entries, complete=True)
+
     async def open_law(self, law: LawRef, focus: Hit | None = None) -> LawSession:
         """Fast start: cached TOC, or a provisional TOC around `focus` (full TOC: load_toc)."""
+        if law.source != "ris":
+            return await self._open_other(law)
         if s := self.cached_session(law):
             if focus is None or s.index_of(focus.doc_id) is not None:
                 return s
@@ -299,6 +435,9 @@ class Navigator:
         return LawSession(law, entries, complete=False)
 
     async def load_toc(self, session: LawSession) -> LawSession:
+        if session.law.source != "ris":
+            session.complete = True
+            return session
         hits = await self.ris.law_toc(session.law.gesetzesnummer)
         if not hits:
             return session
@@ -317,8 +456,54 @@ class Navigator:
         session.complete = True
         return session
 
+    async def _text(self, key: str, fetch) -> str:
+        if (v := self.store.cache_get(key, max_age=30 * 24 * 3600)) is not None:
+            return v
+        lock = self._doc_locks.setdefault(key, asyncio.Lock())
+        async with lock:
+            if (v := self.store.cache_get(key, max_age=30 * 24 * 3600)) is not None:
+                return v
+            v = await fetch()
+            self.store.cache_put(key, v)
+            return v
+
+    async def _findok_html(self, ids: dict) -> tuple[str, dict]:
+        key = "findok:vt:" + (ids.get("segmentId") or ids.get("dokumentId") or "")
+
+        async def fetch():
+            d = await findok.volltext(self.http, ids)
+            if not d:
+                raise RisError("Findok-Dokument nicht ladbar")
+            meta = {"titel": d.get("titel"), "doktitel": (d.get("dokumentTitel") or {}).get("titel"),
+                    "inkraft": d.get("inkraftString"),
+                    "hasToc": bool((d.get("segmentData") or {}).get("hasInhaltsverzeichnis")),
+                    "indexName": d.get("indexName"), "segmentId": d.get("segmentId"),
+                    "dokumentId": d.get("dokumentId"), "konsehId": d.get("konsehId")}
+            return json.dumps({"html": d.get("content") or "", "meta": meta}, ensure_ascii=False)
+
+        v = json.loads(await self._text(key, fetch))
+        return v["html"], v["meta"]
+
     async def law_document(self, session: LawSession, idx: int) -> Document:
         e = session.entries[idx]
+        src = session.law.source
+        if src == "findok":
+            ids = dict(json.loads(e.xml_url or "{}"), segmentId=e.doc_id)
+            html, meta = await self._findok_html(ids)
+            hit = Hit(e.doc_id, Kind.FINDOK, session.law.title or "", e.section,
+                      gesetzesnummer=session.law.gesetzesnummer, abbr=session.law.abbr,
+                      section=e.section, web_url=findok.web_url(ids))
+            return Document(e.doc_id, Kind.FINDOK, f"{session.law.label} · {e.section}",
+                            html_blocks(html), hit, None,
+                            [("Gültig", meta.get("inkraft") or ""), ("Dokument", meta.get("doktitel") or "")])
+        if src == "parl":
+            html = await self._text("parl:html:" + (e.xml_url or ""),
+                                    lambda: parlament.fetch_html(self.http, e.xml_url or ""))
+            hit = Hit(e.doc_id, Kind.REGV, session.law.title or "", e.section,
+                      gesetzesnummer=session.law.gesetzesnummer, abbr=session.law.abbr,
+                      section=e.section, web_url=e.xml_url)
+            return Document(e.doc_id, Kind.REGV, f"{session.law.label} · {e.section}",
+                            html_blocks(html), hit)
         xml = await self._xml(e.doc_id, e.xml_url or _xml_url(e.doc_id))
         blocks, meta, heading = law_blocks(xml)
         if heading and heading != e.heading:
@@ -354,7 +539,28 @@ class Navigator:
             self.store.cache_put(key, v)
             return v
 
+    async def promote(self, hit: Hit) -> Hit:
+        """A Findok search hit that belongs to a Richtlinie opens as a session (TOC + paging)."""
+        if hit.kind is not Kind.FINDOK or hit.gesetzesnummer or not hit.meta.get("findok"):
+            return hit
+        try:
+            _, meta = await self._findok_html(hit.meta["findok"])
+        except (RisError, httpx.HTTPError):
+            return hit
+        if meta.get("hasToc") and meta.get("indexName") == "findok-bmf" and meta.get("titel"):
+            abk = meta["titel"].split(",")[0].strip()
+            if await self._findok_rl(abk):
+                hit.gesetzesnummer = "findok:" + abk
+                hit.abbr = abk
+                hit.doc_id = meta.get("segmentId") or hit.doc_id
+        return hit
+
     async def document(self, hit: Hit) -> Document:
+        if hit.kind is Kind.FINDOK and hit.meta.get("findok"):
+            html, meta = await self._findok_html(hit.meta["findok"])
+            return Document(hit.doc_id, hit.kind, meta.get("titel") or hit.title, html_blocks(html), hit,
+                            None, [("Dokument", meta.get("doktitel") or ""),
+                                   ("Gültig", meta.get("inkraft") or "")])
         if not hit.xml_url:
             return Document(hit.doc_id, hit.kind, hit.title,
                             [Block("note", "Kein XML-Dokument verfügbar."),
