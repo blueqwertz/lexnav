@@ -7,6 +7,12 @@ files:
   - out/**
   - package.json
 asarUnpack: []
+# licence texts (launch plan 1.5): written by scripts/third_party_notices.py before packaging
+extraResources:
+  - from: build/THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
+  - from: node_modules/electron/dist/LICENSES.chromium.html
+    to: LICENSES.chromium.html
 mac:
   category: public.app-category.productivity
   target: [dmg, zip]
