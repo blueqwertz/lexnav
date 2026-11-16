@@ -1,8 +1,8 @@
 # ris-navigator
 
 Schneller Zugang zum österreichischen Rechtsinformationssystem (RIS, OGD-Schnittstelle v2.6)
-am Laptop: Gesetze, Entscheidungen, BGBl, Regierungsvorlagen. Zuerst als Terminal-App (TUI),
-eine grafische Oberfläche folgt auf demselben Kern. Design: [docs/DESIGN.md](docs/DESIGN.md).
+am Laptop: Gesetze, Entscheidungen, BGBl, Regierungsvorlagen, Findok, EU-Recht. Terminal-App (TUI).
+Design: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Start
 
