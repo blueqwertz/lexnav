@@ -25,6 +25,7 @@ export default defineConfig(({ command }) => ({
     strictPort: true,
     fs: { allow: ['.', '../../docs/legal'] },
     proxy: {
+      '/account': process.env.LEXNAV_WEB_DEV_CORE ?? 'http://127.0.0.1:8080',
       '/rpc': {
         target: process.env.LEXNAV_WEB_DEV_CORE ?? 'http://127.0.0.1:8080',
         ws: true

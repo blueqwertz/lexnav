@@ -14,6 +14,9 @@ export function WebFooter({ ready }: { ready: boolean }) {
       <div className="flex">
         <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('quickSearch')}>Quick Search</Button>
         <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('palette')}>Befehle</Button>
+        <Button size="sm" variant="ghost" asChild>
+          <a href="/account">Konto</a>
+        </Button>
       </div>
       <nav aria-label="Rechtliche Informationen" className="flex flex-wrap">
         {Object.entries(legalTitles).map(([page, title]) => (
