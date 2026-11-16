@@ -584,6 +584,8 @@ HELP = """\
  j k h l Pfeile   Cursor        w / b  Wort vor / zurück
  t                Kodex-Spalten ↔ RIS-Ansicht   [ ]  Breite
  o                im Browser öffnen (RIS/Findok/Parlament)
+ r                Verweise: RV → betroffene Gesetze + BGBl,
+                  § → Judikatur, EU-Rechtsakt → Fassungen
  Strg+B           Inhaltsverzeichnis ein/aus
 
 [b]Markieren[/b]

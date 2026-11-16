@@ -62,6 +62,7 @@ class RisApp(App):
         Binding("plus", "add_to_project", "+Projekt"),
         Binding("s", "toggle_summary", "Zusammenf.", show=False),
         Binding("m", "highlights", "Markierungen"),
+        Binding("r", "references", "Verweise"),
         Binding("o", "open_browser", "RIS-Web", show=False),
         Binding("ctrl+b", "toggle_toc", "Inhalt ein/aus", show=False),
         Binding("question_mark,f1", "help", "Hilfe"),
@@ -573,6 +574,35 @@ class RisApp(App):
                 event.stop()
 
     # ------------------------------------------------------------------ misc
+    @work(exclusive=True, group="search", exit_on_error=False)
+    async def action_references(self) -> None:
+        law = self.session.law if self.session else None
+        part = self.reader.cursor_part() or self.reader.current_part()
+        try:
+            hits = await self.nav.references(law, part.doc if part else None)
+        except Exception as e:  # noqa: BLE001
+            self.notify(f"Verweise nicht ladbar: {e}", severity="error")
+            return
+        if not hits:
+            self.notify("Keine Verweise für dieses Dokument", severity="warning", timeout=3)
+            return
+        what = law.label if law else (part.doc.title if part else "")
+        choice = await self.push_screen_wait(ResultsScreen(f"Verweise · {what}", hits))
+        if not isinstance(choice, Hit):
+            return
+        if name := choice.meta.get("law_name"):
+            self.set_status(f"suche Gesetz „{name}“ …")
+            await self.guarded(self._open_law_name(name))
+        elif q := choice.meta.get("query"):
+            self.set_status(f"suche „{q}“ …")
+            await self.guarded(self._search_and_open(q))
+
+    async def _open_law_name(self, name: str) -> None:
+        await self.handle_outcome(await self.nav.open_law_name(name))
+
+    async def _search_and_open(self, q: str) -> None:
+        await self.handle_outcome(await self.nav.search(q))
+
     def action_toggle_summary(self) -> None:
         self._summary.toggle_class("visible")
 

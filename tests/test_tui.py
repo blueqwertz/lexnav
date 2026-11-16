@@ -232,3 +232,55 @@ async def test_findok_richtlinie_rz_jump_highlight_and_griffband():
         await pilot.pause(0.5)
         assert r.cursor_part().doc.doc_id == "s2"
         assert r.cursor_part().highlights
+
+
+# ---------------------------------------------------------------- Regierungsvorlage (fixtures)
+GEG = {"title": "KaWeRÄG 2021", "zitation": "951 d.B.", "gp_code": "XXVII", "type": "Regierungsvorlage",
+       "einlangen": "2021-06-16T00:00:00",
+       "description": "Bundesgesetz, mit dem das Kartellgesetz 2005 und das Wettbewerbsgesetz geändert werden",
+       "status": {"description": "Beschlossen", "bgbllinks": [{"title": "Bundesgesetzblatt I Nr. 176/2021"}]},
+       "documents": [{"title": "Gesetzestext", "documents": [{"type": "HTML", "link": "/g.html"}]},
+                     {"title": "Erläuterungen", "documents": [{"type": "HTML", "link": "/e.html"}]}]}
+
+
+class RvNav(FakeNav):
+    opened: list[str] = []
+
+    async def _gegenstand(self, gp, nr):
+        return GEG if (gp, nr) == ("XXVII", "951") else None
+
+    async def _text(self, key, fetch):
+        return "<p>Artikel 1</p><p>Änderung des Kartellgesetzes 2005</p>" + "<p>Text</p>" * 30
+
+    async def search(self, text, use_ai=True):
+        return await self.run(__import__("ris_core").parse(text)[0])
+
+    async def open_law_name(self, name):
+        self.opened.append(name)
+        return Outcome(Query(Kind.LAW, law=name), message="offline")
+
+
+async def test_rv_overview_documents_and_references():
+    store = Store(":memory:")
+    store.set_setting("start_search", "0")
+    app = RisApp(store, nav=RvNav(store))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.press("slash", *"rv 951 xxvii", "enter")
+        await pilot.pause(0.5)
+        s = app.session
+        assert s and s.law.gesetzesnummer == "parl:XXVII:I:951"
+        assert [e.section for e in s.entries] == ["Überblick", "Gesetzestext", "Erläuterungen"]
+        r = app.reader
+        texts = [f.b.text for f in r.flat if f.part == 0]
+        assert "• Kartellgesetz 2005 (geändert)" in texts
+        await pilot.press("n")
+        await pilot.pause(0.3)
+        assert r.cursor_part().doc.doc_id.endswith("#0")
+        await pilot.press("r")
+        await pilot.pause(0.3)
+        assert isinstance(app.screen, ResultsScreen)
+        assert [h.title for h in app.screen.items] == ["Kartellgesetz 2005", "Wettbewerbsgesetz",
+                                                      "BGBl. I Nr. 176/2021"]
+        await pilot.press("enter")
+        await pilot.pause(0.3)
+        assert app.nav.opened == ["Kartellgesetz 2005"]

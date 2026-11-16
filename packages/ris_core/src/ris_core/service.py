@@ -91,6 +91,23 @@ class LawSession:
         return None
 
 
+def law_name_variants(name: str) -> list[str]:
+    """Spelling variants of a law name as it appears inside a sentence (nominative after an
+    article, genitive in 'Änderung des …'), most specific first."""
+    n = re.sub(r"\s+", " ", name).strip()
+    out = [n]
+    adj = re.sub(r"\b(\w+)e (Gesetz|Bundesgesetz)\b", r"\1es \2", n)       # Handelsstatistische Gesetz
+    gen = re.sub(r"\b(\w+)(?:es|s)\b$", r"\1", re.sub(r"\b(\w+)en (\w+gesetz)", r"\1e \2", n))
+    for v in (adj, gen):
+        if v not in out:
+            out.append(v)
+    no_year = [re.sub(r"\s+(?:19|20)\d{2}$", "", v) for v in list(out)]
+    for v in no_year:
+        if v and v not in out:
+            out.append(v)
+    return out
+
+
 def _xml_url(doc_id: str) -> str:
     return f"{DOC_BASE}/Bundesnormen/{doc_id}/{doc_id}.xml"
 
@@ -411,8 +428,9 @@ class Navigator:
         if not c:
             return LawSession(law, [], complete=True)
         law.title = law.title or c.get("title")
-        entries = [TocEntry(f"{law.gesetzesnummer}#{i}", title, None, None, url)
-                   for i, (title, url) in enumerate(parlament.documents(c))]
+        entries = [TocEntry(f"{law.gesetzesnummer}#info", "Überblick", None, None, "info")]
+        entries += [TocEntry(f"{law.gesetzesnummer}#{i}", title, None, None, url)
+                    for i, (title, url) in enumerate(parlament.documents(c))]
         return LawSession(law, entries, complete=True)
 
     async def open_law(self, law: LawRef, focus: Hit | None = None) -> LawSession:
@@ -506,6 +524,14 @@ class Navigator:
             return Document(e.doc_id, Kind.FINDOK, f"{session.law.label} · {e.section}",
                             html_blocks(html), hit, None,
                             [("Gültig", meta.get("inkraft") or ""), ("Dokument", meta.get("doktitel") or "")])
+        if src == "parl" and e.xml_url == "info":
+            _, gp, _, nr = session.law.gesetzesnummer.split(":")
+            c = await self._gegenstand(gp, nr) or {}
+            hit = Hit(e.doc_id, Kind.REGV, session.law.title or "", e.section,
+                      gesetzesnummer=session.law.gesetzesnummer, abbr=session.law.abbr,
+                      section=e.section, web_url=f"{parlament.BASE}/gegenstand/{gp}/I/{nr}")
+            return Document(e.doc_id, Kind.REGV, f"{session.law.label} · Überblick",
+                            parlament.overview_blocks(c), hit)
         if src == "parl":
             html = await self._text("parl:html:" + (e.xml_url or ""),
                                     lambda: parlament.fetch_html(self.http, e.xml_url or ""))
@@ -535,6 +561,45 @@ class Navigator:
                     await self.law_document(session, i)
                 except (RisError, httpx.HTTPError, ValueError):
                     pass
+
+    async def open_law_name(self, name: str) -> Outcome:
+        """Resolve a law by its (possibly inflected) name, e.g. from an RV description:
+        'Handelsstatistische Gesetz 1995' -> 'Handelsstatistisches Gesetz 1995'."""
+        q = Query(Kind.LAW, law=name, note="betroffenes Gesetz")
+        best: Outcome | None = None
+        for variant in law_name_variants(name):
+            try:
+                laws = await self.resolve_law(variant)
+            except (RisError, httpx.HTTPError):
+                continue
+            if len(laws) == 1:
+                return Outcome(q, law=laws[0])
+            if laws and best is None:
+                best = Outcome(q, laws=laws, message="Mehrere Gesetze – bitte wählen")
+        return best or Outcome(q, message=f"Gesetz '{name}' nicht gefunden")
+
+    # ================================================================ references ("r")
+    async def references(self, law: LawRef | None, doc: Document | None = None) -> list[Hit]:
+        """Jump targets from the current document: for an RV the affected laws and the BGBl,
+        for a § the case law citing it. Each Hit carries meta['query'] for a quick search."""
+        out: list[Hit] = []
+        src = law.source if law else None
+        if law and src == "parl":
+            _, gp, _, nr = law.gesetzesnummer.split(":")
+            c = await self._gegenstand(gp, nr) or {}
+            for name, action in parlament.affected_laws(c.get("description")):
+                out.append(Hit(f"q:{name}", Kind.LAW, name, f"Gesetz – {action}", meta={"law_name": name}))
+            for ref in parlament.bgbl_refs(c):
+                q = parse(ref)[0]
+                out.append(Hit(f"q:{ref}", Kind.BGBL, q.label(), "Kundmachung", meta={"query": ref}))
+        elif law and src == "ris" and doc is not None and doc.hit and doc.hit.section_num:
+            sec = doc.hit.section_num
+            name = law.abbr or law.title or ""
+            sym = "Art" if (doc.hit.section or "").startswith("Art") else "§"
+            out.append(Hit(f"q:jud {sec} {name}", Kind.DECISION, f"Judikatur zu {sym} {sec} {name}",
+                           "Rechtssätze + Entscheidungen, neueste zuerst",
+                           meta={"query": f"jud zu {sec} {name}"}))
+        return out
 
     # ================================================================ documents
     async def _xml(self, doc_id: str, url: str) -> str:

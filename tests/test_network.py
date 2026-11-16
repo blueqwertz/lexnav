@@ -42,3 +42,21 @@ async def test_findok_promote_richtlinie_toc_hit(nav):
     toc = next(h for h in out.hits if h.title.startswith("LRL 2012") and "Inhalt" in h.title)
     h = await nav.promote(toc)
     assert h.gesetzesnummer == "findok:LRL 2012"
+
+
+async def test_rv_by_number_overview_and_references(nav):
+    out = await nav.search("rv 951 xxvii", use_ai=False)
+    assert out.law and out.law.source == "parl"
+    s = await nav.open_law(out.law, out.open_hit)
+    assert s.entries[0].section == "Überblick" and any("Erläuterungen" in e.section for e in s.entries)
+    d = await nav.law_document(s, 0)
+    assert any("Kartellgesetz 2005" in b.text for b in d.blocks)
+    refs = await nav.references(s.law, d)
+    assert [r.meta.get("law_name") for r in refs][:2] == ["Kartellgesetz 2005", "Wettbewerbsgesetz"]
+    o = await nav.open_law_name("Handelsstatistische Gesetz 1995")
+    assert o.law and o.law.abbr == "HStG 1995"
+
+
+async def test_rv_title_search(nav):
+    out = await nav.search("rv kartell", use_ai=False)
+    assert any("951 d.B. XXVII" in h.subtitle for h in out.hits)
