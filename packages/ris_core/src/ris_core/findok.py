@@ -28,6 +28,14 @@ def strip_tags(s: str | None) -> str:
     return re.sub(r"\s+", " ", TAG.sub("", s or "")).replace(" ", " ").strip()
 
 
+def clean_title(t: str | None) -> str | None:
+    """'EStR 2000, Einkommensteuerrichtlinien 2000 - Inhaltsverzeichnis' -> without the suffix."""
+    if not t:
+        return t
+    t = t.replace("\xa0", " ")
+    return re.sub(r"\s*(?:,|-|–)\s*Inhaltsverzeichnis\s*$", "", t).strip()
+
+
 @dataclass
 class TocItem:
     segment_id: str
