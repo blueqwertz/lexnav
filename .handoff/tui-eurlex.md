@@ -18,6 +18,20 @@ im Hauptcheckout (`~/projects/ris-navigator/.handoff/`), inkl. Zusatz 6 (Theme) 
 Tests: `uv run pytest -q` → **139 passed** (offline, inkl. Textual-Pilot bei 80×24/100×30/120×36/160×48).
 Netz-Smoke-Tests: `uv run pytest -q -m network` → **10 passed** (RIS-unabhängig: Findok, Parlament, Cellar).
 
+## Bugfixes nach Mac-Test (2026-11-16)
+
+| Commit | Bug | Fix |
+|---|---|---|
+| 4cd5b6b | § 24 EStG / §§ 11, 12 KStG: `int("0.5")` | `@ebene` als gerundete Zahl, nie Crash; Fixtures aus echtem RIS-XML |
+| 6071c0f | Toast-Flut beim Scrollen | fehlerhafter § = Platzhalter im Text (`o` → Browser), 1 Toast je Fehler/Gesetz, kein Endlos-Nachladen |
+| ede25fc | `27 estg` → aufgehobenes EStG 1972, leerer Reader | Kürzel ohne Jahr → das eine geltende BG; aufgehobene/VO unten + markiert; 0 Bestimmungen → zurück zur Auswahl; Wahl erst nach Erfolg gecacht; `11 kstg 1988` |
+
+**Am Mac nachtesten:** `27 estg`, `24 estg`, `11 kstg`, `12 kstg 1988` (blättern, keine Toast-Flut).
+Achtung: Wer vorher EStG 1972 gewählt hat, hat das evtl. im Store gecacht. Einmal löschen mit
+`sqlite3 ~/.local/share/ris-navigator/ris.db "delete from laws where gesetzesnummer='10004110'"`.
+
+Tests jetzt: 153 offline, 16 Netz (`-m network`).
+
 ## Jev – Live-Eval (vps, jev-1.14.0, `tests/jev_eval.jsonl`, 56 Anfragen)
 
 ```
