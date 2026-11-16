@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import webbrowser
 
 from textual import on, work
@@ -15,6 +16,7 @@ from textual.widgets import Footer, OptionList, Static
 from ris_core import Document, Hit, Kind, LawSession, Navigator, Store
 from ris_core.service import LawRef, Outcome
 
+from . import theme as th
 from .reader import Part, Reader
 from .screens import HelpScreen, HighlightsScreen, ProjectScreen, QuickSearchScreen, ResultsScreen
 from .widgets import Griffband, SummaryPanel, TocPanel
@@ -43,7 +45,7 @@ def hit_from_info(doc_id: str, info: str, label: str = "") -> Hit:
 
 class RisApp(App):
     TITLE = "ris-navigator"
-    ENABLE_COMMAND_PALETTE = False   # Strg+P = Projekte
+    COMMAND_PALETTE_BINDING = "f2"   # Strg+P = Projekte
     CSS = """
     Screen { layout: vertical; }
     #top { height: 1; padding: 0 1; background: $panel; }
@@ -68,14 +70,24 @@ class RisApp(App):
         Binding("o", "open_browser", "RIS-Web", show=False),
         Binding("ctrl+b", "toggle_toc", "Inhalt ein/aus", show=False),
         Binding("question_mark,f1", "help", "Hilfe"),
+        Binding("ctrl+t", "toggle_theme", "hell/dunkel", show=False),
         Binding("q,ctrl+q", "quit", "Ende"),
         *[Binding(f"alt+{i}", f"griff({i})", show=False) for i in range(1, 10)],
     ]
 
-    def __init__(self, store: Store | None = None, nav: Navigator | None = None) -> None:
+    def __init__(self, store: Store | None = None, nav: Navigator | None = None,
+                 detected: str | None = None) -> None:
         super().__init__()
         self.store = store or Store()
         self.nav = nav or Navigator(self.store)
+        self.detected = detected               # terminal background found at start (OSC 11)
+        for t in th.THEMES.values():
+            self.register_theme(t)
+        self._theme_ready = False
+        mode, self.theme_source = th.resolve_mode(os.environ.get("RIS_NAVIGATOR_THEME"),
+                                                   self.store.setting("theme"), lambda: detected)
+        self.theme = th.THEMES[mode].name
+        self._theme_ready = True
         self.session: LawSession | None = None
         self.single: Document | None = None
         self._extending = False
@@ -605,6 +617,43 @@ class RisApp(App):
     async def _search_and_open(self, q: str) -> None:
         await self.handle_outcome(await self.nav.search(q))
 
+    # ------------------------------------------------------------------ theme
+    def watch_theme(self, name: str) -> None:
+        t = self.get_theme(name)
+        if t is None:
+            return
+        th.set_palette(t.variables, t.dark)
+        if not getattr(self, "_theme_ready", False) or not self.is_running or not self.screen_stack:
+            return
+        self.reader.refresh_part(None)
+        self.griff.restyle()
+        if self.single or self.session:
+            self.update_status()
+
+    def set_mode(self, mode: str, remember: bool = True) -> None:
+        """mode: dark | light | auto"""
+        if remember:
+            self.store.set_setting("theme", mode)
+        if mode == "auto":
+            mode, self.theme_source = th.resolve_mode(None, None, lambda: self.detected)
+        self.theme = th.THEMES[mode].name
+        self.notify(f"Darstellung: {'hell' if mode == 'light' else 'dunkel'}", timeout=1.5)
+
+    def action_toggle_theme(self) -> None:
+        cur = self.get_theme(self.theme)
+        self.set_mode("dark" if cur is not None and not cur.dark else "light")
+
+    def get_system_commands(self, screen):
+        from textual.app import SystemCommand
+        yield SystemCommand("Darstellung: hell", "helles Theme (gespeichert)", lambda: self.set_mode("light"))
+        yield SystemCommand("Darstellung: dunkel", "dunkles Theme (gespeichert)", lambda: self.set_mode("dark"))
+        yield SystemCommand("Darstellung: automatisch", "nach Terminal-Hintergrund",
+                            lambda: self.set_mode("auto"))
+        yield SystemCommand("Projekte", "Projekt wählen / anlegen", self.action_projects)
+        yield SystemCommand("Markierungen", "alle Markierungen", self.action_highlights)
+        yield SystemCommand("Hilfe", "alle Tasten", self.action_help)
+        yield SystemCommand("Beenden", "ris-navigator schließen", self.action_quit)
+
     def action_toggle_summary(self) -> None:
         self._summary.toggle_class("visible")
 
@@ -646,7 +695,14 @@ class RisApp(App):
 
 
 def main() -> None:
-    RisApp().run()
+    env = (os.environ.get("RIS_NAVIGATOR_THEME") or "").lower()
+    detected = None
+    if env not in ("dark", "light"):
+        try:
+            detected = th.query_osc11()
+        except Exception:  # noqa: BLE001 – detection is best effort
+            detected = None
+    RisApp(detected=detected).run()
 
 
 if __name__ == "__main__":
