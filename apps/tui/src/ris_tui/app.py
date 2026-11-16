@@ -10,13 +10,13 @@ from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal
-from textual.widgets import Footer, Input, OptionList, Static
+from textual.widgets import Footer, OptionList, Static
 
 from ris_core import Document, Hit, Kind, LawSession, Navigator, Store
 from ris_core.service import LawRef, Outcome
 
 from .reader import Part, Reader
-from .screens import HelpScreen, HighlightsScreen, ProjectScreen, ResultsScreen
+from .screens import HelpScreen, HighlightsScreen, ProjectScreen, QuickSearchScreen, ResultsScreen
 from .widgets import Griffband, SummaryPanel, TocPanel
 
 BATCH = 4  # §§ loaded per extension of the reading stream
@@ -24,11 +24,13 @@ BATCH = 4  # §§ loaded per extension of the reading stream
 
 class RisApp(App):
     TITLE = "ris-navigator"
+    ENABLE_COMMAND_PALETTE = False   # Strg+P = Projekte
     CSS = """
     Screen { layout: vertical; }
-    #top { height: 3; padding: 0 1; }
-    #search { width: 1fr; }
-    #status { width: auto; max-width: 70; padding: 1 1 0 2; color: $text-muted; }
+    #top { height: 1; padding: 0 1; background: $panel; }
+    #search { width: auto; color: $text-muted; padding: 0 2 0 0; }
+    #search:hover { color: $text; text-style: underline; }
+    #status { width: 1fr; color: $text; text-overflow: ellipsis; text-wrap: nowrap; }
     #main { height: 1fr; }
     Griffband, TocPanel { border-right: tall $panel-lighten-1; }
     Griffband:focus, TocPanel:focus { border-right: tall $accent; }
@@ -48,10 +50,10 @@ class RisApp(App):
         *[Binding(f"alt+{i}", f"griff({i})", show=False) for i in range(1, 10)],
     ]
 
-    def __init__(self, store: Store | None = None) -> None:
+    def __init__(self, store: Store | None = None, nav: Navigator | None = None) -> None:
         super().__init__()
         self.store = store or Store()
-        self.nav = Navigator(self.store)
+        self.nav = nav or Navigator(self.store)
         self.session: LawSession | None = None
         self.single: Document | None = None
         self._extending = False
@@ -60,8 +62,7 @@ class RisApp(App):
     # ------------------------------------------------------------------ layout
     def compose(self) -> ComposeResult:
         with Horizontal(id="top"):
-            yield Input(placeholder="Quick Search: 533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · rv …",
-                        id="search")
+            yield Static("⌕ Suche [b]/[/b]", id="search")
             yield (status := Static("", id="status"))
         self._status_widget = status
         with Horizontal(id="main"):
@@ -98,9 +99,11 @@ class RisApp(App):
         self.project_id = int(pid)
         self.refresh_griffband()
         self.toc.set_items([], "Inhalt")
-        self.query_one("#search", Input).focus()
+        self.reader.focus()
         if not self.nav.llm.available:
             self.set_status("KI-Fallback aus – Regeln + Volltext aktiv")
+        if self.store.setting("start_search", "1") == "1":
+            self.call_after_refresh(self.action_focus_search)
 
     def save_view_settings(self) -> None:
         r = self.reader
@@ -128,22 +131,45 @@ class RisApp(App):
         self.set_status(" · ".join(x for x in (where, r.status()) if x))
 
     # ------------------------------------------------------------------ search
-    def action_focus_search(self) -> None:
-        inp = self.query_one("#search", Input)
-        inp.focus()
-        inp.select_all() if hasattr(inp, "select_all") else None
+    def on_click(self, event) -> None:
+        if getattr(event.widget, "id", None) == "search":
+            self.action_focus_search()
 
-    @on(Input.Submitted, "#search")
-    def search_submitted(self, ev: Input.Submitted) -> None:
-        text = ev.value.strip()
-        if text:
-            self.do_search(text)
+    def action_focus_search(self, initial: str = "") -> None:
+        if isinstance(self.screen, QuickSearchScreen):
+            return
+        hist = [(r["query"], r["label"] or "") for r in self.store.history(30)]
+        self.push_screen(QuickSearchScreen(self.nav.search, hist, initial), self._search_done)
 
-    @work(exclusive=True, group="search")
+    def _search_done(self, out: Outcome | None) -> None:
+        if out is not None:
+            self.show_outcome(out)
+
+    @work(exclusive=True, group="search", exit_on_error=False)
     async def do_search(self, text: str) -> None:
+        """Search without the overlay (used by tests / programmatic calls)."""
         self.set_status(f"suche „{text}“ …")
         out = await self.nav.search(text)
-        await self.handle_outcome(out)
+        await self.guarded(self.handle_outcome(out))
+
+    @work(exclusive=True, group="search", exit_on_error=False)
+    async def show_outcome(self, out: Outcome) -> None:
+        await self.guarded(self.handle_outcome(out))
+
+    async def guarded(self, coro) -> None:
+        """Run an opening step; network/parse errors become a notification, never a crash/hang."""
+        self.reader.loading = True
+        try:
+            await coro
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            self.notify(f"{e.__class__.__name__}: {e}", title="Fehler beim Laden", severity="error",
+                        timeout=8)
+            self.update_status()
+        finally:
+            if self.is_running and self.reader.is_attached:
+                self.reader.loading = False
 
     async def handle_outcome(self, out: Outcome) -> None:
         q = out.query
@@ -174,7 +200,7 @@ class RisApp(App):
             elif isinstance(choice, Hit):
                 await self.open_hit(choice)
         else:
-            self.set_status("")
+            self.update_status()
             self.notify(out.message or "Nichts gefunden", severity="warning")
 
     # ------------------------------------------------------------------ opening
@@ -419,13 +445,16 @@ class RisApp(App):
     @work
     async def action_highlights(self) -> None:
         rows = self.store.highlights_all()
-        labels = {}
-        for r in rows:
-            g = r["gesetzesnummer"]
-            if g and g not in labels:
-                m = self.store.toc_meta(g)
-                labels[g] = (m["abbr"] if m else None) or ""
-        row = await self.push_screen_wait(HighlightsScreen(rows, labels))
+        labels = self.law_labels(r["gesetzesnummer"] for r in rows)
+
+        def delete(hid: int) -> None:
+            self.store.highlight_delete(hid)
+            for p in self.reader.parts:
+                if any(h.id == hid for h in p.highlights):
+                    self.load_highlights(p)
+                    self.reader.refresh_part(p)
+
+        row = await self.push_screen_wait(HighlightsScreen(rows, labels, delete))
         if not row:
             return
         if row["gesetzesnummer"]:
@@ -451,7 +480,9 @@ class RisApp(App):
 
     @work
     async def action_projects(self) -> None:
-        res = await self.push_screen_wait(ProjectScreen(self.store.projects(), self.project_id))
+        projects = self.store.projects()
+        counts = {p["id"]: len(self.store.project_items(p["id"])) for p in projects}
+        res = await self.push_screen_wait(ProjectScreen(projects, self.project_id, counts))
         if not res:
             return
         op, val = res
@@ -496,8 +527,11 @@ class RisApp(App):
         if 0 < n <= len(items):
             self.open_item(items[n - 1])
 
-    @work(exclusive=True, group="search")
+    @work(exclusive=True, group="search", exit_on_error=False)
     async def open_item(self, item) -> None:
+        await self.guarded(self._open_item(item))
+
+    async def _open_item(self, item) -> None:
         if item.kind == "law":
             await self.open_law(LawRef(item.ref, item.label, item.title), resume=True)
         else:
@@ -532,7 +566,23 @@ class RisApp(App):
             webbrowser.open(url)
 
     def action_help(self) -> None:
-        self.push_screen(HelpScreen())
+        if not isinstance(self.screen, HelpScreen):
+            self.push_screen(HelpScreen())
+
+    def law_labels(self, gnrs) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for g in gnrs:
+            if g and g not in out:
+                m = self.store.toc_meta(g)
+                lab = m["abbr"] if m else None
+                if not lab:
+                    r = self.store.db.execute("SELECT label FROM project_items WHERE ref=? LIMIT 1",
+                                              (g,)).fetchone()
+                    lab = r["label"] if r else None
+                if not lab and ":" in g:
+                    lab = g.split(":", 1)[1].split(":")[0]
+                out[g] = lab or ""
+        return out
 
     def on_descendant_focus(self, event) -> None:
         self.update_status() if self.reader.parts else None
