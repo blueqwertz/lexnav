@@ -49,6 +49,7 @@ async def main() -> None:
         sys.exit(f"Jev nicht verfügbar: {it.error}")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     top1 = top3 = opened_right = opened = 0
+    law_n = law_ok = 0
     lat: list[float] = []
     routes = {"open": 0, "list": 0, "fulltext": 0, "error": 0}
     for r in rows:
@@ -66,6 +67,10 @@ async def main() -> None:
             ok1 = ok3 = True
         top1 += ok1
         top3 += ok3
+        if r["expect"].get("law"):
+            law_n += 1
+            law_ok += bool(res.best and (res.best.query.law or "").lower() == r["expect"]["law"].lower()
+                           or res.best and (r["expect"]["law"].lower() in (res.best.query.text or "").lower()))
         if res.route == "open":
             opened += 1
             opened_right += ok1
@@ -74,6 +79,7 @@ async def main() -> None:
     n = len(rows)
     print(f"\n{n} Anfragen · Modell {it.model}")
     print(f"top-1 {top1}/{n} ({top1 / n:.0%}) · in Vorschlägen (top-3) {top3}/{n} ({top3 / n:.0%})")
+    print(f"richtiges Gesetz an erster Stelle {law_ok}/{law_n} (Anfragen mit Soll-Gesetz)")
     print(f"direkt geöffnet {opened} davon richtig {opened_right} · Routen {routes}")
     if lat:
         lat.sort()

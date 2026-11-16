@@ -45,9 +45,10 @@ NONE = "keiner"
 CACHE_AGE = 14 * 24 * 3600
 
 KINDS: dict[str, dict] = {
-    "norm": {"was": "eine bestimmte Bestimmung (§ oder Artikel) eines Gesetzes oder EU-Rechtsakts",
-             "beispiele": ["Notwehr Strafgesetzbuch Paragraph", "Kündigungsfrist Angestellte § 20",
-                           "Rechtmäßigkeit der Verarbeitung Art 6 DSGVO"],
+    "norm": {"was": "die Regelung zu einem Thema in einem Gesetz oder EU-Rechtsakt (Paragraph/Artikel), "
+                    "auch wenn nur das Thema genannt ist",
+             "beispiele": ["Notwehr", "Kündigungsfrist Angestellte", "Rechtmäßigkeit der Verarbeitung DSGVO",
+                           "Diebstahl", "Verjährung Schadenersatz"],
              "nicht": "Urteile/Rechtsprechung zu einer Norm (das ist 'entscheidung')"},
     "gesetz": {"was": "ein ganzes Gesetz bzw. sein Inhaltsverzeichnis, ohne bestimmte Bestimmung",
                "beispiele": ["das Mietrechtsgesetz", "Gesetz über Wohnungseigentum"]},
@@ -70,8 +71,10 @@ KINDS: dict[str, dict] = {
                      "beispiele": ["EU-Verordnung künstliche Intelligenz", "Whistleblower Richtlinie EU"]},
     "eugh": {"was": "Urteile oder Schlussanträge des EuGH bzw. EuG",
              "beispiele": ["EuGH Urteil Vorratsdatenspeicherung", "EuGH Schrems"]},
-    "volltext": {"was": "allgemeine Stichwortsuche, wenn keine Art klar erkennbar ist",
-                 "beispiele": ["Hundehaltung Gemeinde", "Photovoltaik Förderung"]},
+    "volltext": {"was": "Stichwortsuche nur dann, wenn weder ein Gesetz noch ein Gericht noch eine "
+                        "Dokumentart erkennbar ist",
+                 "beispiele": ["Hundehaltung Gemeindebau", "Photovoltaik Förderung"],
+                 "nicht": "Themen, die ein bestimmtes Gesetz regelt (das ist 'norm')"},
 }
 KIND_LABEL = {"norm": "Norm", "gesetz": "Gesetz", "entscheidung": "Entscheidung", "rechtssatz": "Rechtssatz",
               "bgbl": "BGBl", "regierungsvorlage": "RV", "findok_richtlinie": "Richtlinie", "bfg": "BFG",
@@ -130,12 +133,20 @@ def build_request(text: str, context: dict | None, laws: list[LawInfo]) -> tuple
                                    "(ausdrücklich oder über das Thema)?",
                    "criteria": {x.key: x.description() for x in laws}},
         "gesetz_genannt": {"type": "noul",
-                           "instructions": "Bezieht sich `anfrage` auf ein bestimmtes Gesetz, eine Verordnung, "
-                                           "eine BMF-Richtlinie oder einen EU-Rechtsakt?",
-                           "criteria": {"true": "Das Gesetz wird genannt (Name, Abkürzung) oder das Thema wird "
-                                                "im Wesentlichen von einem bestimmten Gesetz geregelt.",
-                                        "false": "Allgemeine Stichworte, die viele Gesetze betreffen, oder nur "
-                                                 "ein Gericht/eine Entscheidung ohne Gesetzesbezug."}},
+                           "instructions": "Ist das Thema von `anfrage` hauptsächlich in einem einzigen Gesetz, "
+                                           "einer BMF-Richtlinie oder einem EU-Rechtsakt geregelt – egal ob das "
+                                           "Gesetz genannt wird oder nicht?",
+                           "criteria": {"true": {"regel": "Ein Gesetz regelt das Thema im Kern; der Name muss "
+                                                          "nicht vorkommen.",
+                                                 "beispiele": ["Diebstahl (StGB)", "Notwehr (StGB)",
+                                                               "Kündigungsschutz Mieter (MRG)",
+                                                               "Einwilligung Datenverarbeitung (DSGVO)",
+                                                               "Gleichheitssatz (B-VG)"]},
+                                        "false": {"regel": "Das Thema verteilt sich auf viele Gesetze oder auf "
+                                                           "Landesrecht, oder es geht nur um ein Gericht/eine "
+                                                           "Entscheidung ohne Gesetzesbezug.",
+                                                  "beispiele": ["Hundehaltung im Gemeindebau",
+                                                                "Photovoltaik Förderung", "VwGH Parkstrafe"]}}},
         "gericht": {"type": "choice",
                     "instructions": "Welches Gericht bzw. welche Behörde ist in `anfrage` gemeint?",
                     "criteria": {k: v[0] for k, v in COURTS.items()}},
@@ -259,10 +270,15 @@ def interpret(text: str, answers: dict, laws: list[LawInfo], secs: list[str],
     if ctx_ref >= YES and open_law:
         info = by_key.get(open_law) or BY_KEY.get(open_law) or LawInfo(open_law, open_law, "kontext")
         law_opts.append((info, ctx_ref))
-    if law_named >= 0.5:
-        for k, p in list(law_p.items())[:2]:
-            if k in by_key and all(o[0] is None or o[0].key != k for o in law_opts):
-                law_opts.append((by_key[k], min(p, law_named)))
+    # companion Noul bands: yes -> trust the Choice; unsure -> only a very peaked Choice, and
+    # capped below OPEN_AT so it is offered, not opened; no -> no law
+    for k, p in list(law_p.items())[:2]:
+        if k not in by_key or any(o[0] is not None and o[0].key == k for o in law_opts):
+            continue
+        if law_named >= YES:
+            law_opts.append((by_key[k], p))
+        elif law_named >= NO and p >= 0.9:
+            law_opts.append((by_key[k], min(p, OPEN_AT - 0.01)))
     if not law_opts:
         law_opts = [(None, 1 - law_named if law_named < NO else 0.5)]
 
@@ -278,8 +294,12 @@ def interpret(text: str, answers: dict, laws: list[LawInfo], secs: list[str],
         court, court_conf = next(iter(court_p.items()))
         court_conf = min(court_conf, court_named)
 
-    cands: dict[str, Candidate] = {}
-    for (kind, pk), (law, pl), (sec, ps) in product(list(kinds.items())[:3], law_opts, sec_opts):
+    # several kinds can lead to the same query (norm without § == gesetz): their probability
+    # mass adds up; the other judgements (law, §, court) cap it (least certain judgement)
+    mass: dict[str, float] = {}
+    caps: dict[str, float] = {}
+    best_kind: dict[str, tuple[float, str, Query]] = {}
+    for (kind, pk), (law, pl), (sec, ps) in product(list(kinds.items())[:4], law_opts, sec_opts):
         k = kind
         if k == "norm" and caselaw >= YES:
             k = "entscheidung"
@@ -294,11 +314,23 @@ def interpret(text: str, answers: dict, laws: list[LawInfo], secs: list[str],
             parts.append(court_conf)
         q = compose(k, law, sec if needs_sec or k in ("entscheidung", "rechtssatz") else None,
                     court if k in ("entscheidung", "rechtssatz") else None, text)
-        p = min(parts)
-        q.note = f"Jev: {KIND_LABEL.get(k, k)} · {p:.2f}"
-        key = q.label()
-        if key not in cands or cands[key].p < p:
-            cands[key] = Candidate(q, round(p, 4), k)
+        key = q.label() + "|" + str(law.key if law else "") + "|" + str(sec)
+        other = min(parts[1:]) if len(parts) > 1 else 1.0
+        if k == "norm" and not q.section and q.kind is not Kind.SEARCH:
+            # a provision is wanted but no number was given: offer the law (+ full text),
+            # don't silently open its table of contents
+            other = min(other, OPEN_AT - 0.01)
+        mass[key] = mass.get(key, 0.0) + pk
+        caps[key] = min(caps.get(key, 1.0), other)
+        if key not in best_kind or best_kind[key][0] < pk:
+            best_kind[key] = (pk, k, q)
+    cands: dict[str, Candidate] = {}
+    for key, m in mass.items():
+        _, k, q = best_kind[key]
+        p = min(m, caps[key])
+        lab = q.label()
+        if lab not in cands or cands[lab].p < p:
+            cands[lab] = Candidate(q, round(p, 4), k)
     ranked = sorted(cands.values(), key=lambda c: -c.p)[:top]
     if not ranked:
         return JevResult("fulltext")
