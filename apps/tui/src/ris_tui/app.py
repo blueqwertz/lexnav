@@ -54,6 +54,8 @@ class RisApp(App):
     Griffband, TocPanel { border-right: tall $panel-lighten-1; }
     Griffband:focus, TocPanel:focus { border-right: tall $accent; }
     #toc.hidden { display: none; }
+    .narrow #toc { width: 24; }
+    .narrow #summary { width: 40; }
     Reader { width: 1fr; height: 1fr; }
     """
     BINDINGS = [
@@ -635,6 +637,9 @@ class RisApp(App):
                     lab = g.split(":", 1)[1].split(":")[0]
                 out[g] = lab or ""
         return out
+
+    def on_resize(self, event) -> None:
+        self.screen.set_class(event.size.width < 110, "narrow")
 
     def on_descendant_focus(self, event) -> None:
         self.update_status() if self.reader.parts else None

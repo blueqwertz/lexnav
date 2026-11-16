@@ -284,3 +284,131 @@ async def test_rv_overview_documents_and_references():
         await pilot.press("enter")
         await pilot.pause(0.3)
         assert app.nav.opened == ["Kartellgesetz 2005"]
+
+
+# ---------------------------------------------------------------- EU law (fixtures, real service logic)
+from pathlib import Path  # noqa: E402
+
+EUFIX = Path(__file__).parent / "fixtures" / "eu"
+EU_META = {"32016R0679": {"title": "Verordnung (EU) 2016/679 (Datenschutz-Grundverordnung)", "date": "2016-04-27"},
+           "62018CJ0311": {"title": "Urteil des Gerichtshofs vom 16. Juli 2020.#Facebook Ireland und Schrems",
+                           "date": "2020-07-16", "ecli": "ECLI:EU:C:2020:559"},
+           "62018CC0311": {"title": "Schlussanträge des Generalanwalts", "date": "2019-12-19"}}
+
+
+class EuNav(FakeNav):
+    fetched: list[str] = []
+    document = Navigator.document       # the real EU document path
+
+    async def search(self, text, use_ai=True):
+        return await self.run(__import__("ris_core").parse(text)[0])
+
+    async def _eu_meta(self, celexes):
+        return {c: dict(EU_META[c]) for c in celexes if c in EU_META}
+
+    async def _eu_consolidated(self, celex):
+        return ["02016R0679-20160504"] if celex == "32016R0679" else []
+
+    async def _eu_html(self, celex):
+        self.fetched.append(celex)
+        f = EUFIX / f"{celex}.html"
+        if not f.exists():          # other treaty articles
+            if celex.startswith("12016E"):
+                n = int(celex[6:])
+                return (f'<html><body><p class="ti-art">Artikel {n}</p><p class="sti-art">Titel {n}</p>'
+                        f'<p class="normal">Text von Artikel {n}.</p></body></html>', "deu")
+            raise __import__("ris_core.eurlex", fromlist=["x"]).EurLexError("fehlt")
+        return f.read_text(encoding="utf-8"), "deu"
+
+
+async def test_eu_act_article_session(monkeypatch):
+    from ris_core import eurlex
+
+    async def cases(http, celex, limit=60):
+        return [{"celex": "62018CJ0311", "ecli": "ECLI:EU:C:2020:559", "date": "2020-07-16",
+                 "title": "Urteil#Schrems"}]
+    monkeypatch.setattr(eurlex, "interpreting_cases", cases)
+    store = Store(":memory:")
+    store.set_setting("start_search", "0")
+    app = RisApp(store, nav=EuNav(store))
+    async with app.run_test(size=(120, 36)) as pilot:
+        await pilot.press("slash", *"art 6 dsgvo")
+        await pilot.pause()
+        assert "EU-VO" in str(app.screen.query_one("#understood").render())
+        await pilot.press("enter")
+        await pilot.pause(0.6)
+        s = app.session
+        assert s and s.law.gesetzesnummer == "eu:32016R0679" and s.info["used"] == "02016R0679-20160504"
+        assert [e.section for e in s.entries] == ["Titel", "Art 5", "Art 6", "Art 7"]
+        r = app.reader
+        part = r.cursor_part()
+        assert part.doc.doc_id == "eu:32016R0679#art6" and part.doc.heading == "Rechtmäßigkeit der Verarbeitung"
+        await pilot.press("j", "j", "2")        # mark paragraph (1)
+        await pilot.pause()
+        hl = app.store.highlights_all()
+        assert hl and hl[0]["gesetzesnummer"] == "eu:32016R0679" and hl[0]["section"] == "Art 6"
+        await pilot.press("n")
+        await pilot.pause(0.3)
+        assert r.cursor_part().doc.doc_id == "eu:32016R0679#art7"
+        # references: consolidated versions, OJ text, interpreting case law
+        await pilot.press("r")
+        await pilot.pause(0.4)
+        assert isinstance(app.screen, ResultsScreen)
+        titles = [h.title for h in app.screen.items]
+        assert titles[0] == "Konsolidierte Fassung 04.05.2016"
+        assert "Amtsblatt-Fassung (Originaltext)" in titles and "Urteil – Schrems" in titles
+        await pilot.press("escape")
+        await pilot.pause()
+        await pilot.press("plus")
+        await pilot.pause()
+        assert app.griff.items[-1].ref == "eu:32016R0679" and app.griff.items[-1].label == "DSGVO"
+
+
+async def test_eu_treaty_and_case_law():
+    store = Store(":memory:")
+    store.set_setting("start_search", "0")
+    app = RisApp(store, nav=EuNav(store))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.press("slash", *"aeuv 267", "enter")
+        await pilot.pause(0.6)
+        s = app.session
+        assert s.law.gesetzesnummer == "eu:12016E" and len(s.entries) == 358
+        assert app.reader.cursor_part().doc.doc_id == "eu:12016E267"
+        assert s.entries[266].heading == "(ex-Artikel 234 EGV)"
+        await pilot.press("n")
+        await pilot.pause(0.4)
+        assert app.reader.cursor_part().doc.doc_id == "eu:12016E268"
+        # case law: judgment opens as a single document
+        await pilot.press("slash", *"C-311/18", "enter")
+        await pilot.pause(0.6)
+        assert app.session is None and app.single.doc_id == "eu:62018CJ0311"
+        assert app.single.title.startswith("Urteil des Gerichtshofs vom 16. Juli 2020. – Facebook")
+        assert app.single.blocks[0].style == "meta" and "ECLI:EU:C:2020:559" in app.single.blocks[0].text
+        # judgment -> opinion via references
+        await pilot.press("r")
+        await pilot.pause(0.4)
+        assert [h.meta["celex"] for h in app.screen.items] == ["62018CC0311"]
+        await pilot.press("escape")
+        await pilot.pause()
+        # Griffband keeps EU single documents reopenable
+        await pilot.press("plus")
+        await pilot.pause()
+        item = app.griff.items[-1]
+        assert item.ref == "eu:62018CJ0311" and item.label == "C-311/18"
+        app.single = None
+        await pilot.press(f"alt+{len(app.griff.items)}")
+        await pilot.pause(0.5)
+        assert app.single and app.single.doc_id == "eu:62018CJ0311"
+
+
+async def test_eu_recital_opens_oj_text():
+    store = Store(":memory:")
+    store.set_setting("start_search", "0")
+    app = RisApp(store, nav=EuNav(store))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.press("slash", *"erwg 1 dsgvo", "enter")
+        await pilot.pause(0.6)
+        s = app.session
+        assert s.info["used"] == "32016R0679"
+        r = app.reader
+        assert r.flat[r.cursor.fb].b.text.startswith("(1)")

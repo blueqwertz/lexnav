@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from . import findok, parlament, shrinkwrap
+from . import eurlex, findok, parlament, shrinkwrap
 from .api import DOC_BASE, RisClient, RisError
 from .htmlblocks import html_blocks
 from .llm import Interpreter
@@ -38,9 +38,12 @@ class LawRef:
 
     @property
     def source(self) -> str:
-        """ris | findok | parl – encoded in the key so projects/highlights keep working."""
+        """ris | findok | parl | eu – encoded in the key so projects/highlights keep working."""
         g = self.gesetzesnummer
-        return "findok" if g.startswith("findok:") else "parl" if g.startswith("parl:") else "ris"
+        for src in ("findok", "parl", "eu"):
+            if g.startswith(src + ":"):
+                return src
+        return "ris"
 
 
 @dataclass
@@ -76,6 +79,7 @@ class LawSession:
     law: LawRef
     entries: list[TocEntry]
     complete: bool = False
+    info: dict = field(default_factory=dict)      # source specific (EU: CELEX version used)
 
     def index_of(self, doc_id: str) -> int | None:
         for i, e in enumerate(self.entries):
@@ -192,10 +196,12 @@ class Navigator:
                 return await self._run_regv(q)
             if q.kind is Kind.FINDOK:
                 return await self._run_findok(q)
+            if q.kind is Kind.EU:
+                return await self._run_eu(q)
             hits = await self.ris.fulltext(q.text or "")
             return Outcome(q, hits=hits)
-        except (RisError, httpx.HTTPError) as e:
-            return Outcome(q, message=str(e))
+        except (RisError, eurlex.EurLexError, httpx.HTTPError) as e:
+            return Outcome(q, message=str(e) or e.__class__.__name__)
 
     # ================================================================ Regierungsvorlagen
     async def _rv_list(self, gp: str) -> list[dict]:
@@ -239,6 +245,249 @@ class Navigator:
         if not hits:   # older periods: RIS RegV
             hits = await self.ris.regv(titel=q.text) or await self.ris.regv(suchworte=q.text)
         return Outcome(q, hits=hits[:60], open_hit=hits[0] if len(hits) == 1 else None)
+
+    # ================================================================ EU (EUR-Lex / Cellar)
+    async def _eu_meta(self, celexes: list[str]) -> dict[str, dict]:
+        out, missing = {}, []
+        for c in celexes:
+            if (v := self.store.cache_get_json(f"eu:meta:{c}", max_age=14 * 24 * 3600)) is not None:
+                if v:
+                    out[c] = v
+            else:
+                missing.append(c)
+        if missing:
+            got = await eurlex.metadata(self.http, missing)
+            for c in missing:
+                self.store.cache_put_json(f"eu:meta:{c}", got.get(c) or {})
+                if got.get(c):
+                    out[c] = got[c]
+        return out
+
+    async def _eu_consolidated(self, celex: str) -> list[str]:
+        key = f"eu:kons:{celex}"
+        if (v := self.store.cache_get_json(key, max_age=3 * 24 * 3600)) is not None:
+            return v
+        try:
+            v = await eurlex.consolidated_versions(self.http, celex)
+        except (httpx.HTTPError, eurlex.EurLexError):
+            return []
+        self.store.cache_put_json(key, v)
+        return v
+
+    async def _eu_html(self, celex: str) -> tuple[str, str]:
+        async def fetch():
+            html, lang = await eurlex.fetch_html(self.http, celex, ("deu", "eng", "fra"))
+            return json.dumps({"html": html, "lang": lang}, ensure_ascii=False)
+
+        v = json.loads(await self._text(f"eu:html:{celex}", fetch))
+        return v["html"], v["lang"]
+
+    async def _eu_sections(self, celex: str) -> tuple[list[eurlex.Section], str]:
+        key = f"eu:sec:{celex}"
+        if (v := self.store.cache_get_json(key, max_age=30 * 24 * 3600)) is not None:
+            secs = [eurlex.Section(x["key"], x["label"], x["num"], x["heading"],
+                                   [Block(*b) for b in x["blocks"]]) for x in v["sections"]]
+            return secs, v["lang"]
+        html, lang = await self._eu_html(celex)
+        secs = eurlex.sections(eurlex.eu_blocks(html))
+        self.store.cache_put_json(key, {"lang": lang, "sections": [
+            {"key": x.key, "label": x.label, "num": x.num, "heading": x.heading,
+             "blocks": [[b.style, b.text, b.indent] for b in x.blocks]} for x in secs]})
+        return secs, lang
+
+    def _eu_law(self, celex: str, label: str | None, title: str | None) -> LawRef:
+        return LawRef(f"eu:{celex}", label or eurlex.label_for(celex), eurlex.clean_title(title) or None,
+                      eurlex.doc_type_name(celex))
+
+    async def _run_eu(self, q: Query) -> Outcome:
+        # ---- free text: SPARQL title search (DE)
+        if q.text and not (q.celex or q.case):
+            rows = await eurlex.search_titles(self.http, q.text, case_law=q.court == "C")
+            hits = [eurlex.hit_for(r["celex"], r["title"], r["date"]) for r in rows]
+            return Outcome(q, hits=hits, message="" if hits else "Keine EUR-Lex-Treffer")
+        # ---- case law by number / ECLI
+        if q.case or q.ecli:
+            if q.ecli:
+                cands = await eurlex.by_ecli(self.http, q.ecli)
+            else:
+                court, nr, yy = q.court or "C", int(q.gz or 0), q.text or "00"
+                cands = eurlex.case_candidates(court, nr, yy)
+            meta = await self._eu_meta(cands)
+            for md in meta.values():
+                md["title"] = eurlex.clean_title(md.get("title"))
+            hits = [eurlex.hit_for(c, meta[c].get("title", ""), meta[c].get("date", ""), meta[c].get("ecli", ""))
+                    for c in cands if c in meta]
+            if not hits:
+                return Outcome(q, message=f"{q.case or q.ecli} nicht in EUR-Lex gefunden")
+            want = "GA" if q.badge == "GA" else None
+            pref = [h for h in hits if (h.meta["badge"] == "GA") == (want == "GA")]
+            judg = [h for h in pref if h.meta["celex"][6:7] == "J"] or pref
+            return Outcome(q, hits=hits, open_hit=judg[0] if len(judg) == 1 or len(hits) == 1 else None)
+        celex = (q.celex or "").upper()
+        if not celex:
+            return Outcome(q, message="Nichts erkannt")
+        # ---- single documents: case law, COM, other non-act documents
+        if celex[:1] in ("6", "5") or (celex[:1] not in ("0", "1", "3") and not q.section):
+            meta = await self._eu_meta([celex])
+            m = meta.get(celex) or {}
+            if celex[:1] == "5":
+                law = self._eu_law(celex, q.law, m.get("title"))
+                return Outcome(q, law=law)
+            return Outcome(q, open_hit=eurlex.hit_for(celex, m.get("title", ""), m.get("date", ""),
+                                                      m.get("ecli", "")))
+        # ---- treaties (one Cellar work per article: 12016E267)
+        if tm := re.match(r"^(12016[EMP])(\d{3})$", celex):
+            celex, q.section = tm.group(1), str(int(tm.group(2)))
+        treaty = next((t for t, (b, _, _) in eurlex.TREATIES.items() if b == celex), None)
+        if treaty:
+            base, title, _ = eurlex.TREATIES[treaty]
+            law = LawRef(f"eu:{base}", treaty, title, "Vertrag")
+            if q.section:
+                n = int(re.match(r"\d+", q.section).group())
+                hit = Hit(f"eu:{base}{n:03d}", Kind.EU, title, f"Art {n}", gesetzesnummer=law.gesetzesnummer,
+                          abbr=treaty, section=f"Art {n}", section_num=str(n),
+                          meta={"celex": f"{base}{n:03d}", "badge": "EU-Vtr"})
+                return Outcome(q, open_hit=hit, law=law)
+            return Outcome(q, law=law)
+        # ---- acts (and explicit consolidated versions)
+        meta = await self._eu_meta([celex])
+        if celex not in meta:
+            return Outcome(q, message=f"CELEX {celex} nicht in EUR-Lex gefunden")
+        law = self._eu_law(celex, q.law, meta[celex].get("title"))
+        if q.section:
+            if q.section_type == "Erwägungsgrund":
+                hit = Hit(f"eu:{celex}#pre", Kind.EU, law.title or "", "Titel", gesetzesnummer=law.gesetzesnummer,
+                          abbr=law.abbr, section="Titel",
+                          meta={"celex": celex, "badge": eurlex.kind_of(celex), "anchor": f"({q.section})",
+                                "oj": True})
+            else:
+                num = q.section.lower()
+                hit = Hit(f"eu:{celex}#art{num}", Kind.EU, law.title or "", f"Art {q.section}",
+                          gesetzesnummer=law.gesetzesnummer, abbr=law.abbr, section=f"Art {q.section}",
+                          section_num=q.section, meta={"celex": celex, "badge": eurlex.kind_of(celex)})
+            return Outcome(q, open_hit=hit, law=law)
+        return Outcome(q, law=law)
+
+    async def _open_eu(self, law: LawRef, prefer_oj: bool = False) -> LawSession:
+        celex = law.gesetzesnummer.split(":", 1)[1]
+        treaty = next((t for t, (b, _, _) in eurlex.TREATIES.items() if b == celex), None)
+        if treaty:
+            base, title, count = eurlex.TREATIES[treaty]
+            law.abbr, law.title = law.abbr or treaty, law.title or title
+            rows = self.store.toc_rows(law.gesetzesnummer)
+            if len(rows) != count:
+                self.store.toc_save(law.gesetzesnummer, [
+                    {"doc_id": f"eu:{base}{n:03d}", "section": f"Art {n}", "section_num": str(n),
+                     "heading": None, "xml_url": f"celex:{base}{n:03d}"} for n in range(1, count + 1)],
+                    title, treaty)
+                rows = self.store.toc_rows(law.gesetzesnummer)
+            entries = [TocEntry(r["doc_id"], r["section"], r["section_num"], r["heading"], r["xml_url"])
+                       for r in rows]
+            return LawSession(law, entries, complete=True, info={"celex": celex, "treaty": treaty})
+        # basic act: newest consolidated version if there is one (explicit '0…' CELEX: as given)
+        used, note = celex, "Amtsblatt-Fassung (ursprünglicher Text)"
+        if celex[:1] == "3" and not prefer_oj:
+            versions = await self._eu_consolidated(celex)
+            if versions:
+                used = versions[0]
+                d = used.rsplit("-", 1)[-1]
+                note = f"Konsolidierte Fassung vom {d[6:8]}.{d[4:6]}.{d[:4]} (ohne Gewähr, nur das ABl. ist verbindlich)"
+        elif celex[:1] == "0":
+            d = celex.rsplit("-", 1)[-1]
+            note = f"Konsolidierte Fassung vom {d[6:8]}.{d[4:6]}.{d[:4]}"
+        try:
+            secs, lang = await self._eu_sections(used)
+        except eurlex.EurLexError:
+            if used == celex:
+                raise
+            used, note = celex, "Amtsblatt-Fassung (konsolidierte Fassung nicht ladbar)"
+            secs, lang = await self._eu_sections(used)
+        if not law.title:
+            m = (await self._eu_meta([celex])).get(celex) or {}
+            law.title = m.get("title")
+        if lang != "deu":
+            note += f" · keine deutsche Fassung, Sprache: {lang.upper()}"
+        entries = [TocEntry(f"{law.gesetzesnummer}#{x.key}", x.label, x.num, x.heading, f"sec:{i}")
+                   for i, x in enumerate(secs)]
+        return LawSession(law, entries, complete=True, info={"celex": celex, "used": used, "note": note})
+
+    async def _eu_law_document(self, session: LawSession, e: TocEntry) -> Document:
+        law = session.law
+        if (e.xml_url or "").startswith("celex:"):          # treaty article
+            celex = e.xml_url.split(":", 1)[1]
+            secs, lang = await self._eu_sections(celex)
+            art = next((x for x in secs if x.num), None)
+            blocks = art.blocks if art else [b for x in secs for b in x.blocks]
+            heading = art.heading if art else None
+            if heading and heading != e.heading:
+                e.heading = heading
+                self.store.toc_set_heading(e.doc_id, heading)
+            web = eurlex.web_url(celex)
+        else:
+            used = session.info.get("used") or law.gesetzesnummer.split(":", 1)[1]
+            secs, _ = await self._eu_sections(used)
+            idx = int((e.xml_url or "sec:0").split(":")[1])
+            x = secs[idx] if idx < len(secs) else None
+            blocks = list(x.blocks) if x else [Block("note", "Abschnitt nicht gefunden")]
+            heading = x.heading if x else None
+            if idx == 0 and session.info.get("note"):
+                blocks = [Block("meta", session.info["note"] + f" · CELEX {used}")] + blocks
+            web = eurlex.web_url(used)
+        celex = law.gesetzesnummer.split(":", 1)[1]
+        hit = Hit(e.doc_id, Kind.EU, law.title or "", e.section, gesetzesnummer=law.gesetzesnummer,
+                  abbr=law.abbr, section=e.section, section_num=e.section_num, web_url=web,
+                  meta={"celex": celex, "badge": "EU-Vtr" if celex[:1] == "1" else eurlex.kind_of(celex)})
+        return Document(e.doc_id, Kind.EU, f"{e.section} {law.label}", blocks, hit, heading)
+
+    async def _eu_document(self, hit: Hit) -> Document:
+        celex = hit.meta.get("celex") or hit.doc_id.split(":", 1)[1]
+        html, lang = await self._eu_html(celex)
+        blocks = eurlex.eu_blocks(html)
+        info = [x for x in (eurlex.doc_type_name(celex), hit.gz, hit.meta.get("ecli"), hit.date,
+                            f"CELEX {celex}") if x]
+        if lang != "deu":
+            info.append(f"keine deutsche Fassung, Sprache: {lang.upper()}")
+        blocks.insert(0, Block("meta", " · ".join(info)))
+        return Document(hit.doc_id, Kind.EU, hit.title or eurlex.label_for(celex), blocks, hit)
+
+    async def _eu_references(self, law: LawRef | None, doc: Document | None) -> list[Hit]:
+        out: list[Hit] = []
+        celex = None
+        if law and law.source == "eu":
+            celex = law.gesetzesnummer.split(":", 1)[1]
+        elif doc and doc.hit and doc.hit.meta.get("celex"):
+            celex = doc.hit.meta["celex"]
+        if not celex:
+            return out
+        if celex[:1] == "6":                                  # judgment <-> opinion, same case
+            m = re.match(r"^6(\d{4})([CTF])[A-Z](\d{4})", celex)
+            if m:
+                cands = [f"6{m.group(1)}{m.group(2)}{d}{m.group(3)}" for d in "JCO"]
+                meta = await self._eu_meta([c for c in cands if c != celex])
+                for c, md in meta.items():
+                    h = eurlex.hit_for(c, md.get("title", ""), md.get("date", ""), md.get("ecli", ""))
+                    h.meta["query"] = f"celex {c}"
+                    out.append(h)
+            return out
+        if celex[:1] == "1":
+            return out
+        base = eurlex.base_of_consolidated(celex)
+        for v in (await self._eu_consolidated(base))[:12]:
+            d = v.rsplit("-", 1)[-1]
+            out.append(Hit(f"q:{v}", Kind.EU, f"Konsolidierte Fassung {d[6:8]}.{d[4:6]}.{d[:4]}", v,
+                           meta={"query": f"celex {v}", "badge": "EU-kons"}))
+        if celex[:1] == "0" or out:
+            out.append(Hit(f"q:{base}", Kind.EU, "Amtsblatt-Fassung (Originaltext)", base,
+                           meta={"query": f"celex {base}", "badge": eurlex.kind_of(base)}))
+        try:
+            cases = await eurlex.interpreting_cases(self.http, base)
+        except (httpx.HTTPError, eurlex.EurLexError):
+            cases = []
+        for c in cases:
+            h = eurlex.hit_for(c["celex"], c["title"], c["date"], c["ecli"])
+            h.meta["query"] = f"celex {c['celex']}"
+            out.append(h)
+        return out
 
     # ================================================================ Findok
     async def _findok_rl(self, abkz: str) -> dict | None:
@@ -409,7 +658,10 @@ class Navigator:
         return LawSession(law, [TocEntry(r["doc_id"], r["section"], r["section_num"], r["heading"],
                                          r["xml_url"]) for r in rows], complete=fresh)
 
-    async def _open_other(self, law: LawRef) -> LawSession:
+    async def _open_other(self, law: LawRef, focus: Hit | None = None) -> LawSession:
+        if law.source == "eu":
+            # recitals exist only in the OJ text, consolidated versions omit them
+            return await self._open_eu(law, prefer_oj=bool(focus and focus.meta.get("oj")))
         if law.source == "findok":
             d = await self._findok_rl(law.gesetzesnummer.split(":", 1)[1])
             if not d:
@@ -436,7 +688,7 @@ class Navigator:
     async def open_law(self, law: LawRef, focus: Hit | None = None) -> LawSession:
         """Fast start: cached TOC, or a provisional TOC around `focus` (full TOC: load_toc)."""
         if law.source != "ris":
-            return await self._open_other(law)
+            return await self._open_other(law, focus)
         if s := self.cached_session(law):
             if focus is None or s.index_of(focus.doc_id) is not None:
                 return s
@@ -515,6 +767,8 @@ class Navigator:
     async def law_document(self, session: LawSession, idx: int) -> Document:
         e = session.entries[idx]
         src = session.law.source
+        if src == "eu":
+            return await self._eu_law_document(session, e)
         if src == "findok":
             ids = dict(json.loads(e.xml_url or "{}"), segmentId=e.doc_id)
             html, meta = await self._findok_html(ids)
@@ -559,7 +813,7 @@ class Navigator:
             if 0 <= i < len(session.entries):
                 try:
                     await self.law_document(session, i)
-                except (RisError, httpx.HTTPError, ValueError):
+                except (RisError, eurlex.EurLexError, httpx.HTTPError, ValueError):
                     pass
 
     async def open_law_name(self, name: str) -> Outcome:
@@ -584,6 +838,8 @@ class Navigator:
         for a § the case law citing it. Each Hit carries meta['query'] for a quick search."""
         out: list[Hit] = []
         src = law.source if law else None
+        if src == "eu" or (doc is not None and doc.kind is Kind.EU):
+            return await self._eu_references(law, doc)
         if law and src == "parl":
             _, gp, _, nr = law.gesetzesnummer.split(":")
             c = await self._gegenstand(gp, nr) or {}
@@ -632,6 +888,8 @@ class Navigator:
         return hit
 
     async def document(self, hit: Hit) -> Document:
+        if hit.kind is Kind.EU:
+            return await self._eu_document(hit)
         if hit.kind is Kind.FINDOK and hit.meta.get("findok"):
             html, meta = await self._findok_html(hit.meta["findok"])
             if not hit.gz and (m := re.search(r"\b([A-Z]{2,4}/\d{7}/\d{4}|[A-Z]{2,4}/\d{4}-[A-Z]/\d{2})\b",

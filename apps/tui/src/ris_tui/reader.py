@@ -261,9 +261,15 @@ class Reader(Widget, can_focus=True):
         return max(0, len(self.flat) - 1)
 
     @property
+    def eff_col_width(self) -> int:
+        """Kodex column width, never wider than the widget (narrow terminals)."""
+        avail = self.content_size.width or 80
+        return max(20, min(self.col_width, avail))
+
+    @property
     def text_width(self) -> int:
         if self.mode == "kodex":
-            return self.col_width
+            return self.eff_col_width
         return max(20, min(self.ris_width, self.content_size.width or 80))
 
     @property
@@ -271,7 +277,7 @@ class Reader(Widget, can_focus=True):
         if self.mode != "kodex":
             return 1
         w = self.content_size.width or 80
-        return max(1, (w + GAP) // (self.col_width + GAP))
+        return max(1, (w + GAP) // (self.eff_col_width + GAP))
 
     @property
     def page_lines(self) -> int:
@@ -425,7 +431,7 @@ class Reader(Widget, can_focus=True):
             return cols[0]
         grid = Table.grid(padding=(0, 0))
         for c in range(self.n_cols):
-            grid.add_column(width=self.col_width, no_wrap=True, overflow="crop")
+            grid.add_column(width=self.eff_col_width, no_wrap=True, overflow="crop")
             if c < self.n_cols - 1:
                 grid.add_column(width=GAP, no_wrap=True)
         sep = Text("\n".join([" │ "] * h), style="dim")
@@ -444,7 +450,7 @@ class Reader(Widget, can_focus=True):
         pl = self.page_lines
         page = self.top // pl + 1
         pages = max(1, (len(self.lines) + pl - 1) // pl)
-        mode = f"Kodex {self.col_width}×{self.n_cols}" if self.mode == "kodex" else "RIS"
+        mode = f"Kodex {self.eff_col_width}×{self.n_cols}" if self.mode == "kodex" else "RIS"
         sel = " · Auswahl aktiv (1-4 färben)" if self.anchor else ""
         return f"{mode} · S. {page}/{pages}{sel}"
 
@@ -638,8 +644,8 @@ class Reader(Widget, can_focus=True):
         h = max(1, self.content_size.height)
         x -= 1  # padding
         if self.mode == "kodex":
-            c = max(0, min(self.n_cols - 1, x // (self.col_width + GAP)))
-            xin = x - c * (self.col_width + GAP)
+            c = max(0, min(self.n_cols - 1, x // (self.eff_col_width + GAP)))
+            xin = x - c * (self.eff_col_width + GAP)
         else:
             c, xin = 0, x
         i = self.top + c * h + y

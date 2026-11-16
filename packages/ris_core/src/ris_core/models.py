@@ -13,6 +13,7 @@ class Kind(str, Enum):
     BGBL = "bgbl"            # Bundesgesetzblatt
     REGV = "regv"            # Regierungsvorlage (Parlament)
     FINDOK = "findok"        # BMF Findok: Richtlinien, BFG, Erlässe
+    EU = "eu"                # EU law (EUR-Lex / Cellar): acts, treaties, case law, COM
     SEARCH = "search"        # full-text fallback
 
 
@@ -37,6 +38,10 @@ class Query:
     # Regierungsvorlage (Parlament) / Findok Richtlinie
     gp: str | None = None               # Gesetzgebungsperiode "XXVII"
     doc_nr: str | None = None           # d.B.-Nummer
+    # EU (EUR-Lex)
+    celex: str | None = None            # "32016R0679", "12016E", "62018CJ0311"
+    case: str | None = None             # "C-311/18"
+    badge: str | None = None            # "EU-VO", "EuGH", … (type shown in lists)
     # free text
     text: str | None = None
     note: str = ""                      # how it was understood (shown to user)
@@ -56,6 +61,19 @@ class Query:
             if self.doc_nr:
                 return f"RV {self.doc_nr} d.B. {self.gp or ''}. GP".replace(" . GP", "")
             return f"RV: {self.text}"
+        if k is Kind.EU:
+            if self.section:
+                sym = "ErwG" if self.section_type == "Erwägungsgrund" else "Art"
+                return f"{sym} {self.section} {self.law or self.celex}"
+            if self.case:
+                return self.case + (" (Schlussanträge)" if self.badge == "GA" else "")
+            if self.ecli:
+                return self.ecli
+            if self.law:
+                return self.law
+            if self.celex:
+                return f"CELEX {self.celex}"
+            return f"EU: {self.text}"
         if k is Kind.FINDOK:
             if self.law:
                 return f"{self.law}" + (f" Rz {self.section}" if self.section else "")

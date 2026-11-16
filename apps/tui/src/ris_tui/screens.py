@@ -41,6 +41,7 @@ OVERLAY_CSS = """
 #frame OptionList { height: auto; max-height: 60vh; border: none; padding: 0; background: $surface; }
 #frame.short OptionList { max-height: 50vh; }
 #frame OptionList:focus { background: $surface; }
+#frame OptionList { text-wrap: nowrap; text-overflow: ellipsis; }
 #frame .hint { color: $text-muted; height: auto; }
 #frame .error { color: $error; height: auto; }
 #frame .section { color: $text-muted; text-style: bold; padding: 1 0 0 0; height: auto; }
@@ -145,7 +146,7 @@ class QuickSearchScreen(Overlay):
     def compose(self) -> ComposeResult:
         with self.frame():
             yield Input(value=self.initial, id="q",
-                        placeholder="533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · art 6 dsgvo · C-311/18 · estr rz 102")
+                        placeholder="533 abgb · 4 Ob 8/25t · rv 951 xxvii · estr rz 102 · art 6 dsgvo · C-311/18")
             yield Static("", id="understood", classes="hint")
             yield LoadingIndicator(id="spinner")
             yield Static("", id="error", classes="error")
@@ -575,6 +576,10 @@ HELP = """\
  [b]RV[/b]       rv 958 xxvii · 958 d.B. 27. GP · rv erbrechts-änderung
  [b]Findok[/b]   estr rz 102 · lstr · RV/3100783/2020 (BFG)
           findok liebhaberei · bfg vermietung
+ [b]EU[/b]       art 6 dsgvo · dsa · ai act · aeuv 267 · art 47 grc
+          vo 2016/679 · rl 2019/1937 · beschluss 2020/1234
+          C-311/18 · sa C-311/18 · T-604/18 · ECLI:EU:C:2020:559
+          32016R0679 · COM(2020) 825 · erwg 26 dsgvo · eu <Stichwort>
  sonst    KI-Interpretation (falls konfiguriert) bzw. Volltext
 
 [b]Lesen[/b]

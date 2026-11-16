@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from . import eurlex
 from .models import Kind, Query
 
 # laws that are organised in Artikel rather than §
@@ -52,7 +53,8 @@ RE_RL = re.compile(r"^([a-zäöü][a-zäöü-]*?)\s*((?:19|20)\d{2})?\s*,?\s*(?:
 RE_RL_RZFIRST = re.compile(r"^rz\.?\s*(\d+[a-z]?)\s+([a-zäöü][a-zäöü-]*)\s*((?:19|20)\d{2})?$", re.I)
 RE_FINDOK = re.compile(r"^(findok|bfg|bmf|richtlinien?|erlass|ufs)\s*[:\s]\s*(.+)$", re.I)
 RE_SECTION = re.compile(r"^\d+[a-z]{0,2}$", re.I)
-SUB_MARKERS = {"abs", "absatz", "z", "ziff", "ziffer", "lit", "litera", "satz", "s", "ua", "uz"}
+SUB_MARKERS = {"abs", "absatz", "z", "ziff", "ziffer", "lit", "litera", "satz", "s", "ua", "uz", "uabs",
+               "unterabs", "unterabsatz", "buchst", "buchstabe", "nr", "ziff.", "spstr"}
 TAIL_MARKERS = {"f", "ff", "ff.", "f.", "idgf", "aF", "nf", "iVm", "ivm"}
 
 
@@ -80,6 +82,8 @@ def parse(raw: str) -> list[Query]:
     compact = re.sub(r"\s+", " ", low)
 
     # ---- identifiers first (cheap, unambiguous)
+    if q := parse_eu(compact, s):
+        return [q]
     if m := RE_ECLI.match(compact.replace(" ", "")):
         return [Query(Kind.DECISION, ecli=raw.strip().upper(), note="ECLI")]
     if m := RE_RS.match(compact):
@@ -162,6 +166,9 @@ def parse(raw: str) -> list[Query]:
         if tl in ("anl", "anl.", "anlage"):
             section_type, explicit = "Anlage", True
             continue
+        if tl in ("erwg", "erwgr", "erwägungsgrund", "erw", "erwgrd", "rec", "recital"):
+            section_type, explicit = "Erwägungsgrund", True
+            continue
         if tl in SUB_MARKERS:
             skip_next = True
             continue
@@ -175,6 +182,17 @@ def parse(raw: str) -> list[Query]:
         law_toks.append(t.strip(",;"))
     law = _norm_law(law_toks)
 
+    if law and (eu := _eu_law(law)):
+        celex, label = eu
+        if section:
+            badge = "EU-Vtr" if celex[:1] == "1" else eurlex.kind_of(celex)
+            return [Query(Kind.EU, law=label, celex=celex, section=section,
+                          section_type="Erwägungsgrund" if section_type == "Erwägungsgrund" else "Artikel",
+                          badge=badge, note="EU-Norm (EUR-Lex)")]
+        if len(law_toks) <= 4:
+            return [Query(Kind.EU, law=label, celex=celex, badge=eurlex.kind_of(celex),
+                          note="EU-Rechtsakt (EUR-Lex)")]
+
     if section and law:
         if section_type == "Paragraph" and not explicit and law.lower() in ARTIKEL_LAWS:
             section_type = "Artikel"
@@ -185,6 +203,48 @@ def parse(raw: str) -> list[Query]:
         return [Query(Kind.LAW, law=law, note="Gesetz"),
                 Query(Kind.SEARCH, text=s, note="Volltext")]
     return [Query(Kind.SEARCH, text=s, note="Volltext")]
+
+
+def _eu_law(law: str) -> tuple[str, str] | None:
+    """'DSGVO' / 'AEUV' / 'VO 2016/679' / 'Richtlinie (EU) 2019/1937' -> (celex, label)."""
+    return eurlex.lookup_name(law) or eurlex.parse_act(law)
+
+
+def parse_eu(compact: str, s: str) -> Query | None:
+    """EU identifiers: CELEX, ECLI:EU, case numbers, COM documents, act numbers, 'eu …' search."""
+    flat = compact.replace(" ", "")
+    if m := eurlex.RE_ECLI_EU.match(flat):
+        return Query(Kind.EU, ecli=flat.upper(), badge="EuG" if m.group(1).lower() == "t" else "EuGH",
+                     note="ECLI (EuGH/EuG)")
+    if (m := eurlex.RE_CELEX.match(flat)) and len(flat) >= 9:
+        celex = flat.upper().removeprefix("CELEX:").removeprefix("CELEX").removesuffix("/TXT")
+        return Query(Kind.EU, celex=celex, badge=eurlex.kind_of(celex), note="CELEX-Nummer")
+    if m := eurlex.RE_CASE.match(compact):
+        court = m["court"].upper()
+        pre = (m["pre"] or "").lower().rstrip(".")
+        opinion = pre in ("sa", "schlussanträge", "ga")
+        case = f"{court}-{int(m['nr'])}/{m['yy']}"
+        badge = "GA" if opinion else ("EuG" if court in ("T", "F") else "EuGH")
+        return Query(Kind.EU, case=case, court=court, gz=m["nr"], text=m["yy"], badge=badge,
+                     note="Rechtssache " + ("(Schlussanträge)" if opinion else "EuGH/EuG"))
+    if m := eurlex.RE_CASE_OLD.match(compact):
+        case = f"{int(m['nr'])}/{m['yy']}"
+        return Query(Kind.EU, case=case, court="C", gz=m["nr"], text=m["yy"], badge="EuGH",
+                     note="Rechtssache (alt)")
+    if m := eurlex.RE_COM.match(compact):
+        celex = f"5{m.group(1)}PC{int(m.group(2)):04d}"
+        return Query(Kind.EU, celex=celex, law=f"COM({m.group(1)}) {int(m.group(2))}", badge="COM",
+                     note="Kommissionsvorschlag")
+    if act := eurlex.parse_act(compact):
+        celex, label = act
+        return Query(Kind.EU, celex=celex, law=label, badge=eurlex.kind_of(celex), note="EU-Rechtsakt")
+    if m := eurlex.RE_EUSEARCH.match(s):
+        word = m.group(1).lower()
+        case_law = word in ("eugh", "eug")
+        return Query(Kind.EU, text=m.group(2).strip(), court="C" if case_law else None,
+                     badge="EuGH" if case_law else "EU", note="EUR-Lex-Suche" + (" (Rechtsprechung)"
+                                                                                  if case_law else ""))
+    return None
 
 
 def _richtlinie(compact: str) -> Query | None:
