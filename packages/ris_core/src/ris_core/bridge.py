@@ -1085,7 +1085,11 @@ async def serve(reader_stream, write_line, bridge: Bridge | None = None) -> None
                 if task := tasks.get(req["cancel"]):
                     task.cancel()
                 continue
-            tasks[req.get("id")] = asyncio.create_task(handle(req))
+            rid = req.get("id")
+            if rid in tasks:
+                send(dict(id=rid, error="Anfrage-ID bereits aktiv", error_type="ProtocolError"))
+                continue
+            tasks[rid] = asyncio.create_task(handle(req))
     finally:
         for task in tuple(tasks.values()):
             task.cancel()

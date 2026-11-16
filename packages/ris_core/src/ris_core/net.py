@@ -83,12 +83,13 @@ class HostStats:
 
 @dataclass
 class _Limiter:
+    parallel: int = field(default_factory=lambda: MAX_PER_HOST)
     sems: dict[str, asyncio.Semaphore] = field(default_factory=dict)
 
     def sem(self, host: str) -> asyncio.Semaphore:
         s = self.sems.get(host)
         if s is None:
-            s = self.sems[host] = asyncio.Semaphore(MAX_PER_HOST)
+            s = self.sems[host] = asyncio.Semaphore(self.parallel)
         return s
 
 
@@ -131,19 +132,41 @@ def _retry_after(r: httpx.Response, attempt: int) -> float:
     return min(MAX_WAIT, BACKOFF * 2 ** attempt)
 
 
+class _LeasedStream(httpx.AsyncByteStream):
+    def __init__(self, stream: httpx.AsyncByteStream, sem: asyncio.Semaphore):
+        self.stream, self.sem = stream, sem
+        self.closed = False
+
+    async def __aiter__(self):
+        async for chunk in self.stream:
+            yield chunk
+
+    async def aclose(self):
+        if not self.closed:
+            self.closed = True
+            try:
+                await self.stream.aclose()
+            finally:
+                self.sem.release()
+
+
 class LimitedTransport(httpx.AsyncBaseTransport):
     """Wraps a transport: per-host concurrency limit, backoff on 429/503, outage errors."""
 
-    def __init__(self, inner: httpx.AsyncBaseTransport | None = None, sleep=asyncio.sleep):
+    def __init__(self, inner: httpx.AsyncBaseTransport | None = None, sleep=asyncio.sleep,
+                 source_parallel: int | None = None):
         self.inner = inner or httpx.AsyncHTTPTransport()
         self._sleep = sleep
+        self._sources = _Limiter(source_parallel) if source_parallel is not None else None
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         host = request.url.host
         st = stats(host)
-        sem = _limiter().sem(host)
+        sem = self._sources.sem(source_of(host)) if self._sources else _limiter().sem(host)
         for attempt in range(RETRIES + 1):
-            async with sem:
+            await sem.acquire()
+            leased = False
+            try:
                 st.in_flight += 1
                 st.peak = max(st.peak, st.in_flight)
                 st.requests += 1
@@ -151,21 +174,26 @@ class LimitedTransport(httpx.AsyncBaseTransport):
                 try:
                     r = await self.inner.handle_async_request(request)
                 except httpx.TransportError as e:
-                    st.in_flight -= 1
                     self._failed(host, st, f"{e.__class__.__name__}: {e}")
                     log.info("%s %s → %s (%.2fs, in flight %d)", request.method, host,
-                             e.__class__.__name__, time.monotonic() - t0, st.in_flight)
+                             e.__class__.__name__, time.monotonic() - t0, st.in_flight - 1)
                     raise SourceUnavailable(source_of(host), str(e), request) from e
-                st.in_flight -= 1
-                log.info("%s %s%s → %d (%.2fs, in flight %d)", request.method, host,
-                         request.url.path[:60], r.status_code, time.monotonic() - t0, st.in_flight)
+                finally:
+                    st.in_flight -= 1
+                log.info("%s %s → %d (%.2fs, in flight %d)", request.method, host,
+                         r.status_code, time.monotonic() - t0, st.in_flight)
                 if r.status_code in RETRY_STATUS and attempt < RETRIES:
                     wait = _retry_after(r, attempt)
                     await r.aclose()
                     st.retries += 1
                     log.warning("%s: HTTP %d – Backoff %.1fs (Versuch %d/%d)", host, r.status_code,
                                 wait, attempt + 1, RETRIES)
-                # leave the semaphore while waiting so other requests to the host are not blocked
+                elif self._sources and r.status_code not in DOWN_STATUS and not r.is_closed:
+                    r.stream = _LeasedStream(r.stream, sem)
+                    leased = True
+            finally:
+                if not leased:
+                    sem.release()
             if r.status_code in RETRY_STATUS and attempt < RETRIES:
                 await self._sleep(wait)
                 continue

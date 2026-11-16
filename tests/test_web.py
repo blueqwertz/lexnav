@@ -210,7 +210,7 @@ async def test_source_guard_blocks_foreign_hosts_and_http():
                 await c.get(bad)
 
 
-async def test_source_guard_paces_per_host():
+async def test_source_guard_paces_across_hosts_of_a_source():
     now = [0.0]
     slept: list[float] = []
 
@@ -222,5 +222,29 @@ async def test_source_guard_paces_per_host():
     async with httpx.AsyncClient(transport=guard) as c:
         for _ in range(4):
             await c.get("https://data.bka.gv.at/x")
-        await c.get("https://findok.bmf.gv.at/x")        # other host: own pace
-    assert slept == pytest.approx([0.2, 0.2, 0.2])
+        await c.get("https://www.ris.bka.gv.at/x")
+        await c.get("https://findok.bmf.gv.at/x")        # other source: own pace
+    assert slept == pytest.approx([0.2, 0.2, 0.2, 0.2])
+
+
+async def test_source_parallel_cap_includes_streamed_responses():
+    class Body(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"body"
+
+    second_started = asyncio.Event()
+
+    async def source(request):
+        if request.url.host == "www.ris.bka.gv.at":
+            second_started.set()
+        return httpx.Response(200, stream=Body())
+
+    async with web.make_shared_client(Config(host_rate=0, host_parallel=1),
+                                      httpx.MockTransport(source)) as client:
+        async with client.stream("GET", "https://data.bka.gv.at/document") as first:
+            second = asyncio.create_task(client.get("https://www.ris.bka.gv.at/document"))
+            await asyncio.sleep(0)
+            assert not second_started.is_set()
+            assert await first.aread() == b"body"
+        assert (await asyncio.wait_for(second, timeout=1)).content == b"body"
+        assert second_started.is_set()
