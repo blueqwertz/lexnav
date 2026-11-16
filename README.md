@@ -23,12 +23,29 @@ Daten (Cache, Markierungen, Projekte): `~/.local/share/ris-navigator/ris.db`
 | `4 Ob 8/25t`, `Ra 2020/01/0001`, `G 123/2020`, `W123 2234567-1`, `ECLI:AT:…` | die Entscheidung + KI-Zusammenfassung von shrinkwrap.legal |
 | `RS0014510` | den Rechtssatz |
 | `bgbl i 87/2015`, `BGBl. I Nr. 87/2015` | das Bundesgesetzblatt |
-| `rv erbrechts-änderungsgesetz` | Regierungsvorlagen |
+| `rv 958 xxvii`, `958 d.B. 27. GP`, `rv erbrechts-änderungsgesetz` | Regierungsvorlage (Parlament): Überblick, Gesetzestext, Erläuterungen, … · `r` → betroffene Gesetze / BGBl |
 | `jud zu 879 abgb` | Judikatur (Rechtssätze + Entscheidungen) zur Norm, neueste zuerst |
+| `estr rz 102`, `rz 102 estr`, `lstr`, `EStR 2000 Rz 102` | Findok-Richtlinie mit Inhaltsverzeichnis, Cursor auf der Randzahl |
+| `RV/3100783/2020`, `RV/0123-W/09`, `BMF-010203/0252-VI/6/2013`, `2025-0.445.567` | BFG-/UFS-Entscheidung bzw. BMF-Dokumente nach GZ |
+| `findok liebhaberei`, `bfg vermietung` | Findok-Volltext (BMF + BFG) |
+| `art 6 dsgvo`, `dsgvo art 17`, `art 6 abs 1 lit f dsgvo`, `art 5 ki-vo` | EU-Artikel, neueste konsolidierte Fassung (Kurztitel: DSGVO, DSA, DMA, KI-VO/AI Act, NIS2, MiCA, DORA, Data Act, Rom I, EuGVVO, MwStSystRL, … – 79 Stück) |
+| `vo 2016/679`, `rl 2019/1937`, `Richtlinie 95/46/EG`, `VO (EG) Nr. 1907/2006`, `beschluss 2020/1234`, `empfehlung 2003/361`, `durchführungsverordnung (eu) 2019/947` | EU-Rechtsakt (Verordnung, Richtlinie, Beschluss, Empfehlung, delegierte/Durchführungsrechtsakte) |
+| `aeuv 267`, `art 47 grc`, `art 4 euv` | Artikel der Verträge / Grundrechtecharta |
+| `C-311/18`, `T-604/18`, `sa C-311/18`, `rs 26/62`, `ECLI:EU:C:2020:559` | EuGH-/EuG-Urteil bzw. Schlussanträge |
+| `32016R0679`, `02016R0679-20160504`, `COM(2020) 825` | jedes Dokument per CELEX, konsolidierte Fassung, Kommissionsvorschlag |
+| `erwg 26 dsgvo` | Erwägungsgrund (aus der Amtsblatt-Fassung) |
+| `eu künstliche intelligenz`, `eugh schrems` | EUR-Lex-Titelsuche (Rechtsakte bzw. Rechtsprechung) |
 | alles andere | KI übersetzt in eine präzise RIS-Anfrage (falls konfiguriert), sonst Volltext |
 
-Die Regeln sind deterministisch und offline. Die KI (Claude, `RIS_NAVIGATOR_MODEL`,
-Zugang über `ANTHROPIC_API_KEY`) liefert nur Suchparameter, nie selbst Treffer.
+Die Regeln sind deterministisch und offline; das Overlay zeigt schon beim Tippen, wie die
+Eingabe verstanden wird (Typ-Badge), und bietet die letzten Suchen an (↑↓). Die KI (Claude,
+`RIS_NAVIGATOR_MODEL`, Zugang über `ANTHROPIC_API_KEY`) liefert nur Suchparameter, nie selbst
+Treffer.
+
+EU-Recht kommt vom Amt für Veröffentlichungen: Metadaten/Suche über den offenen
+Cellar-SPARQL-Endpoint, Volltext per CELEX (deutsch bevorzugt) aus Cellar, EUR-Lex als
+Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis oben im Text),
+`r` zeigt alle Fassungen, die Amtsblatt-Fassung und die EuGH-Rechtsprechung zum Rechtsakt.
 
 ## Lesen, markieren, Projekte
 
@@ -38,6 +55,16 @@ Zugang über `ANTHROPIC_API_KEY`) liefert nur Suchparameter, nie selbst Treffer.
 - `t` – Kodex-Stil (schmale Spalten, seitenweise) ↔ RIS-Stil · `[` `]` – Spaltenbreite
 - `v` + Cursor (oder Maus ziehen), dann `1`–`4` – Textmarker; `x` entfernt; `m` – Übersicht
 - `Strg+P` – Projekte · `+` – Gesetz/Entscheidung ins Griffband · `Alt+1…9` – Register
+- `r` – Verweise: RV → betroffene Gesetze/BGBl · § → Judikatur · EU-Rechtsakt → Fassungen + EuGH
+- `Strg+T` – hell/dunkel · `F2` – Befehle (Command Palette)
+
+Markierungen und Griffband funktionieren für RIS, Findok, Regierungsvorlagen und EU-Recht.
+
+## Darstellung
+
+Helles und dunkles Theme. Standard: automatisch nach Terminal-Hintergrund (`COLORFGBG`, sonst
+OSC-11-Abfrage, sonst dunkel). `Strg+T` oder `F2` → „Darstellung …“ wechselt und merkt sich die
+Wahl; `RIS_NAVIGATOR_THEME=dark|light|auto` überschreibt beides.
 
 Markierungen hängen an Dokument **und** Text: nach einer Novelle (neue Dokumentnummer)
 werden sie im neuen Text wiedergefunden.
@@ -47,5 +74,5 @@ werden sie im neuen Text wiedergefunden.
 ```
 packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI
 apps/tui            Textual-App (ris-tui)
-tests/              pytest
+tests/              pytest (offline; Netz-Smoke-Tests: uv run pytest -m network)
 ```

@@ -12,6 +12,10 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   query.py              # Quick-Search: Freitext -> präzise Anfrage(n) (regelbasiert)
   llm.py                # optionaler KI-Fallback für Freitext, den die Regeln nicht verstehen
   shrinkwrap.py         # KI-Zusammenfassungen von api.shrinkwrap.legal
+  findok.py             # BMF Findok (Richtlinien, BFG, Erlässe) – JSON/SSE-API
+  parlament.py          # Regierungsvorlagen (Parlament-API), betroffene Gesetze
+  eurlex.py             # EU-Recht: CELEX-Regeln, Cellar-SPARQL, EU-HTML -> Artikel
+  htmlblocks.py         # HTML (Findok, Parlament) -> Blöcke
   store.py              # SQLite: Cache, Gesetzes-Index, Markierungen, Projekte
   service.py            # Fassade: resolve(), open_law(), prefetch, …
 apps/tui/               # Textual-App  (ris-tui)
@@ -40,8 +44,8 @@ Der Nutzer tippt, was er im Kopf hat. Der Kern übersetzt das in **genaue** RIS-
 Die Regeln sind deterministisch und offline; die KI ist nur Fallback und gibt nie direkt
 Treffer aus, sondern nur Suchparameter, die dann gegen das RIS laufen.
 
-Grenze: OGD-Metadaten der Regierungsvorlagen haben keine GP/Beilagen-Nummer –
-`RV 1234 BlgNR XXVII. GP` kann daher nur über Titel/Volltext gefunden werden.
+Regierungsvorlagen mit Nummer (`RV 958 d.B. XXVII. GP`) kommen direkt aus der Parlament-API,
+Titelsuche über die RV-Listen der letzten Gesetzgebungsperioden, ältere über RIS `RegV`.
 
 ## Gesetze lesen
 
@@ -68,6 +72,34 @@ Dokument-ID) wird die Markierung über den Text wiedergefunden.
 
 Projekt = Sammlung von Gesetzen (+ Entscheidungen). Links das **Griffband** (Register-Tabs
 wie im Kodex, `alt+1…9`), daneben das **Inhaltsverzeichnis** des aktiven Gesetzes.
+
+## Quellen außerhalb des RIS
+
+Alle Quellen laufen über dasselbe Sitzungsmodell (`LawSession`: Inhaltsverzeichnis + Dokumente,
+n/p, Prefetch, Markierungen, Griffband); die Quelle steckt im Schlüssel:
+
+| Schlüssel | Quelle | Einträge |
+|---|---|---|
+| `10001622` | RIS Bundesrecht | §§ / Artikel |
+| `findok:EStR 2000` | Findok-Richtlinie | Abschnitte (Rz-Bereiche) |
+| `parl:XXVII:I:951` | Regierungsvorlage | Überblick, Gesetzestext, Vorblatt, Erläuterungen, … |
+| `eu:32016R0679` | EU-Rechtsakt | Titel/Erwägungsgründe, Art 1…n, Anhänge (konsolidiert) |
+| `eu:12016E` | AEUV / EUV / GRC | Artikel (je ein Cellar-Werk, `12016E267`) |
+
+EU: `eurlex.py` übersetzt Eingaben offline in CELEX-Nummern (Kurztitel-Tabelle, `VO 2016/679`,
+alte Zählung `95/46/EG`, `C-311/18` → `62018CJ0311`, Schlussanträge `CC`, Beschlüsse `CO`).
+Metadaten, ECLI, konsolidierte Fassungen und auslegende Rechtsprechung kommen per SPARQL;
+der Text per Content Negotiation von `publications.europa.eu/resource/celex/…`
+(`Accept-Language: deu`). EUR-Lex selbst ist nur Rückfall – dessen Bot-Schutz blockiert Skripte
+teilweise. Das HTML (Amtsblatt `oj-*`, konsolidiert `title-article-norm`/Grid-Listen,
+Urteile `coj-*`, COM `Titrearticle`) wird in Blöcke und Artikel zerlegt und gecacht.
+Artikel-IDs (`eu:32016R0679#art6`) sind versionsunabhängig, Markierungen bleiben also über
+neue Fassungen hinweg erhalten (sonst Wiederfinden über den Text).
+
+## Darstellung
+
+`ris_tui/theme.py`: Themes `ris-dark`/`ris-light`; alle Farben (Markierungen, Badges,
+Register, Rz) sind Theme-Variablen. Kontraste werden in `tests/test_theme.py` geprüft.
 
 ## Speicherort
 
