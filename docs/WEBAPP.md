@@ -210,9 +210,72 @@ Konto (E-Mail), Nutzerdaten am Server, Sitzungs-Cookie (technisch notwendig, kei
 IP-Hash für das Tageslimit, Hoster und Mail-Anbieter als Auftragsverarbeiter, Speicherdauer der
 Logs und Sicherungen, Löschen und Export (Art. 17/20). Keine Analyse-/Tracking-Dienste.
 
+## W.2 im Browser starten
+
+Der Web-Build ist ein zweiter Vite-Build in `apps/desktop`. Beide Builds verwenden dasselbe
+HTML, denselben Renderer sowie dieselben Tailwind-Einstellungen und npm-Abhängigkeiten.
+`lib/host.ts` bindet den Renderer in Electron an das Preload-API und im Browser an den
+WebSocket auf `/rpc`. Vite leitet den WebSocket im Entwicklungsbetrieb an den lokalen
+Python-Server weiter. Der Origin bleibt dabei erhalten.
+
+Den lokalen Kern aus dem Repo-Wurzelverzeichnis starten:
+
+```sh
+uv sync --locked --extra web
+LEXNAV_DATA_DIR="$PWD/.tmp/lexnav-web-dev" LEXNAV_HOST=127.0.0.1 \
+  uv run --locked --extra web python -m ris_core.web
+```
+
+In einem zweiten Terminal aus dem Repo-Wurzelverzeichnis:
+
+```sh
+cd apps/desktop
+pnpm install --frozen-lockfile
+pnpm dev:web
+```
+
+Die App ist unter **http://127.0.0.1:5173/** erreichbar. Bei einem anderen Port für den Kern
+das Proxy-Ziel mit `LEXNAV_WEB_DEV_CORE` setzen (Standard `http://127.0.0.1:8080`).
+`dev:web` erzeugt beim Start auch die Drittlizenzen. Der Lizenzcheck prüft die JavaScript-Pakete
+des Web-Bundles und die Python-Pakete des Servers. Unter `/drittlizenzen` stehen die Texte der
+mit dem Web-Bundle ausgelieferten Komponenten.
+
+Den statischen Build aus demselben App-Verzeichnis mit `pnpm build:web` erzeugen. Danach aus dem
+Repo-Wurzelverzeichnis mit dem Python-Server ausliefern:
+
+```sh
+LEXNAV_WEB_DIR="$PWD/apps/desktop/dist/web" LEXNAV_DATA_DIR="$PWD/.tmp/lexnav-web-dev" \
+  LEXNAV_HOST=127.0.0.1 uv run --locked --extra web python -m ris_core.web
+```
+
+Dann unter **http://127.0.0.1:8080/** öffnen. HTML, Drittlizenzen und WebSocket kommen hier
+vom selben Server. Beim Verbindungsverlust bleiben geladene Texte sichtbar. Offene Anfragen
+enden mit einem Verbindungsfehler. LexNav baut die Verbindung automatisch neu auf und öffnet
+die sichtbaren Dokumente erneut, damit der Reader wieder weitere Abschnitte laden kann.
+
+### Prüfstand für W.2
+
+- Chromium gegen den echten lokalen `ris_core.web`, im Vite-Entwicklungsmodus und mit dem
+  statischen Build. Quick Search `879 abgb` öffnete § 879 ABGB aus dem RIS. Navigation über
+  das Inhaltsverzeichnis und mit `n`/`p` funktionierte. Quellenhinweis, Datenschutz und
+  Drittlizenzen waren sichtbar. Die Befehlspalette blendete Electron-Befehle aus.
+- Beim Neustart des Python-Servers zeigte der Browser die Unterbrechung an, verband sich erneut
+  und stellte die geöffnete Stelle wieder her. Der Browser übernahm den Wechsel des System-Themes.
+- `pnpm test:renderer` führte jeweils 57 Tests mit Electron- und Web-Host aus.
+  Darunter sind parallele WebSocket-Anfragen, Ereignisse, Abbruch und Wiederverbindung.
+- `pnpm build` und `bash test/smoke-electron.sh` liefen unter Linux headless mit echtem Kern.
+  Der Smoke-Test erzeugte zehn Screenshots und öffnete ABGB, DSGVO und eine OGH-Entscheidung.
+- Der Browser zeigt gescannte BGBl-Originale über einen Link zur Quelle. Anonyme Sitzungsdaten
+  liegen nur für die Dauer der Verbindung im Server-Speicher. Impressum und Bedingungen für
+  die Veröffentlichung bleiben offen. Für den lokalen Browser-Test gilt der
+  [technische Datenschutzhinweis](legal/DATENSCHUTZ-WEB.md).
+- `pnpm typecheck` war erfolgreich. `pnpm lint` meldet den vorhandenen Regex-Fehler
+  (`no-useless-escape`) in `apps/desktop/src/main/index.ts`.
+- Vite meldet für das Web-Bundle rund 626 kB JavaScript (199 kB gzip) und eine Chunk-Größenwarnung.
+  Die Web-Optimierung gehört zu W.5.
+
 ## Offen für spätere Schritte
 
-- W.2: `apps/web` oder zweiter Einstieg in `apps/desktop` (Begründung hier ergänzen).
 - W.3: genaue Allow-Liste der Ops, Messung Speicher je Verbindung, Werte der Lastgrenze.
 - W.8: OWASP-ASVS-Stufe-1-Prüfliste in diesem Dokument.
 - Sync Desktop ↔ Web (Anmeldung in der Desktop-App mit dem Konto): nach Phase 3, optional.
