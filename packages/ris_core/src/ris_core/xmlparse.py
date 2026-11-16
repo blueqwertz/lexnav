@@ -100,7 +100,7 @@ def _blocks_of(el: ET.Element, out: list[tuple[str, Block]], section: list[str])
             for n in nested:
                 _blocks_of(n, out, section)
         elif t == "schlussteil":
-            out.append((sec, Block("abs", text_of(c), indent=max(0, int(c.get("ebene", "0") or 0)))))
+            out.append((sec, Block("abs", text_of(c), indent=_ebene(c.get("ebene"), 0))))
         elif t == "table":
             for row in c.iter(f"{NS}tr"):
                 cells = [text_of(td) for td in row if _tag(td) in ("td", "th")]
@@ -115,10 +115,15 @@ def _blocks_of(el: ET.Element, out: list[tuple[str, Block]], section: list[str])
 
 
 def _level(li: ET.Element) -> int:
-    parent_ebene = li.get("ebene")
-    if parent_ebene:
-        return int(parent_ebene)
-    return 1
+    return _ebene(li.get("ebene"), 1) or 1
+
+
+def _ebene(value: str | None, default: int) -> int:
+    """RIS @ebene is usually '1', '2' … but also '0.5' (KStG 1988 §§ 11, 12) – never crash."""
+    try:
+        return max(0, round(float((value or "").replace(",", "."))))
+    except ValueError:
+        return default
 
 
 def _iter_lists_with_level(root: ET.Element) -> None:
