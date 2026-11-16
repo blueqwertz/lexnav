@@ -7,7 +7,7 @@ Design: [docs/DESIGN.md](docs/DESIGN.md).
 ## Start
 
 ```bash
-uv sync                 # oder: uv sync --extra ai   (KI-Fallback für Freitext)
+uv sync                 # oder: uv sync --extra jev   (Jev-Fallback für Freitext)
 uv run ris-tui
 ```
 
@@ -35,12 +35,33 @@ Daten (Cache, Markierungen, Projekte): `~/.local/share/ris-navigator/ris.db`
 | `32016R0679`, `02016R0679-20160504`, `COM(2020) 825` | jedes Dokument per CELEX, konsolidierte Fassung, Kommissionsvorschlag |
 | `erwg 26 dsgvo` | Erwägungsgrund (aus der Amtsblatt-Fassung) |
 | `eu künstliche intelligenz`, `eugh schrems` | EUR-Lex-Titelsuche (Rechtsakte bzw. Rechtsprechung) |
-| alles andere | KI übersetzt in eine präzise RIS-Anfrage (falls konfiguriert), sonst Volltext |
+| alles andere (`notwehr`, `kündigungsfrist angestellte`, `und 879?` im offenen ABGB) | Jev (TypeSafe) wählt Dokumentart, Gesetz, §, Gericht (falls `TYPESAFE_API_KEY`), sonst Volltext |
 
 Die Regeln sind deterministisch und offline; das Overlay zeigt schon beim Tippen, wie die
-Eingabe verstanden wird (Typ-Badge), und bietet die letzten Suchen an (↑↓). Die KI (Claude,
-`RIS_NAVIGATOR_MODEL`, Zugang über `ANTHROPIC_API_KEY`) liefert nur Suchparameter, nie selbst
-Treffer.
+Eingabe verstanden wird (Typ-Badge), und bietet die letzten Suchen an (↑↓).
+
+### Jev als Fallback
+
+Greift keine Regel (oder findet die Regel nichts), fragt die App **Jev** von TypeSafe – ein
+Modell, das keine Texte erzeugt, sondern nur aus vorgegebenen Optionen wählt. In *einer*
+Anfrage (alle Fragen parallel): Dokumentart, Gesetz (bis 255 offline vorgefilterte Kandidaten
+aus einem Katalog mit Themen-Stichworten, plus Gesetze im Griffband/zuletzt gesucht/offen),
+Paragraph (nur Zahlen, die wirklich in der Eingabe stehen), Gericht, „Rechtsprechung statt
+Normtext?“ und „bezieht sich das auf das offene Dokument?“. Gesetz und Gericht haben je eine
+Kontrollfrage („ist überhaupt ein Gesetz gemeint?“), damit eine Wahl nicht erzwungen wird.
+
+Entscheidend ist die Wahrscheinlichkeit der unsichersten Teilentscheidung: ab 0,80 wird direkt
+geöffnet, ab 0,45 zeigt die App die besten Vorschläge zur Auswahl (plus Volltext), darunter
+normale Volltextsuche. Die Anzeige lautet z. B. „Jev: Norm § 879 ABGB · 0.91“. Antworten werden
+im Store gecacht; Timeout 1,5 s, danach Volltext.
+
+```bash
+uv sync --extra jev
+export TYPESAFE_API_KEY=…            # https://console.typesafe.ai
+# RIS_NAVIGATOR_AI=jev (Standard) | claude (alter Claude-Interpreter, --extra ai) | off
+# RIS_NAVIGATOR_JEV_MODEL=jev-1.14.0 (festgepinnt, Schwellen darauf abgestimmt)
+uv run python scripts/eval_jev.py    # Trefferquote + Latenz auf tests/jev_eval.jsonl
+```
 
 EU-Recht kommt vom Amt für Veröffentlichungen: Metadaten/Suche über den offenen
 Cellar-SPARQL-Endpoint, Volltext per CELEX (deutsch bevorzugt) aus Cellar, EUR-Lex als

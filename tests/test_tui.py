@@ -21,7 +21,7 @@ class FakeNav(Navigator):
         self.mode = "hits"
         self.llm = type("NoAI", (), {"available": False, "error": None})()
 
-    async def search(self, text: str, use_ai: bool = True) -> Outcome:
+    async def search(self, text: str, use_ai: bool = True, context=None) -> Outcome:
         await asyncio.sleep(0)
         q = Query(Kind.SEARCH, text=text, note="Volltext")
         if self.mode == "boom":
@@ -189,7 +189,7 @@ class FindokNav(FakeNav):
         seg = ids.get("segmentId")
         return rl_html(seg), {"titel": RL["titel"], "inkraft": "gültig ab 2025", "doktitel": "RL"}
 
-    async def search(self, text, use_ai=True):
+    async def search(self, text, use_ai=True, context=None):
         return await self.run(__import__("ris_core").parse(text)[0])
 
 
@@ -252,7 +252,7 @@ class RvNav(FakeNav):
     async def _text(self, key, fetch):
         return "<p>Artikel 1</p><p>Änderung des Kartellgesetzes 2005</p>" + "<p>Text</p>" * 30
 
-    async def search(self, text, use_ai=True):
+    async def search(self, text, use_ai=True, context=None):
         return await self.run(__import__("ris_core").parse(text)[0])
 
     async def open_law_name(self, name):
@@ -300,7 +300,7 @@ class EuNav(FakeNav):
     fetched: list[str] = []
     document = Navigator.document       # the real EU document path
 
-    async def search(self, text, use_ai=True):
+    async def search(self, text, use_ai=True, context=None):
         return await self.run(__import__("ris_core").parse(text)[0])
 
     async def _eu_meta(self, celexes):

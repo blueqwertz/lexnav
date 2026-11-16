@@ -1,0 +1,56 @@
+{"input": "wie lange ist die kündigungsfrist für angestellte", "expect": {"kind": "norm", "law": "AngG", "section": "20", "court": null}}
+{"input": "notwehr", "expect": {"kind": "norm", "law": "StGB", "section": "3", "court": null}}
+{"input": "kündigungsschutz für mieter", "expect": {"kind": "norm", "law": "MRG", "section": "30", "court": null}}
+{"input": "gewährleistung bei verbrauchern digitale inhalte", "expect": {"kind": "gesetz", "law": "VGG", "section": null, "court": null}}
+{"input": "rücktritt vom online kauf 14 tage", "expect": {"kind": "norm", "law": "FAGG", "section": "11", "court": null}}
+{"input": "verjährung schadenersatz drei jahre", "expect": {"kind": "norm", "law": "ABGB", "section": "1489", "court": null}}
+{"input": "laesio enormis", "expect": {"kind": "norm", "law": "ABGB", "section": "934", "court": null}}
+{"input": "sittenwidriger vertrag nichtig", "expect": {"kind": "norm", "law": "ABGB", "section": "879", "court": null}}
+{"input": "irrtum bei vertragsabschluss anfechten", "expect": {"kind": "norm", "law": "ABGB", "section": "871", "court": null}}
+{"input": "pflichtteil kinder höhe", "expect": {"kind": "norm", "law": "ABGB", "section": "759", "court": null}}
+{"input": "gleichheitssatz verfassung", "expect": {"kind": "norm", "law": "B-VG", "section": "7", "court": null}}
+{"input": "betrug strafrahmen", "expect": {"kind": "norm", "law": "StGB", "section": "146", "court": null}}
+{"input": "diebstahl", "expect": {"kind": "norm", "law": "StGB", "section": "127", "court": null}}
+{"input": "körperverletzung", "expect": {"kind": "norm", "law": "StGB", "section": "83", "court": null}}
+{"input": "untersuchungshaft voraussetzungen", "expect": {"kind": "norm", "law": "StPO", "section": "173", "court": null}}
+{"input": "diversion strafverfahren", "expect": {"kind": "gesetz", "law": "StPO", "section": null, "court": null}}
+{"input": "parteiengehör im verwaltungsverfahren", "expect": {"kind": "norm", "law": "AVG", "section": "45", "court": null}}
+{"input": "wiedereinsetzung frist versäumt verwaltungsverfahren", "expect": {"kind": "norm", "law": "AVG", "section": "71", "court": null}}
+{"input": "geschäftsführerhaftung gmbh", "expect": {"kind": "norm", "law": "GmbHG", "section": "25", "court": null}}
+{"input": "prokura erteilen", "expect": {"kind": "norm", "law": "UGB", "section": "48", "court": null}}
+{"input": "insolvenzanfechtung", "expect": {"kind": "gesetz", "law": "IO", "section": null, "court": null}}
+{"input": "einstweilige verfügung exekutionsordnung", "expect": {"kind": "gesetz", "law": "EO", "section": null, "court": null}}
+{"input": "berufung frist zivilprozess", "expect": {"kind": "norm", "law": "ZPO", "section": "464", "court": null}}
+{"input": "urlaubsanspruch fünf wochen", "expect": {"kind": "norm", "law": "UrlG", "section": "2", "court": null}}
+{"input": "betriebsrat kündigung anfechten", "expect": {"kind": "norm", "law": "ArbVG", "section": "105", "court": null}}
+{"input": "höchstarbeitszeit pro tag", "expect": {"kind": "norm", "law": "AZG", "section": "9", "court": null}}
+{"input": "diskriminierung am arbeitsplatz alter", "expect": {"kind": "gesetz", "law": "GlBG", "section": null, "court": null}}
+{"input": "pendlerpauschale", "expect": {"kind": "norm", "law": "EStG 1988", "section": "16", "court": null}}
+{"input": "kleinunternehmerregelung umsatzsteuer", "expect": {"kind": "norm", "law": "UStG 1994", "section": "6", "court": null}}
+{"input": "liebhaberei vermietung richtlinie", "expect": {"kind": "gesetz", "law": "LRL", "section": null, "court": null}}
+{"input": "lohnsteuerrichtlinien sachbezug auto", "expect": {"kind": "gesetz", "law": "LStR", "section": null, "court": null}}
+{"input": "bfg entscheidungen ferienwohnung liebhaberei", "expect": {"kind": "bfg", "law": null, "section": null, "court": "bfg"}}
+{"input": "datenschutzbehörde videoüberwachung nachbar", "expect": {"kind": "entscheidung", "law": "DSG", "section": null, "court": "dsb"}}
+{"input": "recht auf löschung personenbezogener daten", "expect": {"kind": "norm", "law": "DSGVO", "section": "17", "court": null}}
+{"input": "einwilligung datenverarbeitung bedingungen", "expect": {"kind": "norm", "law": "DSGVO", "section": "7", "court": null}}
+{"input": "rechtmäßigkeit der verarbeitung", "expect": {"kind": "norm", "law": "DSGVO", "section": "6", "court": null}}
+{"input": "verbotene ki praktiken", "expect": {"kind": "norm", "law": "KI-VO", "section": "5", "court": null}}
+{"input": "hinweisgeberschutz eu richtlinie", "expect": {"kind": "eu_rechtsakt", "law": "Whistleblower-RL", "section": null, "court": null}}
+{"input": "ausgleichszahlung flugverspätung", "expect": {"kind": "norm", "law": "Fluggastrechte-VO", "section": "7", "court": null}}
+{"input": "vorabentscheidungsverfahren eugh", "expect": {"kind": "norm", "law": "AEUV", "section": "267", "court": null}}
+{"input": "recht auf wirksamen rechtsbehelf charta", "expect": {"kind": "norm", "law": "GRC", "section": "47", "court": null}}
+{"input": "eugh urteil safe harbor schrems", "expect": {"kind": "eugh", "law": null, "section": null, "court": "eugh"}}
+{"input": "eugh vorratsdatenspeicherung", "expect": {"kind": "eugh", "law": null, "section": null, "court": "eugh"}}
+{"input": "ogh rechtsprechung zur mietzinsminderung", "expect": {"kind": "entscheidung", "law": "MRG", "section": null, "court": "ogh"}}
+{"input": "judikatur vwgh parkstrafe", "expect": {"kind": "entscheidung", "law": null, "section": null, "court": "vwgh"}}
+{"input": "vfgh erkenntnis sterbehilfe", "expect": {"kind": "entscheidung", "law": null, "section": null, "court": "vfgh"}}
+{"input": "asyl bvwg entscheidungen afghanistan", "expect": {"kind": "entscheidung", "law": null, "section": null, "court": "bvwg"}}
+{"input": "rechtssatz schadensminderungspflicht", "expect": {"kind": "rechtssatz", "law": null, "section": null, "court": "ogh"}}
+{"input": "regierungsvorlage mietpreisbremse", "expect": {"kind": "regierungsvorlage", "law": null, "section": null, "court": null}}
+{"input": "erläuterungen zum erbrechts änderungsgesetz", "expect": {"kind": "regierungsvorlage", "law": null, "section": null, "court": null}}
+{"input": "das mietrechtsgesetz", "expect": {"kind": "gesetz", "law": "MRG", "section": null, "court": null}}
+{"input": "wohnungseigentum rücklage", "expect": {"kind": "gesetz", "law": "WEG 2002", "section": null, "court": null}}
+{"input": "halterhaftung verkehrsunfall", "expect": {"kind": "gesetz", "law": "EKHG", "section": null, "court": null}}
+{"input": "hundehaltung im gemeindebau", "expect": {"kind": "volltext", "law": null, "section": null, "court": null}}
+{"input": "photovoltaik förderung", "expect": {"kind": "volltext", "law": null, "section": null, "court": null}}
+{"input": "und 879?", "expect": {"kind": "norm", "law": "ABGB", "section": "879", "court": null}, "context": {"offenes_gesetz": "ABGB", "offenes_dokument": "§ 870 ABGB – Arglist und Drohung"}}

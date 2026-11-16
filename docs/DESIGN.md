@@ -10,7 +10,9 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   api.py                # RIS-OGD-Client (httpx, async)
   xmlparse.py           # RIS-XML -> Blöcke (Überschrift, Absatz, Ziffer, …)
   query.py              # Quick-Search: Freitext -> präzise Anfrage(n) (regelbasiert)
-  llm.py                # optionaler KI-Fallback für Freitext, den die Regeln nicht verstehen
+  jev.py                # KI-Fallback für Freitext: Jev (TypeSafe), typisierte Fragen -> Query
+  lawcatalog.py         # Gesetzeskatalog (Kürzel, Titel, Rechtsgebiet, Themen) für die Vorauswahl
+  llm.py                # alter Claude-Fallback (RIS_NAVIGATOR_AI=claude)
   shrinkwrap.py         # KI-Zusammenfassungen von api.shrinkwrap.legal
   findok.py             # BMF Findok (Richtlinien, BFG, Erlässe) – JSON/SSE-API
   parlament.py          # Regierungsvorlagen (Parlament-API), betroffene Gesetze
@@ -39,10 +41,21 @@ Der Nutzer tippt, was er im Kopf hat. Der Kern übersetzt das in **genaue** RIS-
 | `RS0014510` | Rechtssatz | `Rechtssatznummer=` |
 | `ECLI:AT:OGH0002:…` | ECLI | Gericht aus ECLI, Suche nach GZ/ECLI |
 | `rv erbrechts-änderungsgesetz` | Regierungsvorlage | `RegV&Titel=` |
-| alles andere | KI-Fallback | LLM liefert strukturierte Absicht (JSON) -> wieder präzise Anfrage; ohne KI: Volltextsuche |
+| alles andere | Jev-Fallback | geschlossene Entscheidungen (Art, Gesetz, §, Gericht) -> präzise Anfrage; ohne Key: Volltextsuche |
 
 Die Regeln sind deterministisch und offline; die KI ist nur Fallback und gibt nie direkt
 Treffer aus, sondern nur Suchparameter, die dann gegen das RIS laufen.
+
+Jev (TypeSafe, „System One“) beantwortet nur typisierte Fragen (Choice/Noul/Score) über einen
+State und liefert kalibrierte Wahrscheinlichkeiten. Umsetzung nach den TypeSafe-Patterns:
+*speculative fan-out* (alle Fragen in einem Request, Code ignoriert Unpassendes),
+*companion Noul* statt „keine der Optionen“, *pre-parsed values* (§-Kandidaten per Regex, Jev
+wählt nur aus), *routing by probability* (Schwelle auf der Wahrscheinlichkeit der Option, auf
+die gehandelt wird; zusammengesetzt über das Minimum der Teilentscheidungen). Der State ist
+klein (Eingabe + offenes Dokument + Griffband + zuletzt gesuchte Gesetze), weil irrelevanter
+Kontext Jev laut Doku Genauigkeit kostet. Bei mehr als 255 Gesetzes-Kandidaten wäre eine
+hierarchische Auswahl (erst Rechtsgebiet, dann Gesetz) nötig; mit dem jetzigen Katalog
+(~190 Einträge, vorgefiltert auf ≤ 60) nicht.
 
 Regierungsvorlagen mit Nummer (`RV 958 d.B. XXVII. GP`) kommen direkt aus der Parlament-API,
 Titelsuche über die RV-Listen der letzten Gesetzgebungsperioden, ältere über RIS `RegV`.
