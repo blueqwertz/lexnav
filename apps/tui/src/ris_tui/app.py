@@ -228,52 +228,66 @@ class RisApp(App):
             if self.is_running and self.reader.is_attached:
                 self.reader.loading = False
 
-    async def handle_outcome(self, out: Outcome) -> None:
+    async def handle_outcome(self, out: Outcome) -> bool:
+        """Open what the search found; True if a document/law is now in the reader."""
         q = out.query
         note = f"{q.label()} · {q.note}" if q.note else q.label()
         if out.open_hit and out.law:
-            await self.open_law(out.law, focus=out.open_hit)
-            self.notify(note, timeout=2)
-        elif out.open_hit:
-            await self.open_hit(out.open_hit)
-            self.notify(note, timeout=2)
-        elif out.law and not out.laws and not out.hits:
-            await self.open_law(out.law)
-            if out.message:
+            ok = await self.open_law(out.law, focus=out.open_hit)
+            if ok:
+                self.notify(note, timeout=2)
+            return ok
+        if out.open_hit:
+            ok = await self.open_hit(out.open_hit)
+            if ok:
+                self.notify(note, timeout=2)
+            return ok
+        if out.law and not out.laws and not out.hits:
+            ok = await self.open_law(out.law)
+            if ok and out.message:
                 self.notify(out.message, severity="warning")
-        elif out.laws or out.hits:
-            title = f"{note} – {len(out.laws) + len(out.hits)} Treffer"
-            if out.message:
-                title += f" · {out.message}"
-            choice = await self.push_screen_wait(ResultsScreen(title, out.hits, out.laws))
-            if isinstance(choice, LawRef):
-                if q.kind is Kind.NORM:
-                    self.store.law_put("".join(ch for ch in (q.law or "").lower() if ch.isalnum()),
-                                       choice.gesetzesnummer, choice.abbr, choice.title, choice.typ)
-                    out2 = await self.nav.run(q)
-                    await self.handle_outcome(out2)
-                else:
-                    await self.open_law(choice)
-            elif isinstance(choice, Hit) and choice.meta.get("jev_query") is not None:
-                await self.handle_outcome(await self.nav.run(choice.meta["jev_query"]))
-            elif isinstance(choice, Hit):
-                await self.open_hit(choice)
-        else:
-            self.update_status()
-            self.notify(out.message or "Nichts gefunden", severity="warning")
+            return ok
+        if out.laws or out.hits:
+            laws = list(out.laws)
+            while True:
+                title = f"{note} – {len(laws) + len(out.hits)} Treffer"
+                if out.message:
+                    title += f" · {out.message}"
+                choice = await self.push_screen_wait(ResultsScreen(title, out.hits, laws))
+                if isinstance(choice, LawRef):
+                    if q.kind is Kind.NORM:
+                        ok = await self.handle_outcome(await self.nav.run_norm_in(q, choice))
+                    else:
+                        ok = await self.open_law(choice)
+                    if ok:
+                        if q.kind is Kind.NORM:      # remember the pick only once it worked
+                            self.store.law_put("".join(ch for ch in (q.law or "").lower() if ch.isalnum()),
+                                               choice.gesetzesnummer, choice.abbr, choice.title, choice.typ)
+                        return True
+                    laws = [x for x in laws if x.gesetzesnummer != choice.gesetzesnummer]
+                    if not laws and not out.hits:
+                        return False
+                    continue                        # back to the list, without the empty law
+                if isinstance(choice, Hit) and choice.meta.get("jev_query") is not None:
+                    return await self.handle_outcome(await self.nav.run(choice.meta["jev_query"]))
+                if isinstance(choice, Hit):
+                    return await self.open_hit(choice)
+                return False
+        self.update_status()
+        self.notify(out.message or "Nichts gefunden", severity="warning")
+        return False
 
     # ------------------------------------------------------------------ opening
-    async def open_hit(self, hit: Hit) -> None:
+    async def open_hit(self, hit: Hit) -> bool:
         hit = await self.nav.promote(hit)
         if hit.gesetzesnummer and hit.kind is not Kind.DECISION:
-            await self.open_law(LawRef(hit.gesetzesnummer, hit.abbr, hit.title), focus=hit)
-            return
+            return await self.open_law(LawRef(hit.gesetzesnummer, hit.abbr, hit.title), focus=hit)
         self.set_status(f"lade {hit.title[:50]} …")
         try:
             doc = await self.nav.document(hit)
         except Exception as e:  # noqa: BLE001 – show any network/parse error
             self.notify(f"Fehler: {e}", severity="error")
-            return
+            return False
         self.session = None
         self.single = doc
         self.store.set_setting(f"doc:{doc.doc_id}", hit_info(hit))
@@ -296,6 +310,7 @@ class RisApp(App):
             summary.remove_class("visible")
         self.reader.focus()
         self.update_status()
+        return True
 
     @work(exclusive=True, group="summary")
     async def load_summary(self, hit: Hit) -> None:
@@ -304,13 +319,15 @@ class RisApp(App):
             self._summary.show_summary(s)
 
     async def open_law(self, law: LawRef, focus: Hit | None = None, resume: bool = False,
-                       focus_doc: str | None = None) -> None:
+                       focus_doc: str | None = None) -> bool:
         self.set_status(f"öffne {law.label} …")
         self._summary.remove_class("visible")
         session = await self.nav.open_law(law, focus)
         if not session.entries:
-            self.notify(f"{law.label}: keine Bestimmungen gefunden", severity="error")
-            return
+            self.notify(f"{law.label}: keine geltenden Bestimmungen (aufgehoben?) – bitte anderes "
+                        "Gesetz wählen", severity="error")
+            self.update_status()
+            return False
         idx = 0
         if focus is not None:
             idx = session.index_of(focus.doc_id) or 0
@@ -337,6 +354,7 @@ class RisApp(App):
         if not session.complete:
             self.load_full_toc(session)
         self.prefetch(session, idx)
+        return True
 
     async def _law_docs(self, session: LawSession, idxs) -> list[tuple[int, Document]]:
         idxs = list(idxs)

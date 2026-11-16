@@ -625,13 +625,14 @@ class Navigator:
         hits = [h for _, hs in res.values() for h in hs]
         return Outcome(q, hits=hits, message="" if hits else "Keine Findok-Treffer")
 
-    async def _run_norm(self, q: Query) -> Outcome:
-        laws = await self.resolve_law(q.law or "")
-        if not laws:
-            return Outcome(q, message=f"Gesetz '{q.law}' nicht gefunden")
-        if len(laws) > 1:
-            return Outcome(q, laws=laws, message="Mehrere Gesetze – bitte wählen")
-        law = laws[0]
+    async def _run_norm(self, q: Query, law: LawRef | None = None) -> Outcome:
+        if law is None:
+            laws = await self.resolve_law(q.law or "")
+            if not laws:
+                return Outcome(q, message=f"Gesetz '{q.law}' nicht gefunden")
+            if len(laws) > 1:
+                return Outcome(q, laws=laws, message="Mehrere Gesetze – bitte wählen")
+            law = laws[0]
         types = [q.section_type]
         other = "Artikel" if q.section_type == "Paragraph" else "Paragraph"
         if q.section_type != "Anlage":
@@ -682,26 +683,30 @@ class Navigator:
 
     # ================================================================ laws
     async def resolve_law(self, name: str) -> list[LawRef]:
+        """Name/abbreviation -> law(s). Exact abbreviation wins; a short name without year
+        ('EStG') takes the one *current* federal law it abbreviates ('EStG 1988'). Repealed
+        laws and regulations that only carry the name in their title are listed last."""
         key = _key(name)
         if not key:
             return []
         if r := self.store.law_get(key):
             return [LawRef(r["gesetzesnummer"], r["abbr"], r["title"], r["typ"])]
-        cands: list[LawRef] = []
+        cands: list[tuple[LawRef, bool, list[str]]] = []      # (law, repealed, names)
         try:
             rows = await shrinkwrap.laws(self.http, name, limit=10)
             for r in rows:
                 abbrs = [a for a in r.get("abkuerzungen") or []]
+                repealed = "aufgehoben" in (r.get("kundmachungsorgan") or "").lower()
                 ref = LawRef(r["gesetzesnummer"], abbrs[0] if abbrs else None, r.get("kurztitel"),
                              r.get("typ"))
-                if any(_key(a) == key for a in abbrs) or _key(r.get("kurztitel") or "") == key:
+                names = abbrs + [r.get("kurztitel") or ""]
+                if not repealed and any(_key(a) == key for a in names):
                     self.store.law_put(key, ref.gesetzesnummer, ref.abbr, ref.title, ref.typ)
                     return [ref]
-                cands.append(ref)
+                cands.append((ref, repealed, names))
         except (httpx.HTTPError, ValueError):
             pass
-        # fallback: RIS title search
-        try:
+        try:   # RIS title search (only laws in force today)
             hits = await self.ris.find_laws(name)
         except RisError:
             hits = []
@@ -710,9 +715,40 @@ class Navigator:
             if _key(h.abbr or "") == key:
                 self.store.law_put(key, ref.gesetzesnummer, ref.abbr, ref.title, ref.typ)
                 return [ref]
-            if all(c.gesetzesnummer != ref.gesetzesnummer for c in cands):
-                cands.append(ref)
-        return cands[:15]
+            if all(c[0].gesetzesnummer != ref.gesetzesnummer for c in cands):
+                cands.append((ref, False, [h.abbr or "", h.title or ""]))
+        return self._rank_laws(key, cands)
+
+    def _rank_laws(self, key: str, cands: list[tuple[LawRef, bool, list[str]]]) -> list[LawRef]:
+        def base(s: str) -> str:            # 'EStG 1988' -> 'estg'
+            return _key(re.sub(r"\s+(?:19|20)\d{2}$", "", s or ""))
+
+        def is_law(ref: LawRef) -> bool:
+            return (ref.typ or "BG").upper() in ("BG", "BVG", "BVG.", "")
+
+        base_hits = [ref for ref, rep, names in cands if not rep and is_law(ref)
+                     and any(base(n) == key for n in names if n)]
+        if len(base_hits) > 1:      # 'UStG 1994' and 'UStG 1994 – Anhang (Binnenmarkt)'
+            main = [r for r in base_hits if not re.search(r"\b(Anhang|Anlage|Anlagen)\b", r.title or "")]
+            if len(main) == 1:
+                base_hits = main
+        if len(base_hits) == 1:
+            ref = base_hits[0]
+            self.store.law_put(key, ref.gesetzesnummer, ref.abbr, ref.title, ref.typ)
+            return [ref]
+        out = []
+        for ref, rep, names in sorted(cands, key=lambda c: (c[1], not is_law(c[0]),
+                                                            not any(base(n) == key for n in c[2] if n))):
+            if rep:
+                ref.typ = f"{ref.typ or 'BG'} · aufgehoben"
+            elif not is_law(ref):
+                ref.typ = {"V": "Verordnung"}.get((ref.typ or "").upper(), ref.typ)
+            out.append(ref)
+        return out[:15]
+
+    async def run_norm_in(self, q: Query, law: LawRef) -> Outcome:
+        """A norm query with the law the user picked from a list (nothing cached yet)."""
+        return await self._run_norm(q, law)
 
     def cached_session(self, law: LawRef) -> LawSession | None:
         meta = self.store.toc_meta(law.gesetzesnummer)

@@ -92,3 +92,16 @@ async def test_eu_search_and_references(nav):
     assert any(h.meta["celex"] == "32016R0679" for h in out.hits)
     refs = await nav.references(nav._eu_law("32016R0679", "DSGVO", None), None)
     assert any(h.meta.get("badge") == "EuGH" for h in refs)
+
+
+@pytest.mark.parametrize("text,abbr,section", [
+    ("27 estg", "EStG 1988", "§ 27"), ("6 ustg", "UStG 1994", "§ 6"), ("11 kstg 1988", "KStG 1988", "§ 11"),
+    ("3 stgb", "StGB", "§ 3"), ("4 asvg", "ASVG", "§ 4"), ("1 bao", "BAO", "§ 1"),
+])
+async def test_short_names_resolve_to_current_law(nav, text, abbr, section):
+    out = await nav.search(text, use_ai=False)
+    assert out.law and out.law.abbr == abbr and not out.laws
+    assert out.open_hit and out.open_hit.section == section
+    s = await nav.open_law(out.law, out.open_hit)
+    d = await nav.law_document(s, s.index_of(out.open_hit.doc_id))     # must not raise (ebene 0.5)
+    assert d.blocks

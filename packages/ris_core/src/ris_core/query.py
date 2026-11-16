@@ -174,6 +174,10 @@ def parse(raw: str) -> list[Query]:
             continue
         if tl in TAIL_MARKERS:
             continue
+        if law_toks and not explicit and re.fullmatch(r"(?:19|20)\d{2}", tl) and \
+                i > 0 and toks[i - 1].lower().strip(",.;") not in SUB_MARKERS:
+            law_toks.append(t.strip(",;"))   # 'kstg 1988', '11 kstg 1988': year of the law's name
+            continue
         if section is None and RE_SECTION.match(tl):
             section = tl
             continue
