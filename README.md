@@ -120,10 +120,11 @@ Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis ob
 | `Strg+G` | zu einer Bestimmung springen (`1295`, `§ 5a`, `Art. 7`, Wort aus der Überschrift) |
 | `Strg+F` | Suchleiste fürs **ganze Dokument** – Gesetz, Entscheidung, Rechtssatz, BGBl, RV (alle Teile), Findok, EU-Rechtsakt, EuGH-Urteil: Bezeichnungen (`879a`, `Art. 7`, `Rz 102`, `Rn 45`), Überschriften, Text, auch noch nicht geladene Teile. Enter springt zum nächsten Treffer hinter dem Cursor, dann `n`/↓/Enter bzw. `p`/↑/Shift+Enter (Zähler 3/17); Esc beendet, `n`/`p` sind wieder normal |
 | `Strg+B` · `Tab` | Inhaltsverzeichnis ein/aus · Fokus Griffband → Inhalt → Text |
-| `v`, dann `1`–`4` · `x` · `c` · `m` | markieren (ohne Auswahl: Absatz) · entfernen · kopieren · Übersicht |
+| `v`, dann `1`–`4` · `x` · `c` · `m` | markieren (ohne Auswahl: Absatz) · entfernen · kopieren (in einer Fassung: `v` … `c`) · Übersicht |
 | `Strg+P` · `+` · `Alt+1…9` | Projekte · ins Griffband · Register öffnen (Griffband: Entf entfernt) |
 | `r` | Verweise: § → **geändert durch BGBl …** (→ BGBl → RV) + Fassungen + Judikatur · RV → Gesetze/BGBl · EU → Fassungen + EuGH |
-| `f` | Fassungen des §: öffnen, `d` Diff zur vorigen, `c` Diff zur geltenden; im Text `<` `>` blättern, Esc zurück |
+| `f` | Fassungen des §: öffnen, `c` Vergleich mit der geltenden, `d` Diff zur vorigen; im Text `<` `>` blättern, Esc zurück |
+| `c` · `s` | in einer Fassung: **Fassungsvergleich** mit der geltenden (nochmal `c`: zurück; geltende Fassung: nur Hinweis) · im Vergleich/Diff: **side-by-side ↔ Markup** (gemerkt) |
 | `D` | ganzes Gesetz zum Stichtag (TT.MM.JJJJ), am selben §; Kopfzeile „Fassung vom …“ |
 | `J` | Judikatur zum § (OGH, VwGH, VfGH, BVwG), neueste zuerst |
 | `W` · `Strg+W` | § beobachten (F2: ganzes Gesetz) · Watchlist „geändert seit letztem Besuch“ → Diff |
@@ -143,6 +144,23 @@ Jede Bestimmung kennt ihre letzte Änderung („geändert durch BGBl. I Nr. 110/
 01.01.2026)“, aus dem Kundmachungsorgan des RIS-Dokuments). Die Historie kommt aus der
 OGD-Suche ohne Fassungsfilter (alle Fassungen mit gültig von–bis und Änderungs-BGBl, gecacht).
 Der Diff vergleicht wortweise: gestrichen = rot und durchgestrichen, neu = grün und unterstrichen.
+
+**Fassungsvergleich:** In einer älteren Fassung (über `r` → Fassungen oder `f`) zeigt `c` den
+Vergleich mit der geltenden Fassung, `s` wechselt zwischen zwei Ansichten:
+
+* **side-by-side** – links die angeschaute (ältere), rechts die geltende Fassung; Absätze stehen
+  nebeneinander (unveränderte genau, geänderte nach Ähnlichkeit gepaart, neue/aufgehobene mit
+  leerer Gegenseite), entfernt rot/durchgestrichen links, neu grün/unterstrichen rechts.
+  Cursor, Auswahl und Kopieren arbeiten auf der rechten Seite; **Strg+F sucht in beiden
+  Fassungen** (Trefferliste „links ·“/„rechts ·“, der Cursor steht auf der Zeile des Treffers).
+  Inhaltsverzeichnis und Zusammenfassung weichen den zwei Spalten (Inhaltsverzeichnis ab 160
+  Spalten). Unter 100 Spalten automatisch Markup mit Hinweis.
+* **Markup** – ein Text wie beim Diff.
+
+Die Wahl wird gemerkt (Setting `compare_layout`). `<` `>` blättern im Vergleich durch die
+Fassungen (bei der geltenden: Fassung allein + Hinweis); Kopfzeile z. B. „Fassung 01.03.1991 ↔
+geltend · +283 −23 · side-by-side“. Dieselbe Umschaltung gilt für `d` (Diff zur vorigen) und den
+Watchlist-Diff. Markieren (`1`–`4`) geht nur in der Fassung selbst.
 Beobachtete §§ und Gesetze werden beim Start im Hintergrund geprüft (höchstens alle 6 h);
 Änderungen erscheinen als „● n geändert“ in der Kopfzeile.
 
