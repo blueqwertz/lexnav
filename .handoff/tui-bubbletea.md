@@ -35,7 +35,7 @@ echten Terminal** – Farben/Maus/Clipboard wurden auf der vps nicht gesehen.
 
 | 410d155 | Strg+F als angedockte Suchleiste: Enter → nächster Treffer hinter dem Cursor (Umlauf mit Hinweis), `n`/`p` (+ ↓/↑, Enter/Shift+Enter) blättern solange die Suche aktiv ist, sonst `n`/`p` = §; `W` in historischen Ansichten gesperrt |
 
-| (frames) | Overlay-Rahmen: unterer Rand ohne Text, Tastenhinweise als gedimmte Zeile im Rahmen, Eingabefelder bis an den Rand; Zeichenbreiten ohne CJK-Doppelbreite |
+| 48adea9 | Overlay-Rahmen: unterer Rand ohne Text, Tastenhinweise als gedimmte Zeile im Rahmen, Eingabefelder bis an den Rand; Zeichenbreiten ohne CJK-Doppelbreite |
 
 ## Mac-Test 2026-11-17 (echte Bridge, tmux 120×36)
 
