@@ -29,15 +29,27 @@ Architektur des Build-Macs bestimmt. Er setzt macOS 14 oder neuer voraus.
 Die Option `./apps/macos/build-app.sh --ai` bündelt zusätzlich den optionalen Claude-Fallback.
 Dieser nutzt `ANTHROPIC_API_KEY` und optional `RIS_NAVIGATOR_MODEL` aus der Startumgebung.
 
-## Terminal-App starten
+## Terminal-App (`ris`, Go + Bubble Tea)
+
+Voraussetzungen: [uv](https://docs.astral.sh/uv/) (für den Python-Kern) und Go ≥ 1.26 (ältere
+Go-Versionen laden die passende Toolchain automatisch, `GOTOOLCHAIN=auto`).
 
 ```bash
-uv sync                 # oder: uv sync --extra jev   (Jev-Fallback für Freitext)
-uv run ris-tui
+uv sync                         # Kern + Bridge (oder: uv sync --extra jev   für den Jev-Fallback)
+cd apps/tui && go build -o ris ./cmd/ris && cd -
+apps/tui/ris                    # oder: go install ./apps/tui/cmd/ris  →  ~/go/bin/ris
 ```
 
-Daten (Cache, Markierungen, Projekte): `~/.local/share/ris-navigator/ris.db`
-(anders: `RIS_NAVIGATOR_DB=/pfad/ris.db`).
+`ris` startet den Kern als Kindprozess (`uv run --project <repo> python -m ris_core.bridge`) und
+spricht mit ihm zeilenweise JSON-RPC (siehe [docs/DESIGN.md](docs/DESIGN.md)). Das Repo wird
+neben dem Binary bzw. im Arbeitsverzeichnis gesucht; sonst `ris --repo ~/projects/ris-navigator`
+oder `RIS_NAVIGATOR_REPO=…`. Eigener Bridge-Befehl (z. B. venv ohne uv):
+`ris --bridge "/pfad/.venv/bin/python -m ris_core.bridge"` bzw. `RIS_BRIDGE=…`.
+
+Daten (Cache, Markierungen, Projekte, Watchlist): `~/.local/share/ris-navigator/ris.db`
+(anders: `RIS_NAVIGATOR_DB=/pfad/ris.db`) – dieselbe Datenbank wie die macOS-App.
+
+Tests: `uv run pytest -q` (Kern, Bridge) · `cd apps/tui && go test ./... && go vet ./...`.
 
 ## Quick Search (`/` oder `Strg+K`)
 
@@ -93,20 +105,45 @@ Cellar-SPARQL-Endpoint, Volltext per CELEX (deutsch bevorzugt) aus Cellar, EUR-L
 Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis oben im Text),
 `r` zeigt alle Fassungen, die Amtsblatt-Fassung und die EuGH-Rechtsprechung zum Rechtsakt.
 
-## Lesen, markieren, Projekte
+## Tasten
 
-`?` zeigt alle Tasten. Wichtigste:
+`?` zeigt alle Tasten, `F2` alle Befehle.
 
-- `Strg+F` – im offenen Gesetz suchen. Suchtext mit Enter abschicken, Treffer mit ↑/↓ wählen und mit Enter öffnen. Escape entfernt die temporäre Hervorhebung im Text.
-- `Strg+G` – direkt zu einer Bestimmung springen, z. B. mit `1295`, `§ 5a` oder `Art. 7`.
-- `Leertaste` / `Shift+Leertaste` – Seite vor/zurück · `n`/`p` – nächster/voriger §
-- `t` – Kodex-Stil (schmale Spalten, seitenweise) ↔ RIS-Stil · `[` `]` – Spaltenbreite
-- `v` + Cursor (oder Maus ziehen), dann `1`–`4` – Textmarker; `x` entfernt; `m` – Übersicht
-- `Strg+P` – Projekte · `+` – Gesetz/Entscheidung ins Griffband · `Alt+1…9` – Register
-- `r` – Verweise: RV → betroffene Gesetze/BGBl · § → Judikatur · EU-Rechtsakt → Fassungen + EuGH
-- `Strg+T` – hell/dunkel · `F2` – Befehle (Command Palette)
+| Taste | |
+|---|---|
+| `/` `Strg+K` | Quick Search (Live-Deutung mit Typ-Badge, ↑↓ Verlauf, Esc bricht ab) |
+| `Leertaste` `Bild↓` / `Bild↑` (`Shift+Leertaste`) | Seite vor / zurück |
+| `n` / `p` | nächster / voriger § (Artikel, Abschnitt, RV-Dokument) |
+| `j k h l` Pfeile · `w` `b` · `g` `G` | Cursor · Wort · Anfang/Ende |
+| `t` · `[` `]` | Kodex-Spalten ↔ RIS-Ansicht · Breite |
+| `Strg+G` | zu einer Bestimmung springen (`1295`, `§ 5a`, `Art. 7`, Wort aus der Überschrift) |
+| `Strg+F` | Volltext im offenen Gesetz ab der Leseposition (Treffer erscheinen beim Laden; Esc hebt die Fundstelle auf) |
+| `Strg+B` · `Tab` | Inhaltsverzeichnis ein/aus · Fokus Griffband → Inhalt → Text |
+| `v`, dann `1`–`4` · `x` · `c` · `m` | markieren (ohne Auswahl: Absatz) · entfernen · kopieren · Übersicht |
+| `Strg+P` · `+` · `Alt+1…9` | Projekte · ins Griffband · Register öffnen (Griffband: Entf entfernt) |
+| `r` | Verweise: § → **geändert durch BGBl …** (→ BGBl → RV) + Fassungen + Judikatur · RV → Gesetze/BGBl · EU → Fassungen + EuGH |
+| `f` | Fassungen des §: öffnen, `d` Diff zur vorigen, `c` Diff zur geltenden; im Text `<` `>` blättern, Esc zurück |
+| `D` | ganzes Gesetz zum Stichtag (TT.MM.JJJJ), am selben §; Kopfzeile „Fassung vom …“ |
+| `J` | Judikatur zum § (OGH, VwGH, VfGH, BVwG), neueste zuerst |
+| `W` · `Strg+W` | § beobachten (F2: ganzes Gesetz) · Watchlist „geändert seit letztem Besuch“ → Diff |
+| `y` | Zitat kopieren, z. B. `§ 879 ABGB idF BGBl 1992/275` (OSC 52, auch über SSH) |
+| `o` · `s` | im Browser öffnen (über SSH: Link kopieren) · Zusammenfassung ein/aus |
+| `Strg+T` · `q` | hell/dunkel · Ende |
+
+Das Inhaltsverzeichnis folgt dem **Cursor**: der § unter dem Cursor ist markiert, steht in der
+Kopfzeile und bleibt im Inhaltsverzeichnis mittig sichtbar – beim Blättern, Scrollen, `n`/`p` und
+nach Sprüngen. Lange Titel werden mit „…“ gekürzt, die volle Überschrift steht oben.
 
 Markierungen und Griffband funktionieren für RIS, Findok, Regierungsvorlagen und EU-Recht.
+
+### Änderungen, Fassungen, Watchlist
+
+Jede Bestimmung kennt ihre letzte Änderung („geändert durch BGBl. I Nr. 110/2025 (in Kraft
+01.01.2026)“, aus dem Kundmachungsorgan des RIS-Dokuments). Die Historie kommt aus der
+OGD-Suche ohne Fassungsfilter (alle Fassungen mit gültig von–bis und Änderungs-BGBl, gecacht).
+Der Diff vergleicht wortweise: gestrichen = rot und durchgestrichen, neu = grün und unterstrichen.
+Beobachtete §§ und Gesetze werden beim Start im Hintergrund geprüft (höchstens alle 6 h);
+Änderungen erscheinen als „● n geändert“ in der Kopfzeile.
 
 ## Darstellung
 
@@ -124,8 +161,10 @@ werden sie im neuen Text wiedergefunden.
 ## Struktur
 
 ```
-packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI
-apps/tui-textual    Textual-App (ris-tui, Referenz bis zur Parität der Go-App)
+packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI,
+                    Historie/Watchlist, JSON-RPC-Bridge (python -m ris_core.bridge)
+apps/tui           Terminal-App in Go (Bubble Tea), Binary ris
+apps/tui-textual    alte Textual-App (Referenz, wird nach Parität entfernt)
 apps/macos          SwiftUI/AppKit-App mit gebündeltem ris_core-Prozess
 tests/              pytest (offline; Netz-Smoke-Tests: uv run pytest -m network)
 ```
