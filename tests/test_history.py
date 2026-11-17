@@ -225,3 +225,35 @@ async def test_bridge_history_ops(monkeypatch):
     assert j["norm"] == "KStG 1988 §12" and len(j["hits"]) == 4 and len(events) == 4
     assert [h["date"] for h in j["hits"]] == sorted((h["date"] for h in j["hits"]), reverse=True)
     await b.nav.aclose()
+
+
+def _jud(name):
+    from ris_core.api import parse_judikatur
+    data = json.loads((FIX / "judikatur" / name).read_text())
+    refs = data["OgdSearchResult"]["OgdDocumentResults"]["OgdDocumentReference"]
+    return [parse_judikatur(r["Data"]) for r in (refs if isinstance(refs, list) else [refs])]
+
+
+def test_rechtssatz_date_is_the_decision_not_the_ris_change():
+    (rs,) = _jud("rs0038461.json")
+    assert rs.gz == "4Ob12/63" and rs.date == "1963-06-04"          # RIS field says 2026-09-30
+    assert rs.subtitle.startswith("Rechtssatz · 1963-06-04 · zuletzt angewendet 20")
+    (text,) = _jud("4ob144_24s.json")
+    assert text.doc_type == "Text" and text.date == "2024-09-10"
+
+
+async def test_judikatur_sorted_by_decision_date(monkeypatch):
+    nav = Navigator(Store(":memory:"))
+    (rs,) = _jud("rs0038461.json")
+    (text,) = _jud("4ob144_24s.json")
+
+    async def judikatur(app, norm=None, rechtssaetze=False, size=50, **kw):
+        return [rs, text] if app == "Justiz" else []
+
+    monkeypatch.setattr(nav.ris, "judikatur", judikatur)
+    doc = norm_doc("kstg_12.xml", "ABGB", "§ 879")
+    hits = await hist.judikatur(nav, doc)
+    assert [h.gz for h in hits] == ["4Ob144/24s", "4Ob12/63"]
+    cached = await hist.judikatur(nav, doc)                          # from the store, same order/dates
+    assert [(h.gz, h.date) for h in cached] == [("4Ob144/24s", "2024-09-10"), ("4Ob12/63", "1963-06-04")]
+    await nav.aclose()
