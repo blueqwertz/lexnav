@@ -236,6 +236,7 @@ func (a *App) applyOpened(o rpc.Opened, ctx openCtx) tea.Cmd {
 			return nil
 		}
 		a.session, a.single, a.fassung = nil, o.Doc, ""
+		a.reader.Side = nil
 		a.reader.SetParts([]*Part{{Index: -1, Doc: o.Doc}}, 0, 0, 0)
 		a.activeRef = o.Doc.DocID
 		a.tocOutline = nil
@@ -260,6 +261,7 @@ func (a *App) applyOpened(o rpc.Opened, ctx openCtx) tea.Cmd {
 			return a.toastCmd("", o.Message, "error")
 		}
 		a.session, a.single = o.Session, nil
+		a.reader.Side = nil
 		a.fassung = ""
 		if f, ok := o.Session.Info["fassung"].(string); ok {
 			a.fassung = f

@@ -64,6 +64,62 @@ type Reader struct {
 	layoutOK    bool
 	Focused     bool
 	Placeholder string
+	Side        *SideView // side-by-side comparison: the old version left of the text
+}
+
+// SideView is the left column of a side-by-side comparison. The reader's own document is the
+// right side (newer version, cursor, selection, search); Left has one block per block of it
+// (row by row, style "gap" for an empty cell), wrapped at the same width. Rows take as many
+// lines as the longer side, so paragraphs stay level.
+type SideView struct {
+	Left           []rpc.Block
+	Marks          []rpc.DiffMark // changed spans of the left side ('-')
+	Temp           *TempMark      // Strg+F hit on the left side
+	LTitle, RTitle string
+	text           [][]rune
+	left           []lline // per laid-out line (parallel to Reader.lines)
+}
+
+// lline is one laid-out line of the left side (blk -1: empty).
+type lline struct{ blk, start, end, pad int }
+
+// SetSide shows (or with nil removes) the left column; layout and scroll adapt.
+func (r *Reader) SetSide(s *SideView) {
+	r.Side = s
+	if s != nil {
+		s.text = make([][]rune, len(s.Left))
+		for i, b := range s.Left {
+			s.text[i] = []rune(b.Text)
+		}
+	}
+	r.layoutOK = false
+	r.relayout()
+	r.snapTop()
+}
+
+// ClearTemp removes the temporary search highlights (both sides).
+func (r *Reader) ClearTemp() bool {
+	had := false
+	for _, p := range r.Parts {
+		had = had || p.Temp != nil
+		p.Temp = nil
+	}
+	if r.Side != nil {
+		had = had || r.Side.Temp != nil
+		r.Side.Temp = nil
+	}
+	return had
+}
+
+// sideW: width of each column in side-by-side mode.
+func (r *Reader) sideW() int { return max(20, (max(1, r.W)-gap)/2) }
+
+// bodyH: text rows (side-by-side uses the first row for the column titles).
+func (r *Reader) bodyH() int {
+	if r.Side != nil {
+		return max(1, r.H-1)
+	}
+	return max(1, r.H)
 }
 
 func NewReader() *Reader {
@@ -236,6 +292,9 @@ func (r *Reader) effColWidth() int {
 }
 
 func (r *Reader) TextWidth() int {
+	if r.Side != nil {
+		return r.sideW()
+	}
 	if r.Mode == "kodex" {
 		return r.effColWidth()
 	}
@@ -243,13 +302,13 @@ func (r *Reader) TextWidth() int {
 }
 
 func (r *Reader) NCols() int {
-	if r.Mode != "kodex" {
+	if r.Mode != "kodex" || r.Side != nil {
 		return 1
 	}
 	return max(1, (r.W+gap)/(r.effColWidth()+gap))
 }
 
-func (r *Reader) PageLines() int { return max(1, r.H) * r.NCols() }
+func (r *Reader) PageLines() int { return r.bodyH() * r.NCols() }
 
 func wrapOffsets(text []rune, width, firstPad, restPad int) [][3]int {
 	var out [][3]int
@@ -304,37 +363,75 @@ func (r *Reader) relayout() {
 	r.layoutOK = true
 	width := r.TextWidth()
 	var lines []rline
+	side := r.Side
+	var left []lline
+	empty := lline{blk: -1}
+	spacer := func() {
+		lines = append(lines, rline{fb: -1})
+		left = append(left, empty)
+	}
 	last := -1
 	for i, f := range r.flat {
 		if last >= 0 && f.part != last {
-			lines = append(lines, rline{fb: -1})
+			spacer()
 		} else if len(lines) > 0 && (f.style == "h1" || f.style == "h2" || f.style == "h3" || f.style == "ptitle") &&
 			lines[len(lines)-1].fb != -1 {
-			lines = append(lines, rline{fb: -1})
+			spacer()
 		}
 		last = f.part
-		first, rest := 0, 0
-		if f.style == "li" {
-			lvl := max(1, f.indent)
-			sym := len([]rune(strings.SplitN(string(f.text), " ", 2)[0])) + 1
-			first = 2*(lvl-1) + 1
-			rest = first + min(sym, 6)
-		} else if f.indent > 0 {
-			first, rest = 2*f.indent, 2*f.indent
+		var rl []rline
+		for _, w := range wrapBlock(f.text, f.style, f.indent, width) {
+			rl = append(rl, rline{i, w[0], w[1], w[2]})
 		}
-		for _, w := range wrapOffsets(f.text, width, first, rest) {
-			pad := w[2]
-			if centered[f.style] {
-				pad = max(0, (width-(w[1]-w[0]))/2)
+		var ll []lline
+		if side != nil && f.block < len(side.Left) {
+			lb := side.Left[f.block]
+			for _, w := range wrapBlock(side.text[f.block], lb.Style, lb.Indent, width) {
+				ll = append(ll, lline{f.block, w[0], w[1], w[2]})
 			}
-			lines = append(lines, rline{i, w[0], w[1], pad})
+		}
+		for k := 0; k < max(len(rl), len(ll)); k++ {
+			if k < len(rl) {
+				lines = append(lines, rl[k])
+			} else {
+				lines = append(lines, rline{fb: -1}) // the left side is longer: keep the rows level
+			}
+			if k < len(ll) {
+				left = append(left, ll[k])
+			} else {
+				left = append(left, empty)
+			}
 		}
 		if f.style == "h1" || f.style == "h2" ||
 			(f.style == "meta" && i+1 < len(r.flat) && r.flat[i+1].style != "meta") {
-			lines = append(lines, rline{fb: -1})
+			spacer()
 		}
 	}
 	r.lines = lines
+	if side != nil {
+		side.left = left
+	}
+}
+
+// wrapBlock wraps one block's text: hanging indent for list items, indent per level, centred
+// headings. Returns [start, end, pad] per line.
+func wrapBlock(text []rune, style string, indent, width int) [][3]int {
+	first, rest := 0, 0
+	if style == "li" {
+		lvl := max(1, indent)
+		sym := len([]rune(strings.SplitN(string(text), " ", 2)[0])) + 1
+		first = 2*(lvl-1) + 1
+		rest = first + min(sym, 6)
+	} else if indent > 0 {
+		first, rest = 2*indent, 2*indent
+	}
+	out := wrapOffsets(text, width, first, rest)
+	if centered[style] {
+		for k := range out {
+			out[k][2] = max(0, (width-(out[k][1]-out[k][0]))/2)
+		}
+	}
+	return out
 }
 
 // SetSize changes the text area; layout and scroll adapt.
@@ -376,7 +473,7 @@ func (r *Reader) snapTop() {
 			r.Top += pl
 		}
 	} else {
-		h := max(1, r.H)
+		h := r.bodyH()
 		if cl < r.Top {
 			r.Top = max(0, cl-2)
 		} else if cl >= r.Top+h {
@@ -532,7 +629,7 @@ func (r *Reader) Page(d int) bool {
 	}
 	step := r.PageLines()
 	if r.Mode != "kodex" {
-		step = max(1, r.H-2)
+		step = max(1, r.bodyH()-2)
 	}
 	n := len(r.lines)
 	nt := max(0, min(r.Top+d*step, max(0, n-1)))
@@ -692,9 +789,16 @@ func (r *Reader) PosAt(x, y int) (Pos, bool) {
 	if len(r.lines) == 0 {
 		return Pos{}, false
 	}
-	h := max(1, r.H)
+	h := r.bodyH()
 	c, xin := 0, x
-	if r.Mode == "kodex" {
+	if r.Side != nil {
+		y-- // column titles
+		if xin >= r.sideW()+gap {
+			xin -= r.sideW() + gap
+		} else {
+			xin = 0 // a click on the old version puts the cursor at the start of the row
+		}
+	} else if r.Mode == "kodex" {
 		cw := r.effColWidth() + gap
 		c = max(0, min(r.NCols()-1, x/cw))
 		xin = x - c*cw
@@ -832,6 +936,9 @@ func (r *Reader) View(t Theme, loading string) string {
 		return Box(rows, r.W, r.H, base)
 	}
 	r.relayout()
+	if r.Side != nil {
+		return r.viewSide(t, loading)
+	}
 	h := max(1, r.H)
 	sa, sz, sel := r.selRange()
 	cl := r.lineOf(r.Cursor)
@@ -870,7 +977,9 @@ func (r *Reader) Status() string {
 	page := r.Top/pl + 1
 	pages := max(1, (len(r.lines)+pl-1)/pl)
 	var s string
-	if r.Mode == "kodex" {
+	if r.Side != nil {
+		s = fmt.Sprintf("S. %d/%d", page, pages)
+	} else if r.Mode == "kodex" {
 		s = fmt.Sprintf("Kodex %d×%d · S. %d/%d (geladen)", r.NCols(), r.effColWidth(), page, pages)
 	} else {
 		s = fmt.Sprintf("RIS · S. %d/%d", page, pages)
@@ -879,4 +988,84 @@ func (r *Reader) Status() string {
 		s += " · Auswahl aktiv (1-4 färben)"
 	}
 	return s
+}
+
+// ------------------------------------------------------------------ side-by-side
+
+// viewSide renders the comparison: column titles, then old (left) │ new (right), row by row.
+func (r *Reader) viewSide(t Theme, loading string) string {
+	base := Attr{Fg: t.Fg, Bg: t.Bg}
+	sw := r.sideW()
+	h := r.bodyH()
+	sa, sz, sel := r.selRange()
+	cl := r.lineOf(r.Cursor)
+	sepA := Attr{Fg: t.Muted}
+	title := Attr{Fg: t.Muted, Bold: true, Underline: true}
+	rows := make([]Line, 0, r.H)
+	head := Text(truncate(r.Side.LTitle, sw), title).Fit(sw, Attr{})
+	head.Add(" │ ", sepA)
+	head.AddLine(Text(truncate(r.Side.RTitle, sw), title).Fit(sw, Attr{}))
+	rows = append(rows, head)
+	for y := 0; y < h; y++ {
+		i := r.Top + y
+		var l, rt Line
+		if i < len(r.lines) {
+			rt = r.lineText(t, r.lines[i], r.Focused && i == cl, sa, sz, sel)
+			if i < len(r.Side.left) {
+				l = r.leftLineText(t, r.Side.left[i])
+			}
+		}
+		row := l.Fit(sw, Attr{})
+		row.Add(" │ ", sepA)
+		row.AddLine(rt.Fit(sw, Attr{}))
+		rows = append(rows, row)
+	}
+	if loading != "" && len(rows) > 0 {
+		rows[len(rows)-1] = Text(" "+loading+" ", Attr{Fg: t.Muted, Italic: true}).Fit(r.W, Attr{})
+	}
+	return Box(rows, r.W, r.H, base)
+}
+
+// leftLineText: one line of the old version (struck red where removed, Strg+F hit).
+func (r *Reader) leftLineText(t Theme, ln lline) Line {
+	out := Line{}
+	if ln.blk < 0 || ln.blk >= len(r.Side.text) {
+		return out
+	}
+	text := r.Side.text[ln.blk]
+	style := r.Side.Left[ln.blk].Style
+	raw := text[ln.start:ln.end]
+	p := ln.pad
+	out.Add(strings.Repeat(" ", p), Attr{})
+	out.Add(string(raw), r.blockAttr(t, style))
+	if ln.start == 0 && (style == "abs" || style == "li") {
+		if m := reLead.FindStringIndex(string(text)); m != nil && m[1] > 0 {
+			end := len([]rune(string(text)[:m[1]]))
+			out.Style(p, p+min(end, len(raw)), func(a *Attr) { a.Bold = true })
+		}
+	}
+	for _, dm := range r.Side.Marks {
+		if dm.Block != ln.blk {
+			continue
+		}
+		s, e := max(dm.Start, ln.start), min(dm.End, ln.end)
+		if s < e {
+			out.Style(p+s-ln.start, p+e-ln.start, func(a *Attr) { a.Fg, a.Bg, a.Strike = t.DelFg, t.DelBg, true })
+		}
+	}
+	if tm := r.Side.Temp; tm != nil && tm.Block == ln.blk {
+		s, e := max(tm.Start, ln.start), min(tm.End, ln.end)
+		if s < e {
+			out.Style(p+s-ln.start, p+e-ln.start, func(a *Attr) { a.Fg, a.Bg, a.Underline = t.HlFg, t.Accent, true })
+		}
+	}
+	return out
+}
+
+// LeftText is the old version's text in the rows of the cursor's block (tests, copy).
+func (r *Reader) LeftText(block int) string {
+	if r.Side == nil || block < 0 || block >= len(r.Side.Left) {
+		return ""
+	}
+	return r.Side.Left[block].Text
 }
