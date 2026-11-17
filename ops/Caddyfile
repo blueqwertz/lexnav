@@ -6,6 +6,7 @@
 
 {$LEXNAV_DOMAIN} {
 	tls {$LEXNAV_TLS}
+	header Strict-Transport-Security "max-age=31536000"
 	@private path /metrics /metrics/*
 	respond @private 404
 	reverse_proxy web:8080

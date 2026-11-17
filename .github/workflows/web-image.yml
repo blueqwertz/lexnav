@@ -13,6 +13,23 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.13.8'
+      - name: Audit locked Python web dependencies
+        run: |
+          uv export --locked --extra web --no-dev --no-emit-workspace \
+            --format requirements-txt --quiet -o "$RUNNER_TEMP/web-requirements.txt"
+          uv run --no-project --with pip-audit==2.10.1 pip-audit --disable-pip --no-deps \
+            -r "$RUNNER_TEMP/web-requirements.txt"
+      - name: Audit renderer dependencies
+        working-directory: apps/desktop
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm audit --prod
       - run: docker build --tag "lexnav-web:$GITHUB_SHA" .
       - name: Check the bundled renderer and Python service
         run: |
