@@ -1,25 +1,35 @@
-# LexNav web server (plan W.3). Build: docker build -t lexnav-web .
-# Configuration only through environment variables (see ris_core/web.py, Config.from_env).
+# Build the shared browser renderer and the Python core into one deployable image.
+FROM node:24-bookworm-slim AS renderer
+WORKDIR /src/apps/desktop
+RUN npm install --global pnpm@11.25.0
+COPY apps/desktop/package.json apps/desktop/pnpm-lock.yaml apps/desktop/pnpm-workspace.yaml ./
+RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts
+COPY apps/desktop/ ./
+COPY docs/legal/ /src/docs/legal/
+RUN pnpm exec vite build --config vite.web.config.ts
+
 FROM python:3.12-slim AS build
-COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 WORKDIR /src
-COPY pyproject.toml uv.lock ./
-COPY packages/ris_core/pyproject.toml packages/ris_core/pyproject.toml
-COPY packages/ris_core/src packages/ris_core/src
-COPY README.md LICENSE ./
-RUN uv venv /opt/venv && VIRTUAL_ENV=/opt/venv uv pip install --no-cache "./packages/ris_core[web]"
+COPY pyproject.toml uv.lock README.md LICENSE ./
+COPY packages/ris_core/ packages/ris_core/
+RUN UV_PROJECT_ENVIRONMENT=/opt/venv uv sync --locked --no-dev --extra web --no-editable
+COPY scripts/third_party_notices.py scripts/
+COPY --from=renderer /src/apps/desktop/dist/web/ /srv/web/
+RUN --mount=from=renderer,source=/src/apps/desktop,target=/src/apps/desktop \
+    /opt/venv/bin/python scripts/third_party_notices.py --web --out /srv/web/drittlizenzen
 
 FROM python:3.12-slim
 RUN useradd --system --uid 10001 --home-dir /data lexnav && mkdir /data && chown lexnav /data
 COPY --from=build /opt/venv /opt/venv
+COPY --from=build /srv/web /srv/web
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     LEXNAV_DATA_DIR=/data \
     LEXNAV_WEB_DIR=/srv/web \
     LEXNAV_PORT=8080
-# the static web build (W.2) is mounted or copied to /srv/web
 USER lexnav
 VOLUME /data
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:%s/health'%os.environ.get('LEXNAV_PORT','8080'))"
+HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"
 CMD ["python", "-m", "ris_core.web"]

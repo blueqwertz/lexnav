@@ -12,3 +12,6 @@ apps/desktop/node_modules/
 apps/desktop/out/
 apps/desktop/dist/
 apps/desktop/build/THIRD_PARTY_NOTICES.txt
+
+ops/*.env
+ops/*.env.lock

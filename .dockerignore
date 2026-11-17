@@ -3,8 +3,12 @@
 .tmp
 **/__pycache__
 .pytest_cache
-node_modules
-apps/desktop
+**/node_modules
+apps/desktop/build
+apps/desktop/dist
+apps/desktop/out
 apps/tui
 tests
-docs
+.handoff
+.paperclip
+**/.env*
