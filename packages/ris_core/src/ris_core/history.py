@@ -206,12 +206,20 @@ class NormVersion:
     future: bool = False                # in force only from a later date
     hit: dict = field(default_factory=dict)
 
+    def span(self) -> str:
+        """'30.07.2026 – 31.12.2026', '01.07.1992 – heute' (only the version in force today
+        is open-ended "– heute"), 'ab 01.01.2027' for a future version."""
+        if self.future and not self.valid_to:
+            return f"ab {german(self.valid_from)}"
+        if not self.valid_to:
+            return f"{german(self.valid_from)} – heute" if self.current else f"ab {german(self.valid_from)}"
+        return f"{german(self.valid_from)} – {german(self.valid_to)}"
+
     def label(self) -> str:
-        span = f"{german(self.valid_from)} – {german(self.valid_to) if self.valid_to else 'heute'}"
         by = (self.change or {}).get("label") or self.kundmachung
         what = "geändert durch" if "zuletzt geändert" in self.kundmachung else "Stammfassung"
         tag = "  (nie in Kraft)" if self.never else "  (künftig)" if self.future else "  (geltend)" if self.current else ""
-        return f"{span}  {what} {by}{tag}"
+        return f"{self.span()}  {what} {by}{tag}"
 
 
 def versions_from_hits(hits: list[Hit], section: str, current_doc: str | None = None,
@@ -556,7 +564,7 @@ async def watch_check(nav, emit=None, force: bool = False) -> dict:
 def versions_json(versions: list[NormVersion]) -> list[dict]:
     return [dict(doc_id=v.doc_id, section=v.section, valid_from=v.valid_from, valid_to=v.valid_to,
                  kundmachung=v.kundmachung, change=v.change, xml_url=v.xml_url, web_url=v.web_url,
-                 current=v.current, never=v.never, future=v.future, label=v.label(), hit=v.hit)
+                 current=v.current, never=v.never, future=v.future, label=v.label(), span=v.span(), hit=v.hit)
             for v in versions]
 
 

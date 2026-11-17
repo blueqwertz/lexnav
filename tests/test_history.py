@@ -79,15 +79,20 @@ def test_versions_of_paragraph_33_estg():
     assert never and all(v.valid_to < v.valid_from for v in never)
     (cur,) = [v for v in vs if v.current]
     assert (cur.doc_id, cur.valid_from, cur.valid_to) == ("NOR40279893", "2026-07-30", "2026-12-31")
-    assert vs[-1].future and vs[-1].valid_to is None and vs[-1].label().endswith("(künftig)")
-    assert cur.label().endswith("(geltend)")
+    assert vs[-1].future and vs[-1].valid_to is None
+    assert vs[-1].label() == "ab 01.01.2027  geändert durch BGBl. I Nr. 62/2026  (künftig)"
+    assert "heute" not in vs[-1].label()
+    assert cur.label() == "30.07.2026 – 31.12.2026  geändert durch BGBl. I Nr. 62/2026  (geltend)"
+    assert vs[-3].span() == "01.01.2026 – 29.07.2026" and not vs[-3].current
+    assert sum("heute" in v.label() for v in vs) == 0          # nothing open-ended is in force today
+    assert hist.versions_json(vs)[-2]["span"] == "30.07.2026 – 31.12.2026"
 
 
 def test_versions_879_abgb_current_and_lettered_filtered():
     hits = fixture_hits("abgb_879_versions.json")
     vs = hist.versions_from_hits(hits, "§ 879", current_doc="NOR12018602", today="2026-11-17")
     assert [v.doc_id for v in vs] == ["NOR12018602"] and vs[0].current
-    assert vs[0].label().startswith("01.07.1992 – heute  geändert durch BGBl. Nr. 275/1992")
+    assert vs[0].label() == "01.07.1992 – heute  geändert durch BGBl. Nr. 275/1992  (geltend)"
 
 
 class FakeRis:

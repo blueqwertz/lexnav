@@ -2,6 +2,8 @@ package ui
 
 import (
 	"fmt"
+
+	"github.com/blueqwertz/ris-navigator/apps/tui/internal/rpc"
 	"strings"
 	"testing"
 
@@ -65,7 +67,8 @@ func TestReferencesShowChangeAndExpandHistory(t *testing.T) {
 		t.Fatalf("cursor after expand %d", r.list.Cursor)
 	}
 	drive(t, a, key("down"), key("enter")) // V2
-	if !strings.Contains(a.HeaderText(), "Fassung 2015-01-01") || !strings.Contains(screen(a), "Fassung 01.01.2015 – 31.12.2020") {
+	if !strings.Contains(a.HeaderText(), "Fassung 2015-01-01") || !strings.Contains(screen(a), "Fassung 01.01.2015 – 31.12.2020 ") ||
+		strings.Contains(strings.Split(screen(a), "\n")[0], "(geltend)") {
 		t.Fatalf("version header: %q", strings.Split(screen(a), "\n")[0])
 	}
 	drive(t, a, key("esc"))
@@ -283,3 +286,23 @@ func flatten(cmd tea.Cmd) []tea.Msg {
 	}
 	return []tea.Msg{m}
 }
+
+func TestVersionSpanRule(t *testing.T) {
+	to := "2026-12-31"
+	cases := []struct {
+		v    rpcVersion
+		want string
+	}{
+		{rpcVersion{ValidFrom: "2026-07-30", ValidTo: &to, Current: true}, "30.07.2026 – 31.12.2026"},
+		{rpcVersion{ValidFrom: "2027-01-01", Future: true}, "ab 01.01.2027"},
+		{rpcVersion{ValidFrom: "1992-07-01", Current: true}, "01.07.1992 – heute"},
+		{rpcVersion{ValidFrom: "2027-01-01", Future: true, Span: "ab 01.01.2027"}, "ab 01.01.2027"},
+	}
+	for _, c := range cases {
+		if got := versionSpan(c.v); got != c.want {
+			t.Errorf("%+v: %q want %q", c.v, got, c.want)
+		}
+	}
+}
+
+type rpcVersion = rpc.Version
