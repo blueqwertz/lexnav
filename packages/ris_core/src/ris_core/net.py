@@ -174,7 +174,7 @@ class LimitedTransport(httpx.AsyncBaseTransport):
                 try:
                     r = await self.inner.handle_async_request(request)
                 except httpx.TransportError as e:
-                    self._failed(host, st, f"{e.__class__.__name__}: {e}")
+                    self._failed(host, st, f"{type(e).__name__}: {e}", log_detail=type(e).__name__)
                     log.info("%s %s → %s (%.2fs, in flight %d)", request.method, host,
                              e.__class__.__name__, time.monotonic() - t0, st.in_flight - 1)
                     raise SourceUnavailable(source_of(host), str(e), request) from e
@@ -208,14 +208,14 @@ class LimitedTransport(httpx.AsyncBaseTransport):
         raise AssertionError("unreachable")
 
     @staticmethod
-    def _failed(host: str, st: HostStats, msg: str) -> None:
+    def _failed(host: str, st: HostStats, msg: str, *, log_detail: str | None = None) -> None:
         now = time.time()
         st.failures += 1
         st.last_error = msg
         st.last_failure = now
         if st.down_since is None:
             st.down_since = now
-        log.warning("%s (%s) nicht erreichbar: %s", host, source_of(host), msg)
+        log.warning("%s (%s) nicht erreichbar: %s", host, source_of(host), log_detail or msg)
 
     async def aclose(self) -> None:
         await self.inner.aclose()

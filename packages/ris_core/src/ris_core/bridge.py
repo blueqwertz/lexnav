@@ -1047,7 +1047,7 @@ def excerpt_of(text: str, a: int, b: int, before: int = 48, after: int = 78) -> 
 
 
 # ---------------------------------------------------------------------- main loop
-async def serve(reader_stream, write_line, bridge: Bridge | None = None) -> None:
+async def serve(reader_stream, write_line, bridge: Bridge | None = None, *, on_error=None) -> None:
     bridge = bridge or Bridge()
     tasks: dict[str, asyncio.Task] = {}
 
@@ -1063,6 +1063,8 @@ async def serve(reader_stream, write_line, bridge: Bridge | None = None) -> None
         except asyncio.CancelledError:
             pass
         except Exception as exc:  # noqa: BLE001 – every error goes back to the client
+            if on_error is not None:
+                on_error()
             reply = dict(id=rid, error=str(exc) or type(exc).__name__, error_type=type(exc).__name__)
             src = exc if isinstance(exc, SourceUnavailable) else exc.__cause__
             if isinstance(src, SourceUnavailable):

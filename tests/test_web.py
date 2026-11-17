@@ -68,6 +68,34 @@ def test_health_and_static(tmp_path):
         assert notices.text == "Lizenztexte"
 
 
+def test_operational_metrics_and_logs_exclude_request_contents(tmp_path, caplog):
+    secret = "synthetic-private-query"
+
+    def source_failure(request):
+        raise httpx.ConnectError(secret, request=request)
+
+    async def http_failure(request):
+        raise RuntimeError(secret)
+
+    app = app_for(tmp_path, handler=source_failure, metrics=True)
+    app.add_route("/test-error", http_failure)
+    with TestClient(app) as client:
+        before = client.get("/metrics").json()
+        assert before["errors"] == {"http": 0, "rpc": 0}
+        assert client.get("/test-error", params={"q": secret}).status_code == 500
+        with connect(client) as ws:
+            assert "error" in Rpc(ws).call("invalid-operation")
+            assert client.get("/metrics").json()["connections"] == 1
+        with pytest.raises(net.SourceUnavailable):
+            client.portal.call(app.state.http.get, f"https://data.bka.gv.at/?q={secret}")
+        after = client.get("/metrics").json()
+        assert after["uptime_seconds"] >= before["uptime_seconds"]
+        assert after["errors"] == {"http": 1, "rpc": 1}
+        assert after["sources"]["RIS"] == dict(requests=1, retries=0, failures=1, down=True)
+        assert secret not in json.dumps(after)
+        assert secret not in caplog.text
+
+
 def test_hello_hides_server_paths_and_lists_allowlist(tmp_path):
     with TestClient(app_for(tmp_path)) as c, connect(c) as ws:
         r = Rpc(ws).call("hello")["result"]

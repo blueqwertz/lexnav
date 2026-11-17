@@ -120,6 +120,7 @@ class Config:
     host_rate: float = 5.0                     # outgoing requests per second per source
     host_parallel: int = 4                     # (net.MAX_PER_HOST, LEXNAV_MAX_PER_HOST)
 
+    metrics: bool = False
     account_origin: str = ""
     smtp_host: str = ""
     smtp_port: int = 25
@@ -146,6 +147,7 @@ class Config:
             doc_cache=_int("LEXNAV_DOC_CACHE", 50),
             host_rate=_float("LEXNAV_RATE_PER_HOST", 5.0),
             host_parallel=net.MAX_PER_HOST,
+            metrics=os.environ.get("LEXNAV_METRICS") == "1",
             account_origin=os.environ.get("LEXNAV_ACCOUNT_ORIGIN", "").rstrip("/"),
             smtp_host=os.environ.get("LEXNAV_SMTP_HOST", ""),
             smtp_port=_int("LEXNAV_SMTP_PORT", 25),
@@ -300,7 +302,13 @@ Resolver = Callable[[HTTPConnection], "str | None | Awaitable[str | None]"]
 
 class Headers(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        r = await call_next(request)
+        try:
+            r = await call_next(request)
+        except Exception:
+            log.error("HTTP-Anfrage fehlgeschlagen")
+            r = JSONResponse({"error": "Interner Serverfehler"}, status_code=500)
+        if r.status_code >= 500:
+            request.app.state.errors["http"] += 1
         r.headers.setdefault("X-Content-Type-Options", "nosniff")
         r.headers.setdefault("Referrer-Policy", "no-referrer")
         r.headers.setdefault("X-Frame-Options", "DENY")
@@ -316,6 +324,8 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     users_dir = cfg.data_dir / "users"
     http = make_shared_client(cfg, inner_transport)
     daily = DailyLimiter()
+    started = time.monotonic()
+    errors = {"http": 0, "rpc": 0}
     conns = {"total": 0, "ip": defaultdict(int)}
     accounts = (Accounts(cfg, lambda conn: ip_key(client_ip(conn, cfg.proxy_hops)))
                 if cfg.account_origin and resolve_account is None else None)
@@ -335,6 +345,19 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     async def health(request):
         return JSONResponse(dict(ok=True, protocol=PROTOCOL, version=VERSION,
                                  sources_down=net.down_sources()))
+
+    async def metrics(request):
+        observed = net.status()
+        sources = {}
+        defaults = dict(requests=0, retries=0, failures=0, down=False)
+        for name in sorted(set(net.SOURCES.values())):
+            stats = observed.get(name, {})
+            sources[name] = {key: stats.get(key, default) for key, default in defaults.items()}
+        return JSONResponse(dict(uptime_seconds=time.monotonic() - started,
+                                 connections=conns["total"], errors=errors, sources=sources))
+
+    def rpc_error():
+        errors["rpc"] += 1
 
     async def rpc(ws: WebSocket):
         if not origin_ok(ws):
@@ -426,7 +449,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
 
             out = asyncio.create_task(pump_out())
             try:
-                await serve(read_line, write_line, bridge)
+                await serve(read_line, write_line, bridge, on_error=rpc_error)
             finally:
                 if connection and connection.revoked.is_set():
                     out.cancel()
@@ -452,6 +475,8 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 pass
 
     routes: list = [Route("/health", health), WebSocketRoute("/rpc", rpc)]
+    if cfg.metrics:
+        routes.append(Route("/metrics", metrics))
     if accounts:
         routes.extend(accounts.routes())
     else:
@@ -481,6 +506,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
 
     app = Starlette(routes=routes, lifespan=lifespan)
     app.add_middleware(Headers)
+    app.state.errors = errors
     app.state.config = cfg
     app.state.http = http
     app.state.daily = daily
@@ -496,6 +522,11 @@ def main() -> None:
                         format="%(asctime)s %(name)s %(levelname)s %(message)s")
     # httpx INFO includes full outbound URLs, which may contain search terms.
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+    # Server tracebacks can include exception messages from user requests and sources.
+    logging.getLogger("uvicorn.error").addFilter(
+        lambda record: not record.exc_info or record.exc_info[0] is None
+    )
     uvicorn.run(create_app(cfg), host=cfg.host, port=cfg.port, proxy_headers=False,
                 server_header=False, log_level="warning", access_log=False,
                 ws_max_size=cfg.max_message)
