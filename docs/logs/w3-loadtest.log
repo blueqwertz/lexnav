@@ -2,12 +2,27 @@
   "users": 50,
   "ops": 150,
   "answered": 150,
-  "seconds": 30.2,
-  "hosts": {
-    "data.bka.gv.at": {
-      "requests": 150,
-      "peak_parallel": 1,
-      "max_per_second": 6
+  "seconds": 8.9,
+  "sources": {
+    "EUR-Lex": {
+      "requests": 38,
+      "peak_parallel": 4,
+      "max_per_second": 5
+    },
+    "Findok": {
+      "requests": 38,
+      "peak_parallel": 4,
+      "max_per_second": 5
+    },
+    "Parlament": {
+      "requests": 37,
+      "peak_parallel": 4,
+      "max_per_second": 5
+    },
+    "RIS": {
+      "requests": 37,
+      "peak_parallel": 4,
+      "max_per_second": 5
     }
   },
   "ok": true

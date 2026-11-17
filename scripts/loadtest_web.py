@@ -4,8 +4,8 @@
 
     uv run python scripts/loadtest_web.py [--users 50] [--ops 3] [--rate 5] [--parallel 4]
 
-Passes (exit 0) if per source host the peak of parallel requests stays <= the limit and no
-1-second window has more requests than the rate limit (+1 for window alignment).
+Passes (exit 0) if per source the peak of parallel requests stays <= the limit and no
+1-second window has more requests than the rate limit.
 """
 from __future__ import annotations
 
@@ -22,18 +22,20 @@ import httpx
 import uvicorn
 import websockets
 
-QUERIES = ["§ {n} ABGB", "§ {n} StGB", "Art {n} B-VG", "§ {n} UGB", "§ {n} ZPO", "§ {n} GmbHG"]
+from ris_core.net import source_of
+
+QUERIES = ["§ {n} ABGB", "findok umsatzsteuer {n}", "eur-lex datenschutz {n}", "rv {n} xxvii"]
 
 
 class FakeSources(httpx.AsyncBaseTransport):
-    def __init__(self, latency: float = 0.05):
+    def __init__(self, latency: float = 0.85):
         self.latency = latency
         self.in_flight: dict[str, int] = defaultdict(int)
         self.peak: dict[str, int] = defaultdict(int)
         self.stamps: dict[str, list[float]] = defaultdict(list)
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        h = request.url.host
+        h = source_of(request.url.host)
         self.in_flight[h] += 1
         self.peak[h] = max(self.peak[h], self.in_flight[h])
         self.stamps[h].append(time.monotonic())
@@ -65,10 +67,9 @@ async def user(port: int, n: int, ops: int) -> int:
 async def run(users: int = 50, ops: int = 3, rate: float = 5.0, parallel: int = 4, log=print) -> dict:
     from ris_core import net, web
     net.reset()
-    net.MAX_PER_HOST = parallel
     fake = FakeSources()
-    tmp = tempfile.mkdtemp(prefix="lexnav-load-")
-    cfg = web.Config(data_dir=Path(tmp), host_rate=rate, host_parallel=parallel,
+    tmp = tempfile.TemporaryDirectory(prefix="lexnav-load-")
+    cfg = web.Config(data_dir=Path(tmp.name), host_rate=rate, host_parallel=parallel,
                      limit_anon_day=10_000, max_connections=users + 10, max_connections_per_ip=users + 10)
     app = web.create_app(cfg, inner_transport=fake)
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error", lifespan="on"))
@@ -81,12 +82,14 @@ async def run(users: int = 50, ops: int = 3, rate: float = 5.0, parallel: int = 
     secs = time.monotonic() - t0
     srv.should_exit = True
     await task
-    res = dict(users=users, ops=users * ops, answered=sum(done), seconds=round(secs, 1), hosts={})
+    tmp.cleanup()
+    res = dict(users=users, ops=users * ops, answered=sum(done), seconds=round(secs, 1), sources={})
     for h in sorted(fake.stamps):
-        res["hosts"][h] = dict(requests=len(fake.stamps[h]), peak_parallel=fake.peak[h],
+        res["sources"][h] = dict(requests=len(fake.stamps[h]), peak_parallel=fake.peak[h],
                                max_per_second=fake.max_per_second(h))
-    res["ok"] = all(v["peak_parallel"] <= parallel and v["max_per_second"] <= rate + 1
-                    for v in res["hosts"].values()) and bool(res["hosts"])
+    res["ok"] = all(v["peak_parallel"] <= parallel and v["max_per_second"] <= rate
+                    for v in res["sources"].values()) and set(res["sources"]) == {"RIS", "Findok", "EUR-Lex", "Parlament"}
+    res["ok"] = res["ok"] and res["answered"] == res["ops"]
     log(json.dumps(res, indent=2))
     return res
 
