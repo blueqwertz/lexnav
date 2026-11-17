@@ -53,6 +53,8 @@ function debugHook(): void {
   }
 }
 
+const compactToastOffset = { top: 'calc(16px + env(safe-area-inset-top))' }
+
 let started = false
 
 function startTransport(): void {
@@ -227,7 +229,12 @@ export function App() {
         <StatusBar shortcuts={!compact && !touch} />
         {compact ? <MobileNavigation ready={ready} /> : !desktop && <WebFooter ready={ready} touch={touch} />}
         <Dialogs />
-        <Toaster theme={dark ? 'dark' : 'light'} />
+        <Toaster
+          theme={dark ? 'dark' : 'light'}
+          position={compact ? 'top-center' : undefined}
+          offset={compact ? compactToastOffset : undefined}
+          mobileOffset={compact ? compactToastOffset : undefined}
+        />
       </div>
     </TooltipProvider>
   )
