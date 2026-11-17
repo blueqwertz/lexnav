@@ -105,3 +105,38 @@ async def test_short_names_resolve_to_current_law(nav, text, abbr, section):
     s = await nav.open_law(out.law, out.open_hit)
     d = await nav.law_document(s, s.index_of(out.open_hit.doc_id))     # must not raise (ebene 0.5)
     assert d.blocks
+
+
+async def test_ris_norm_history_and_old_bgbl(nav):
+    """§ 879 ABGB: last change BGBl. Nr. 275/1992 (PDF archive), history from BrKons."""
+    from ris_core import history as hist
+    out = await nav.search("879 abgb", use_ai=False)
+    s = await nav.open_law(out.law, out.open_hit)
+    doc = await nav.law_document(s, s.index_of(out.open_hit.doc_id))
+    assert hist.changed_of(doc)["last"]["label"] == "BGBl. Nr. 275/1992"
+    assert hist.citation(doc) == "§ 879 ABGB idF BGBl 1992/275"
+    versions = await hist.norm_history(nav, doc)
+    assert versions and any(v.current for v in versions)
+    bgbl = await nav.search("bgbl 275/1992", use_ai=False)
+    assert bgbl.open_hit and bgbl.open_hit.doc_id == "1992_275_0"
+    d = await nav.document(bgbl.open_hit)
+    assert any("Fortpflanzungsmedizin" in b.text for b in d.blocks)
+
+
+async def test_ris_estg_33_many_versions_and_diff(nav):
+    from ris_core import history as hist
+    out = await nav.search("33 estg", use_ai=False)
+    s = await nav.open_law(out.law, out.open_hit)
+    doc = await nav.law_document(s, s.index_of(out.open_hit.doc_id))
+    versions = await hist.norm_history(nav, doc)
+    assert len(versions) > 50
+    a, b = versions[-3], versions[-2]
+    da = await hist.version_document(nav, Hit_from(a))
+    db = await hist.version_document(nav, Hit_from(b))
+    d = hist.diff_docs(da, db)
+    assert d["added"] + d["removed"] > 0
+
+
+def Hit_from(v):
+    from ris_core.bridge import hit_from
+    return hit_from(v.hit)

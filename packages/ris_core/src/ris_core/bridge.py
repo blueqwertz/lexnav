@@ -37,6 +37,7 @@ from collections import OrderedDict
 from dataclasses import asdict
 from urllib.parse import urlencode
 
+from . import history as hist
 from .models import Block, Document, Hit, Kind, Query
 from .query import parse
 from .service import LawRef, LawSession, Navigator, Outcome, TocEntry
@@ -189,6 +190,9 @@ class Bridge:
         "marks_add", "marks_remove", "highlights_all", "highlight_open", "projects",
         "project_add_current", "item_open", "item_move", "context", "remember_law",
         "record_position",
+        # BGBl / Fassungen / Judikatur / Watchlist
+        "norm_info", "norm_history", "norm_version", "norm_diff", "law_at", "judikatur",
+        "watch_add", "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
     )
 
     def __init__(self, nav: Navigator | None = None, store: Store | None = None):
@@ -252,7 +256,7 @@ class Bridge:
         return dict(doc_id=doc.doc_id, kind=doc.kind.value, title=doc.title, heading=doc.heading,
                     blocks=[_plain(b) for b in doc.blocks], meta=[list(x) for x in doc.meta],
                     hit=ser_hit(hit), source=web_url(doc), reference=reference,
-                    highlights=self.marks(doc))
+                    highlights=self.marks(doc), changed=hist.changed_of(doc), citation=hist.citation(doc))
 
     # the macOS app's shape: dataclass fields + source/reference/highlights
     def reading(self, doc: Document) -> dict:
@@ -310,8 +314,12 @@ class Bridge:
         return dict(docs=docs, errors=new_errors)
 
     async def session_open(self, law: LawRef, focus: Hit | None = None, focus_doc: str | None = None,
-                           resume: bool = False, fassung: str | None = None) -> dict:
-        s = await self.nav.open_law(law, focus)
+                           resume: bool = False, fassung: str | None = None,
+                           focus_section: str | None = None) -> dict:
+        if fassung:
+            s = await hist.law_at(self.nav, law, fassung)
+        else:
+            s = await self.nav.open_law(law, focus)
         if not s.entries:
             return dict(empty=True, message=f"{law.label}: keine geltenden Bestimmungen "
                                             "(aufgehoben?) – bitte anderes Gesetz wählen")
@@ -322,6 +330,8 @@ class Bridge:
             idx = s.index_of(focus_doc) or 0
         elif resume and (doc_id := self.store.setting(f"pos:{law.gesetzesnummer}")):
             idx = s.index_of(doc_id) or 0
+        if focus_section:
+            idx = next((i for i, e in enumerate(s.entries) if e.section == focus_section), idx)
         key = session_key(s.law)
         if fassung:
             key = f"{key}@{fassung}"
@@ -495,6 +505,8 @@ class Bridge:
         doc = self.docs.get(data.get("doc_id") or "")
         law = s.law if s else None
         hits = await self.nav.references(law, doc)
+        if doc is not None and doc.kind is Kind.NORM and (law is None or law.source == "ris"):
+            hits = hist.change_hits(doc) + hits
         return [ser_hit(h) for h in hits]
 
     # ---- opening (TUI)
@@ -656,6 +668,87 @@ class Bridge:
     async def op_item_move(self, data, emit):
         self.store.project_move(int(data["id"]), int(data["delta"]))
         return self.library()
+
+    # ---- BGBl, Fassungen, Judikatur, Watchlist
+    async def op_norm_info(self, data, emit):
+        return hist.norm_info(self.doc(data["doc_id"]))
+
+    async def op_norm_history(self, data, emit):
+        versions = await hist.norm_history(self.nav, self.doc(data["doc_id"]), refresh=bool(data.get("refresh")))
+        return hist.versions_json(versions)
+
+    async def op_norm_version(self, data, emit):
+        return self.ser_doc(await hist.version_document(self.nav, hit_from(data["hit"])))
+
+    async def _doc_any(self, doc_id: str) -> Document:
+        if doc_id in self.docs:
+            return self.docs[doc_id]
+        d = await hist.document_by_id(self.nav, doc_id)
+        self.remember_doc(d)
+        return d
+
+    async def op_norm_diff(self, data, emit):
+        """Word diff of two versions (doc ids; loaded if needed) as a readable document +
+        marks ({block, start, end, op}) in the client's offset unit."""
+        a, b = await asyncio.gather(self._doc_any(data["a"]), self._doc_any(data["b"]))
+        d = hist.diff_docs(a, b)
+        title = data.get("title") or f"Änderungen {a.title} → {b.title}"
+        doc, marks = hist.diff_document(d, title, b.hit)
+        out = self.ser_doc(doc)
+        for m in marks:
+            text = doc.blocks[m["block"]].text
+            m["start"], m["end"] = self.off_out(text, m["start"]), self.off_out(text, m["end"])
+        out["diff"] = dict(marks=marks, added=d["added"], removed=d["removed"], a=a.doc_id, b=b.doc_id)
+        return out
+
+    async def op_law_at(self, data, emit):
+        law = law_from(data["law"])
+        return await self.session_open(law, fassung=data["date"], focus_section=data.get("section"))
+
+    async def op_judikatur(self, data, emit):
+        doc = self.doc(data["doc_id"])
+        hits = await hist.judikatur(self.nav, doc, refresh=bool(data.get("refresh")), emit=emit)
+        return dict(norm=hist.norm_query(doc), hits=[ser_hit(h) for h in hits])
+
+    async def op_watch_add(self, data, emit):
+        if data.get("doc_id"):
+            return hist.watch_add_norm(self.store, self.doc(data["doc_id"]))
+        s = self.session(data["key"])
+        return hist.watch_add_law(self.store, s.law, s)
+
+    async def op_watch_toggle(self, data, emit):
+        """W: watch the § under the cursor (or the law with law=true); again → stop."""
+        if data.get("law"):
+            s = self.session(data["key"])
+            wid = hist.watch_find(self.store, "law", s.law.gesetzesnummer, "")
+            if wid:
+                hist.watch_remove(self.store, wid)
+                return dict(watching=False, label=s.law.label, list=hist.watch_list(self.store))
+            return hist.watch_add_law(self.store, s.law, s)
+        doc = self.doc(data["doc_id"])
+        h = doc.hit
+        wid = hist.watch_find(self.store, "norm", h.gesetzesnummer if h else "", h.section if h else "")
+        if wid:
+            hist.watch_remove(self.store, wid)
+            return dict(watching=False, label=f"{h.section} {h.abbr or ''}".strip(), list=hist.watch_list(self.store))
+        return hist.watch_add_norm(self.store, doc)
+
+    async def op_watch_remove(self, data, emit):
+        hist.watch_remove(self.store, int(data["id"]))
+        return hist.watch_list(self.store)
+
+    async def op_watch_list(self, data, emit):
+        return hist.watch_list(self.store)
+
+    async def op_watch_check(self, data, emit):
+        return await hist.watch_check(self.nav, emit=emit, force=bool(data.get("force")))
+
+    async def op_watch_seen(self, data, emit):
+        hist.watch_seen(self.store, int(data["id"]))
+        return hist.watch_list(self.store)
+
+    async def op_citation(self, data, emit):
+        return dict(text=hist.citation(self.doc(data["doc_id"])))
 
     # ---- macOS app ops (unchanged shapes)
     async def mac_open_law(self, law, focus=None):
