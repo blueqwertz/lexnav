@@ -52,6 +52,7 @@ type App struct {
 
 	theme       Theme
 	themeSource string
+	storedTheme string
 	detected    string
 	colorfgbg   string
 	envTheme    string
@@ -146,7 +147,7 @@ func (a *App) onHello(h rpc.Hello) tea.Cmd {
 	if n, err := strconv.Atoi(a.setting("ris_width")); err == nil {
 		a.reader.RisWidth = n
 	}
-	a.applyTheme(a.setting("theme"), false)
+	a.applyTheme(a.setting("theme"), true)
 	if !h.AI.Available {
 		a.status = fmt.Sprintf("KI-Fallback aus (%s) – Regeln + Volltext aktiv", rpc.S(h.AI.Error))
 	}
@@ -161,6 +162,9 @@ func (a *App) onHello(h rpc.Hello) tea.Cmd {
 // ---------------------------------------------------------------------- theme
 
 func (a *App) applyTheme(stored string, remember bool) {
+	if remember {
+		a.storedTheme = stored
+	}
 	mode, src := ResolveMode(a.envTheme, stored, a.colorfgbg, a.detected)
 	a.themeSource = src
 	if mode == "light" {
@@ -173,9 +177,6 @@ func (a *App) applyTheme(stored string, remember bool) {
 // SetMode: dark | light | auto (remembered).
 func (a *App) SetMode(mode string) tea.Cmd {
 	a.applyTheme(mode, true)
-	if mode == "auto" {
-		a.applyTheme("", true)
-	}
 	name := "dunkel"
 	if !a.theme.Dark {
 		name = "hell"
@@ -210,18 +211,30 @@ func (a *App) geom() geometry {
 	if !a.summaryVisible {
 		g.sumW = 0
 	}
-	used := g.griffW + 1
-	if g.tocW > 0 {
-		used += g.tocW + 1
+	width := func() int {
+		used := g.griffW + 1
+		if g.tocW > 0 {
+			used += g.tocW + 1
+		}
+		if g.sumW > 0 {
+			used += g.sumW + 1
+		}
+		return a.w - used
 	}
-	if g.sumW > 0 {
-		used += g.sumW + 1
+	// a visible summary squeezes the TOC first, then hides it, and only then itself
+	if g.sumW > 0 && width() < 44 && g.tocW > 20 {
+		g.tocW = 20
 	}
-	g.readerW = a.w - used
-	if g.readerW < 24 && g.sumW > 0 {
-		g.sumW = 0
-		g.readerW = a.w - used + 41
+	if g.sumW > 0 && width() < 40 {
+		g.tocW = 0
 	}
+	if g.sumW > 0 && width() < 30 {
+		g.sumW = max(0, min(g.sumW, a.w-g.griffW-1-1-30))
+		if g.sumW < 24 {
+			g.sumW = 0
+		}
+	}
+	g.readerW = width()
 	return g
 }
 
@@ -254,7 +267,7 @@ func (a *App) update(msg tea.Msg) tea.Cmd {
 		} else {
 			a.detected = "light"
 		}
-		a.applyTheme(a.setting("theme"), false)
+		a.applyTheme(a.storedTheme, false)
 		return nil
 	case resultMsg:
 		if m.handle == nil {
@@ -444,7 +457,7 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 
 func (a *App) cycleFocus(d int) {
 	order := []string{"griff", "toc", "reader"}
-	if a.tocHidden {
+	if a.geom().tocW == 0 {
 		order = []string{"griff", "reader"}
 	}
 	i := 0
