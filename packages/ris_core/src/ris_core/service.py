@@ -633,6 +633,9 @@ class Navigator:
             if len(laws) > 1:
                 return Outcome(q, laws=laws, message="Mehrere Gesetze – bitte wählen")
             law = laws[0]
+        return await self.norm_in_law(q, law)
+
+    async def norm_in_law(self, q: Query, law: LawRef) -> Outcome:
         types = [q.section_type]
         other = "Artikel" if q.section_type == "Paragraph" else "Paragraph"
         if q.section_type != "Anlage":
