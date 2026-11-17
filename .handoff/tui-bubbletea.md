@@ -35,6 +35,8 @@ echten Terminal** – Farben/Maus/Clipboard wurden auf der vps nicht gesehen.
 
 | 410d155 | Strg+F als angedockte Suchleiste: Enter → nächster Treffer hinter dem Cursor (Umlauf mit Hinweis), `n`/`p` (+ ↓/↑, Enter/Shift+Enter) blättern solange die Suche aktiv ist, sonst `n`/`p` = §; `W` in historischen Ansichten gesperrt |
 
+| (frames) | Overlay-Rahmen: unterer Rand ohne Text, Tastenhinweise als gedimmte Zeile im Rahmen, Eingabefelder bis an den Rand; Zeichenbreiten ohne CJK-Doppelbreite |
+
 ## Mac-Test 2026-11-17 (echte Bridge, tmux 120×36)
 
 OK: TOC-Sync, `r`/BGBl, Fassungen, Diff, `J`, `W`/`Strg+W`. Drei gemeldete Bugs sind behoben (Tabelle oben).
@@ -49,6 +51,7 @@ apps/tui/ris                         # bei 80×24 und breit, hell + dunkel
 
 - [ ] **Neu – Strg+F-Leiste:** `879 abgb`, Cursor irgendwo in § 879 → Strg+F `sitten` Enter → springt zum nächsten Treffer *hinter* dem Cursor; `n`/↓/Enter und `p`/↑/Shift+Enter blättern (Zähler 3/17 in Leiste + Kopfzeile, TOC folgt), am Ende Hinweis + Umlauf; Fußzeile „n/p Treffer“; Esc → Cursor bleibt, Fußzeile „n/p §“, `n` = nächster §. Auch `879a`, `hauptstück`. Shift+Enter nur mit Kitty-Protokoll
 - [ ] **Nachtest Bugs:** `J` auf § 879 ABGB (keine 1963er RS oben, Datum = Entscheidung), `33 estg` → `f` (künftige „ab 01.01.2027 (künftig)“, geltende „30.07.2026 – 31.12.2026 (geltend)“), `879 abgb` → `d` (Hinweis-Toast)
+- [ ] **Nachtest Optik:** Strg+G „Springen · StPO“, Quick Search, F2, ?, Strg+P, m, Strg+F – unterer Rand durchgehend `╰───╯`, Hinweise gedimmt in der letzten Innenzeile, Eingabefeld-Hintergrund bis an den Rahmen
 - [ ] Start: Quick Search offen, Statuszeile, Rahmen/Farben der Overlays, Esc in jedem Overlay
 - [ ] TOC-Sync im StPO-Szenario: `238 stpo`, mit `j` in § 240 → Kopfzeile + markierte TOC-Zeile § 240, TOC mittig; ebenso Mausrad, `n`/`p`, Leertaste, Sprung aus der Suche
 - [ ] Kodex mehrspaltig bei breitem Terminal (z. B. 200 Spalten), `t`, `[` `]`

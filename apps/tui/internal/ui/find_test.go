@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/teatest/v2"
 )
 
@@ -221,3 +222,54 @@ func TestTeaFindBar(t *testing.T) {
 	}
 	_ = fmt.Sprint
 }
+
+// Every overlay: unbroken bottom border, hints as the last inner line, input fields edge to
+// edge (all lines of a box have the same width), at 80×24 and 120×36.
+func TestOverlayFramesClean(t *testing.T) {
+	for _, sz := range [][2]int{{80, 24}, {120, 36}} {
+		f := newFake()
+		f.withStPO()
+		a := newTestApp(f, sz[0], sz[1])
+		openStPO(t, f, a, "238")
+		for _, k := range []string{"/", "?", "f2", "ctrl+p", "ctrl+g", "ctrl+f", "m"} {
+			drive(t, a, key(k))
+			o := a.top()
+			if o == nil {
+				f.handlers["highlights_all"] = func(map[string]any, func(any)) (any, error) { return []any{}, nil }
+				drive(t, a, key(k))
+				o = a.top()
+			}
+			box := strings.Split(ansiStrip(o.View(a)), "\n")
+			last := box[len(box)-1]
+			if !strings.HasPrefix(last, "╰") || !strings.HasSuffix(last, "╯") || strings.Trim(last, "╰─╯") != "" {
+				t.Fatalf("%v %s: bottom border %q", sz, k, last)
+			}
+			w := len([]rune(box[0]))
+			for i, l := range box {
+				if len([]rune(l)) != w {
+					t.Fatalf("%v %s: line %d width %d != %d: %q", sz, k, i, len([]rune(l)), w, l)
+				}
+			}
+			hint := box[len(box)-2]
+			if !strings.Contains(hint, "Esc") {
+				t.Fatalf("%v %s: hints not the last inner line: %q", sz, k, hint)
+			}
+			drive(t, a, key("esc"))
+		}
+		// input field background reaches the border
+		drive(t, a, key("ctrl+g"))
+		raw := strings.Split(a.top().View(a), "\n")[1]
+		if !strings.Contains(raw, sgrColor(a.theme.Panel, false)+"m │") && !strings.Contains(raw, "48;2") {
+			t.Fatalf("no field background")
+		}
+		in := NewInput("ph", "")
+		fieldRow := a.frame("x", "h", 40, []Line{in.View(36, Attr{Bg: a.theme.Panel}, Attr{Bg: a.theme.Panel})})
+		row := strings.Split(fieldRow, "\n")[1]
+		if strings.Count(row, sgrColor(a.theme.Surface, false)) != 2 { // only the two border cells use the surface
+			t.Fatalf("field padding not in field colour: %q", row)
+		}
+		drive(t, a, key("esc"))
+	}
+}
+
+func ansiStrip(s string) string { return ansi.Strip(s) }

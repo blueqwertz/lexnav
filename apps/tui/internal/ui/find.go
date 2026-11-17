@@ -59,7 +59,7 @@ func (f *findBar) Busy() bool   { return f.busy }
 
 // Dock: rows the bar takes above the footer (the main area shrinks by that much).
 func (f *findBar) Dock(a *App) int {
-	return 4 + f.listRows(a)
+	return 5 + f.listRows(a) // border 2 · field · status · rows · hints
 }
 
 func (f *findBar) listRows(a *App) int {
