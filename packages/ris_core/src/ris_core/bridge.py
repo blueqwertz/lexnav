@@ -44,7 +44,7 @@ from .service import LawRef, LawSession, Navigator, Outcome, TocEntry
 from .store import Store
 
 PROTOCOL = 1
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 BATCH = 4            # §§ per extension of the reading stream (as in the Textual app)
 DOC_CACHE = 600      # documents kept for marks/references/diff
 
@@ -204,6 +204,7 @@ class Bridge:
         self.sessions: dict[str, LawSession] = {}
         self.docs: OrderedDict[str, Document] = OrderedDict()
         self.doc_errors: set[tuple[str, str]] = set()
+        self.side_left: dict[str, Document] = {}  # side-by-side: right doc id → old side
 
     # ------------------------------------------------------------------ offsets in/out
     def off_out(self, text: str, off: int) -> int:
@@ -502,7 +503,7 @@ class Bridge:
                     ai=dict(available=bool(llm.available), name=getattr(llm, "name", None),
                             error=getattr(llm, "error", None)),
                     settings={k: st.setting(k) for k in
-                              ("theme", "mode", "col_width", "ris_width", "project", "start_search")},
+                              ("theme", "mode", "col_width", "ris_width", "project", "start_search", "compare_layout")},
                     db=str(getattr(st, "path", "")))
 
     async def op_ping(self, data, emit):
@@ -627,6 +628,14 @@ class Bridge:
     async def op_doc_search(self, data, emit):
         doc = self.doc(data["doc_id"])
         ms = self.search_doc(doc, data["text"])
+        left = self.side_left.get(doc.doc_id)
+        if left is not None:  # side-by-side comparison: the old version (left) too
+            for m in ms:
+                m["side"] = "new"
+            old = self.search_doc(left, data["text"])
+            for m in old:
+                m["side"], m["doc_id"] = "old", doc.doc_id
+            ms = sorted(ms + old, key=lambda m: (m["block"], m["side"] != "old", m["start"]))[:500]
         if ms:
             emit(ms)
         return dict(checked=1, total=1, failures=0, limited=len(ms) >= 500, complete=True, matches=len(ms))
@@ -773,7 +782,25 @@ class Bridge:
             text = doc.blocks[m["block"]].text
             m["start"], m["end"] = self.off_out(text, m["start"]), self.off_out(text, m["end"])
         out["diff"] = dict(marks=marks, added=d["added"], removed=d["removed"], a=a.doc_id, b=b.doc_id)
+        if data.get("side"):
+            out["side"] = self.side_out(a, b, title)
         return out
+
+    def side_out(self, a: Document, b: Document, title: str) -> dict:
+        """Side-by-side comparison (paragraph-aligned): `doc` is the right side (new version,
+        blocks aligned row by row, 'gap' where only the old side has a paragraph), `left` the
+        old side's blocks, `marks` {block, start, end, op, side: old|new}. The right document is
+        remembered, so Strg+F (`doc_search`) works on it – and searches the left side, too."""
+        rdoc, ldoc, marks = hist.side_documents(hist.side_by_side(a, b), title, b.hit)
+        out = self.ser_doc(rdoc)
+        out["highlights"] = []  # stored highlights belong to the real §, not to the aligned rows
+        self.side_left[rdoc.doc_id] = ldoc
+        while len(self.side_left) > 50:
+            self.side_left.pop(next(iter(self.side_left)))
+        for m in marks:
+            text = (ldoc if m["side"] == "old" else rdoc).blocks[m["block"]].text
+            m["start"], m["end"] = self.off_out(text, m["start"]), self.off_out(text, m["end"])
+        return dict(doc=out, left=[_plain(x) for x in ldoc.blocks], marks=marks)
 
     async def op_law_at(self, data, emit):
         law = law_from(data["law"])
