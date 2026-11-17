@@ -5,3 +5,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .DS_Store
+
+apps/macos/.build/
+apps/tui/ris
+apps/tui/dist/

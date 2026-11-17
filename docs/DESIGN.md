@@ -1,7 +1,7 @@
 # ris-navigator – Design
 
 Schneller Laptop-Zugang zum österreichischen RIS (OGD-API v2.6): Gesetze, Entscheidungen,
-BGBl, Regierungsvorlagen. Terminal-App (TUI); eine GUI ist vorerst zurückgestellt.
+BGBl, Regierungsvorlagen. Native macOS-App und Terminal-App (TUI) mit gemeinsamem Kern.
 
 ## Repo-Layout (uv-Workspace)
 
@@ -10,12 +10,66 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   api.py                # RIS-OGD-Client (httpx, async)
   xmlparse.py           # RIS-XML -> Blöcke (Überschrift, Absatz, Ziffer, …)
   query.py              # Quick-Search: Freitext -> präzise Anfrage(n) (regelbasiert)
-  llm.py                # optionaler KI-Fallback für Freitext, den die Regeln nicht verstehen
+  jev.py                # KI-Fallback für Freitext: Jev (TypeSafe), typisierte Fragen -> Query
+  lawcatalog.py         # Gesetzeskatalog (Kürzel, Titel, Rechtsgebiet, Themen) für die Vorauswahl
+  llm.py                # alter Claude-Fallback (RIS_NAVIGATOR_AI=claude)
   shrinkwrap.py         # KI-Zusammenfassungen von api.shrinkwrap.legal
+  findok.py             # BMF Findok (Richtlinien, BFG, Erlässe) – JSON/SSE-API
+  parlament.py          # Regierungsvorlagen (Parlament-API), betroffene Gesetze
+  eurlex.py             # EU-Recht: CELEX-Regeln, Cellar-SPARQL, EU-HTML -> Artikel
+  htmlblocks.py         # HTML (Findok, Parlament) -> Blöcke
   store.py              # SQLite: Cache, Gesetzes-Index, Markierungen, Projekte
   service.py            # Fassade: resolve(), open_law(), prefetch, …
-apps/tui/               # Textual-App  (ris-tui)
+  history.py            # Änderungs-BGBl je §, Fassungen, Diff, Stichtag, Judikatur zum §, Watchlist
+  bridge.py             # JSON-RPC über stdin/stdout für die Frontends (python -m ris_core.bridge)
+apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Binary ris
+  cmd/ris               # Start: Repo finden, Bridge starten, Programm laufen lassen
+  internal/rpc          # Bridge-Client (Prozess, Requests, Events, Cancel) + Datentypen
+  internal/ui           # Root-Model, Reader, Panels, Overlays, Theme, Abläufe
+apps/macos/             # SwiftUI-Fenster, AppKit-Textansicht, Python-Brücke zum Kern
 ```
+
+Die macOS-App startet einen mitgelieferten, dauerhaften Python-Prozess beim ersten Zugriff.
+Die Oberfläche sendet asynchrone JSON-Anfragen über Pipes. Suche und Dokumentzugriffe
+können abgebrochen werden. Beim Lesen lädt der Reader jeweils eine angrenzende Bestimmung,
+sobald sie sich dem sichtbaren Bereich nähert. Der Text wird in die bestehende AppKit-Ansicht
+eingefügt. Beim Einfügen oberhalb der Leseposition bleibt die sichtbare Zeile stehen.
+Treffervorschauen bei der Gesetzessuche erscheinen in Gruppen,
+während der Prozess weitere Bestimmungen durchsucht. Beide Oberflächen greifen direkt auf
+dieselbe SQLite-Datenbank zu. Der App-Build bündelt den Kern unabhängig von der TUI.
+
+## Frontend ↔ Bridge ↔ ris_core
+
+```
+ ris (Go, Bubble Tea)  ──stdin──▶  python -m ris_core.bridge  ──▶  Navigator / Store / history
+   tea.Cmd je Aufruf   ◀─stdout──   ein asyncio-Task je Request      (RIS, Findok, Parlament, Cellar)
+```
+
+* **Ein Kern, keine Logik in Go.** Netz, Parsing, Quick-Search-Regeln, Jev, Store, Historie und
+  auch die Orchestrierung der alten Textual-App (Lesefenster ±§§, Fehler-Platzhalter mit
+  einmaligem Toast, Wiederfinden von Markierungen nach Novellen, Gesetzeswahl merken erst nach
+  Erfolg) liegen in Python. Go rendert und verwaltet nur UI-Zustand.
+* **Protokoll** (Version 1, `bridge.py`): eine JSON-Zeile je Nachricht.
+  Request `{"id","op","data"}` → genau eine Antwort `{"id","result"}` oder
+  `{"id","error","error_type"}`; dazwischen beliebig viele `{"id","event"}` (Fortschritt,
+  Streaming: Strg+F-Treffer, Überschriften, Judikatur je Gericht, Watchlist-Prüfung);
+  `{"cancel": id}` beendet einen Request ohne Antwort (Esc in der Suche). Jeder Request ist ein
+  eigener Task, langsame Netzaufrufe blockieren nichts. stdout gehört nur dem Protokoll
+  (Bibliotheks-Ausgaben werden auf stderr umgeleitet, Go zeigt die letzte stderr-Zeile, wenn die
+  Bridge stirbt).
+* **Einheiten:** Textoffsets (Markierungen, Suchtreffer, Diff-Marken) zählen je Block-Text in der
+  Einheit aus `hello {"units"}`: `utf16` (Standard, Swift/`NSString`) oder `codepoint`
+  (= Go-Runen = Python-`str`-Index; die Go-App nutzt das). Alle anderen Felder sind normales JSON.
+* **Kompatibilität:** Die Ops der macOS-App (`search`, `open_law`, `open_hit`, `open_entry`,
+  `toc`, `search_law`, `summary`, `library`, `add_marks`, …) behalten ihre Form;
+  `apps/macos/Backend/bridge.py` ist nur noch ein Einstieg in `ris_core.bridge`. Die Swift-App
+  schickt kein `hello`, bleibt also bei UTF-16 (auf der vps nicht baubar, nur so dokumentiert).
+* **Go-Seite:** ein Root-Model (`*ui.App`) mit Layout (Kopfzeile · Griffband · TOC · Reader ·
+  Zusammenfassung · Fußzeile), Overlay-Stack (Esc schließt immer, Tasten gehen nie an den Reader
+  durch) und Toasts; Overlays/Toasts werden mit dem Lip-Gloss-Compositor über den Hauptschirm
+  gelegt. Jeder Bridge-Aufruf ist ein `tea.Cmd`, Ergebnisse kommen als Nachricht zurück.
+  Der **Cursor** bestimmt den aktuellen § (TOC-Zeile, Kopfzeile, gemerkte Leseposition);
+  Scrollen zieht den Cursor in den sichtbaren Bereich nach.
 
 ## Quick Search – Prinzip
 
@@ -35,20 +89,32 @@ Der Nutzer tippt, was er im Kopf hat. Der Kern übersetzt das in **genaue** RIS-
 | `RS0014510` | Rechtssatz | `Rechtssatznummer=` |
 | `ECLI:AT:OGH0002:…` | ECLI | Gericht aus ECLI, Suche nach GZ/ECLI |
 | `rv erbrechts-änderungsgesetz` | Regierungsvorlage | `RegV&Titel=` |
-| alles andere | KI-Fallback | LLM liefert strukturierte Absicht (JSON) -> wieder präzise Anfrage; ohne KI: Volltextsuche |
+| alles andere | Jev-Fallback | geschlossene Entscheidungen (Art, Gesetz, §, Gericht) -> präzise Anfrage; ohne Key: Volltextsuche |
 
 Die Regeln sind deterministisch und offline; die KI ist nur Fallback und gibt nie direkt
 Treffer aus, sondern nur Suchparameter, die dann gegen das RIS laufen.
 
-Grenze: OGD-Metadaten der Regierungsvorlagen haben keine GP/Beilagen-Nummer –
-`RV 1234 BlgNR XXVII. GP` kann daher nur über Titel/Volltext gefunden werden.
+Jev (TypeSafe, „System One“) beantwortet nur typisierte Fragen (Choice/Noul/Score) über einen
+State und liefert kalibrierte Wahrscheinlichkeiten. Umsetzung nach den TypeSafe-Patterns:
+*speculative fan-out* (alle Fragen in einem Request, Code ignoriert Unpassendes),
+*companion Noul* statt „keine der Optionen“, *pre-parsed values* (§-Kandidaten per Regex, Jev
+wählt nur aus), *routing by probability* (Schwelle auf der Wahrscheinlichkeit der Option, auf
+die gehandelt wird; zusammengesetzt über das Minimum der Teilentscheidungen). Der State ist
+klein (Eingabe + offenes Dokument + Griffband + zuletzt gesuchte Gesetze), weil irrelevanter
+Kontext Jev laut Doku Genauigkeit kostet. Bei mehr als 255 Gesetzes-Kandidaten wäre eine
+hierarchische Auswahl (erst Rechtsgebiet, dann Gesetz) nötig; mit dem jetzigen Katalog
+(~190 Einträge, vorgefiltert auf ≤ 60) nicht.
+
+Regierungsvorlagen mit Nummer (`RV 958 d.B. XXVII. GP`) kommen direkt aus der Parlament-API,
+Titelsuche über die RV-Listen der letzten Gesetzgebungsperioden, ältere über RIS `RegV`.
 
 ## Gesetze lesen
 
-* Öffnen von § 533 lädt sofort § 533 und die Nachbarn (Bereichsabfrage) und baut im
-  Hintergrund das ganze Inhaltsverzeichnis (alle §§ des Gesetzes, seitenweise, gecacht).
-* Ein Hintergrund-Worker holt fortlaufend die umliegenden Paragraphen (±N) – Weiterblättern
-  ohne Wartezeit. Der Reader zeigt einen durchgehenden Textstrom.
+* Beim Öffnen erscheint die Zielbestimmung, sobald ihr Text geladen ist. Der Reader ergänzt
+  die Nachbarbestimmungen in beiden Richtungen, während das Inhaltsverzeichnis im Hintergrund
+  vervollständigt und gecacht wird.
+* `Strg+G` filtert das Inhaltsverzeichnis nach Nummer oder Überschrift. `Strg+F` durchsucht
+  die Texte des offenen Gesetzes in kleinen Gruppen und zeigt die Treffer fortlaufend an.
 * Darstellung umschaltbar:
   * **Kodex-Style**: schmale Spalten (~42 Zeichen), mehrspaltig, seitenweises Blättern.
   * **RIS-Style**: eine Spalte, breiter, zeilenweises Scrollen.
@@ -68,6 +134,55 @@ Dokument-ID) wird die Markierung über den Text wiedergefunden.
 
 Projekt = Sammlung von Gesetzen (+ Entscheidungen). Links das **Griffband** (Register-Tabs
 wie im Kodex, `alt+1…9`), daneben das **Inhaltsverzeichnis** des aktiven Gesetzes.
+
+## Quellen außerhalb des RIS
+
+Alle Quellen laufen über dasselbe Sitzungsmodell (`LawSession`: Inhaltsverzeichnis + Dokumente,
+n/p, Prefetch, Markierungen, Griffband); die Quelle steckt im Schlüssel:
+
+| Schlüssel | Quelle | Einträge |
+|---|---|---|
+| `10001622` | RIS Bundesrecht | §§ / Artikel |
+| `findok:EStR 2000` | Findok-Richtlinie | Abschnitte (Rz-Bereiche) |
+| `parl:XXVII:I:951` | Regierungsvorlage | Überblick, Gesetzestext, Vorblatt, Erläuterungen, … |
+| `eu:32016R0679` | EU-Rechtsakt | Titel/Erwägungsgründe, Art 1…n, Anhänge (konsolidiert) |
+| `eu:12016E` | AEUV / EUV / GRC | Artikel (je ein Cellar-Werk, `12016E267`) |
+
+EU: `eurlex.py` übersetzt Eingaben offline in CELEX-Nummern (Kurztitel-Tabelle, `VO 2016/679`,
+alte Zählung `95/46/EG`, `C-311/18` → `62018CJ0311`, Schlussanträge `CC`, Beschlüsse `CO`).
+Metadaten, ECLI, konsolidierte Fassungen und auslegende Rechtsprechung kommen per SPARQL;
+der Text per Content Negotiation von `publications.europa.eu/resource/celex/…`
+(`Accept-Language: deu`). EUR-Lex selbst ist nur Rückfall – dessen Bot-Schutz blockiert Skripte
+teilweise. Das HTML (Amtsblatt `oj-*`, konsolidiert `title-article-norm`/Grid-Listen,
+Urteile `coj-*`, COM `Titrearticle`) wird in Blöcke und Artikel zerlegt und gecacht.
+Artikel-IDs (`eu:32016R0679#art6`) sind versionsunabhängig, Markierungen bleiben also über
+neue Fassungen hinweg erhalten (sonst Wiederfinden über den Text).
+
+## Änderungen, Fassungen, Watchlist (`history.py`)
+
+* **Letzte Änderung je §:** `Kundmachungsorgan` des §-Dokuments (`JGS Nr. 946/1811 zuletzt
+  geändert durch BGBl. I Nr. 110/2025`) + `Inkrafttretensdatum` → „geändert durch … (in Kraft …)“,
+  Zitat „§ 879 ABGB idF BGBl 1992/275“. BGBl vor 2004 öffnen direkt aus dem PDF-Archiv
+  (`BgblPdf`, ID `1992_275_0`; `BgblAlt` filtert die Nummer nicht). Vom BGBl führt `r` zur RV
+  (Metadaten `Regierungsvorlage` + `Gesetzgebungsperiode`).
+* **Historie:** BrKons-Suche nach Gesetzesnummer + § **ohne** `Fassung.FassungVom` liefert alle
+  Fassungen (je eigenes Kundmachungsorgan, In-/Außerkrafttreten). Geltend = heute in Kraft;
+  künftige und „nie in Kraft“ (gleichtägig ersetzt) werden markiert. Gecacht 24 h (`hist:`).
+* **Diff:** `difflib` über Wort-Token beider Fassungen mit Block-Trennern → Blöcke mit
+  `=`/`-`/`+`-Segmenten; Go zeigt sie im Reader (rot/durchgestrichen, grün/unterstrichen).
+* **Stichtag:** TOC mit `Fassung.FassungVom` – wird nicht als TOC des Gesetzes gespeichert.
+* **Judikatur zum §:** RIS-Judikatur `Norm=ABGB §879` für Justiz, VwGH, VfGH, BVwG parallel,
+  gestreamt, neueste zuerst, gecacht 24 h.
+* **Watchlist:** Tabelle `watch`; § = Dokumentnummer der geltenden Fassung (neue Fassung → neue
+  Nummer), Gesetz = Menge der Dokumentnummern. Prüfung beim Start im Hintergrund (≤ alle 6 h),
+  „gesehen“ übernimmt den neuen Stand; aus der Übersicht führt Enter zum Diff alt → neu.
+
+## Darstellung
+
+`apps/tui/internal/ui/theme.go`: Themes `ris-dark`/`ris-light` (Paletten wie zuvor in Textual)
+plus Diff-Farben; alle Farben (Markierungen, Badges, Register, Rz, Diff) kommen aus dem Theme.
+Kontraste prüft `TestThemeToggleAndContrast`. Modus: `RIS_NAVIGATOR_THEME` > gespeichert >
+`COLORFGBG` > Terminal-Hintergrund (OSC 11 über Bubble Tea) > dunkel.
 
 ## Speicherort
 
