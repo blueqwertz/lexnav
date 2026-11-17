@@ -160,7 +160,8 @@ export function App() {
     document.documentElement.classList.toggle('dark', dark)
     document.documentElement.classList.toggle('lexnav-web', !desktop)
     document.documentElement.classList.toggle('web-touch', touch)
-  }, [dark, desktop, touch])
+    document.documentElement.classList.toggle('web-compact', compact)
+  }, [compact, dark, desktop, touch])
 
   // remember the split (documents of both sides) while reading
   useEffect(() => {
