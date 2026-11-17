@@ -178,8 +178,8 @@ mit PWA auf iOS erst ab Installation möglich – nicht Teil von 2W.
 
 ## Last am RIS und den anderen Quellen
 
-- Gemeinsamer Cache: Ein Gesetz, das 100 Nutzer öffnen, wird einmal geladen.
-- Eine Lastgrenze je Quelle (Richtwert: höchstens 4 parallele Abrufe und 5 Abrufe/Sekunde je Host),
+- Gemeinsamer Cache: Der Server verwendet vorhandene Cache-Einträge für alle Nutzer wieder.
+- Eine Lastgrenze je Quelle (Richtwert: höchstens 4 parallele Abrufe und 5 Abrufe/Sekunde über alle Hosts derselben Quelle),
   Backoff bei 429/503 mit `Retry-After` (zusammen mit 4.3). W.3 weist mit 50 simulierten Nutzern
   nach, dass die Grenze hält (Log).
 - `session_prefetch` (Vorladen beim Scrollen) zählt mit und wird bei voller Grenze zurückgestellt.
@@ -279,3 +279,41 @@ die sichtbaren Dokumente erneut, damit der Reader wieder weitere Abschnitte lade
 - W.3: genaue Allow-Liste der Ops, Messung Speicher je Verbindung, Werte der Lastgrenze.
 - W.8: OWASP-ASVS-Stufe-1-Prüfliste in diesem Dokument.
 - Sync Desktop ↔ Web (Anmeldung in der Desktop-App mit dem Konto): nach Phase 3, optional.
+
+## W.4 mit lokalem Mail-Empfänger starten
+
+Den Web-Build mit `pnpm build:web` in `apps/desktop` erzeugen. Aus dem Repo-Wurzelverzeichnis
+einen lokalen SMTP-Empfänger starten, zum Beispiel Mailpit:
+
+```sh
+docker run --rm --name lexnav-mailpit \
+  -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+```
+
+Der Kern liefert Oberfläche und Kontoseiten am selben Origin aus:
+
+```sh
+uv sync --locked --extra web
+LEXNAV_DATA_DIR="$PWD/.tmp/lexnav-web-dev" LEXNAV_HOST=127.0.0.1 \
+  LEXNAV_WEB_DIR="$PWD/apps/desktop/dist/web" \
+  LEXNAV_ACCOUNT_ORIGIN=http://127.0.0.1:8080 \
+  LEXNAV_SMTP_HOST=127.0.0.1 LEXNAV_SMTP_PORT=1025 \
+  uv run --locked --extra web python -m ris_core.web
+```
+
+In der App unter `http://127.0.0.1:8080/` **Konto** öffnen und eine Testadresse eingeben.
+Der Link liegt unter `http://127.0.0.1:8025/` im Mailpit-Postfach. Bei Vite den Origin des
+Browsers setzen, etwa `LEXNAV_ACCOUNT_ORIGIN=http://127.0.0.1:5173`; Vite leitet `/account` und
+`/rpc` an den Kern weiter. Ohne `LEXNAV_ACCOUNT_ORIGIN` läuft der Server im Gastbetrieb.
+`LEXNAV_MAIL_FROM` setzt den Absender und `LEXNAV_SMTP_STARTTLS=1` aktiviert STARTTLS zum Relay.
+
+Konten und Tageslimits laufen in einem Serverprozess. Der lokale Test verwendet versionierte
+Testtexte. Für die nächste Abnahme sind ein tatsächlich zustellender SMTP-Relay mit Absender,
+die HTTPS-Domain und die rechtliche Freigabe der Web-Texte offen.
+
+### Serverprüfung
+
+`uv run --locked --extra web python scripts/loadtest_web.py --users 50` verwendet lokale
+Testtransporte für RIS, Findok, EUR-Lex und Parlament. Der Test misst ausgehende Abrufstarts
+und parallele Abrufe an diesen Transporten. Die echten Cache-Trefferquoten in 4.3 brauchen
+repräsentative Nutzungsdaten und bleiben separat offen.
