@@ -1,0 +1,35 @@
+services:
+  web:
+    image: ${LEXNAV_IMAGE:?Set an image tagged with its Git SHA}
+    restart: unless-stopped
+    environment:
+      LEXNAV_ALLOWED_ORIGINS: ${LEXNAV_ORIGIN:?Set the HTTPS origin}
+      LEXNAV_ACCOUNT_ORIGIN: ${LEXNAV_ORIGIN}
+      LEXNAV_PROXY_HOPS: "1"
+      LEXNAV_METRICS: "1"
+      LEXNAV_SMTP_HOST: ${LEXNAV_SMTP_HOST:-}
+      LEXNAV_SMTP_PORT: ${LEXNAV_SMTP_PORT:-25}
+      LEXNAV_SMTP_STARTTLS: ${LEXNAV_SMTP_STARTTLS:-1}
+      LEXNAV_MAIL_FROM: ${LEXNAV_MAIL_FROM:-lexnav@localhost}
+    volumes:
+      - user-data:/data
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+  tls:
+    image: caddy:2.10
+    restart: unless-stopped
+    environment:
+      LEXNAV_DOMAIN: ${LEXNAV_DOMAIN:?Set the TLS hostname}
+      LEXNAV_TLS: ${LEXNAV_TLS:?Set internal or the ACME contact email}
+    ports:
+      - "${LEXNAV_BIND:-127.0.0.1}:${LEXNAV_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+    logging: *logging
+volumes:
+  user-data:
+  tls-data:

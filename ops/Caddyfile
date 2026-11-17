@@ -1,0 +1,12 @@
+{
+	log {
+		exclude http.log.access http.log.error http.handlers.reverse_proxy
+	}
+}
+
+{$LEXNAV_DOMAIN} {
+	tls {$LEXNAV_TLS}
+	@private path /metrics /metrics/*
+	respond @private 404
+	reverse_proxy web:8080
+}
