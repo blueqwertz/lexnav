@@ -2,6 +2,8 @@
 // Every function takes the id of the pane that asks; answers go to that pane only.
 
 import { errText, isCancel, SEARCH_TIMEOUT } from '@/lib/rpc'
+import { OFFLINE_SEARCH } from '@/lib/offline'
+import { host } from '@/lib/host'
 import { notify } from '@/lib/notify'
 import { truncate } from '@/lib/text'
 import {
@@ -136,6 +138,10 @@ export function followReference(pid: number, h: Hit): void {
 }
 
 export function searchAndOpen(pid: number, q: string): void {
+  if (!host().desktop && !navigator.onLine) {
+    notify(OFFLINE_SEARCH, 'warning')
+    return
+  }
   busy(pid, 1)
   rpc()
     .call<Outcome>('search', { text: q, context: searchContext(pid) }, { timeoutMs: SEARCH_TIMEOUT })

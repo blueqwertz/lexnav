@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { OFFLINE_SEARCH } from '@/lib/offline'
+import { notify } from '@/lib/notify'
 import { run } from '@/features/commands'
 import { cursorDoc, pushDialog, set, useApp } from '@/state/store'
 import { Button } from './ui/button'
@@ -7,7 +9,7 @@ import { legalTitles } from './WebFooter'
 import { Toc } from './Toc'
 import { Sidebar } from './Sidebar'
 
-export function MobileNavigation({ ready }: { ready: boolean }) {
+export function MobileNavigation({ ready, offline }: { ready: boolean; offline: boolean }) {
   const [sheet, setSheet] = useState<'toc' | 'library' | 'more' | null>(null)
   const p = useApp((s) => s.panes.find((pane) => pane.id === s.focus) ?? s.panes[0])
   const panes = useApp((s) => s.panes)
@@ -29,7 +31,7 @@ export function MobileNavigation({ ready }: { ready: boolean }) {
         </nav>
       )}
       <nav aria-label="Hauptnavigation" className="grid shrink-0 grid-cols-4 border-t bg-sidebar">
-        <Button variant="ghost" disabled={!ready} onClick={() => run('quickSearch')}>Suche</Button>
+        <Button variant="ghost" disabled={!ready && !offline} onClick={() => offline ? notify(OFFLINE_SEARCH, 'warning') : run('quickSearch')}>Suche</Button>
         <Button variant="ghost" disabled={!ready} onClick={() => setSheet('library')}>Verlauf</Button>
         <Button variant="ghost" disabled={!ready} onClick={() => run('projects')}>Projekte</Button>
         <Button variant="ghost" onClick={() => setSheet('more')}>Mehr</Button>

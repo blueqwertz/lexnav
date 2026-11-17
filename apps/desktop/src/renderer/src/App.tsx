@@ -26,8 +26,10 @@ import { browserNoticeSeen } from './lib/browser-notice'
 import type { Connection } from './lib/websocket'
 import { MobileNavigation } from './components/MobileNavigation'
 import { compactWeb, useCompactWeb, useTouchWeb } from './lib/responsive'
+import { OfflineReading, WebUpdate } from './components/WebPwa'
+import { rememberPublicDocument } from './lib/offline'
 import { WebFooter } from './components/WebFooter'
-import { closeDialog, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
+import { closeDialog, cursorDoc, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
 
 /** Scripting hook for the headless smoke run (RIS_DESKTOP_SMOKE) and the dev tools. */
@@ -84,6 +86,10 @@ async function start(): Promise<void> {
     }
     return
   }
+  if (!desktop && get().hello?.account && !hello.account) {
+    window.location.reload()
+    return
+  }
   if (!desktop && get().hello) {
     // Each connection owns its own bridge. Reopen the visible parts so reader RPCs
     // use sessions registered on the new bridge.
@@ -119,6 +125,7 @@ async function start(): Promise<void> {
 export function App() {
   const { desktop } = host()
   const [connection, setConnection] = useState<Connection>('connecting')
+  const [online, setOnline] = useState(() => navigator.onLine)
   const compact = useCompactWeb()
   const touch = useTouchWeb()
   const focus = useApp((s) => s.focus)
@@ -130,6 +137,29 @@ export function App() {
   const bridge = useApp((s) => s.bridge)
   const tocHidden = useApp((s) => s.tocHidden)
   const theme = useApp((s) => s.theme)
+
+  useEffect(() => {
+    if (desktop) return
+    const sync = () => setOnline(navigator.onLine)
+    window.addEventListener('online', sync)
+    window.addEventListener('offline', sync)
+    return () => {
+      window.removeEventListener('online', sync)
+      window.removeEventListener('offline', sync)
+    }
+  }, [desktop])
+
+  useEffect(() => {
+    if (desktop || !online || connection !== 'connected') return
+    let last: ReturnType<typeof cursorDoc> = null
+    return useApp.subscribe((s) => {
+      const p = s.panes.find((pane) => pane.id === s.focus)
+      const doc = p && cursorDoc(p)
+      if (!doc || doc === last) return
+      last = doc
+      rememberPublicDocument(doc)
+    })
+  }, [desktop, online, connection])
 
   useEffect(() => {
     const first = !started
@@ -186,11 +216,11 @@ export function App() {
     <TooltipProvider delayDuration={500}>
       <div className="app-shell flex h-screen flex-col bg-background text-foreground">
         {desktop && <TitleBar />}
-        {!desktop && connection !== 'connected' && (
+        {!desktop && <WebUpdate />}
+        {!desktop && (!online || connection === 'disconnected') && <OfflineReading online={online} />}
+        {!desktop && online && connection === 'connecting' && (
           <div role="status" className="border-b bg-muted px-3 py-2 text-sm">
-            {connection === 'connecting'
-              ? 'Verbindung zum LexNav-Server wird aufgebaut …'
-              : 'Verbindung zum LexNav-Server unterbrochen. LexNav verbindet sich automatisch neu.'}
+            Verbindung zum LexNav-Server wird aufgebaut …
           </div>
         )}
         <div className="min-h-0 flex-1">
@@ -227,7 +257,7 @@ export function App() {
           )}
         </div>
         <StatusBar shortcuts={!compact && !touch} />
-        {compact ? <MobileNavigation ready={ready} /> : !desktop && <WebFooter ready={ready} touch={touch} />}
+        {compact ? <MobileNavigation ready={ready} offline={!online || connection === 'disconnected'} /> : !desktop && <WebFooter ready={ready} touch={touch} />}
         <Dialogs />
         <Toaster
           theme={dark ? 'dark' : 'light'}

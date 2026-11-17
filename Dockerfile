@@ -6,6 +6,7 @@ COPY apps/desktop/package.json apps/desktop/pnpm-lock.yaml apps/desktop/pnpm-wor
 RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts
 COPY apps/desktop/ ./
 COPY docs/legal/ /src/docs/legal/
+COPY docs/marketing/assets/web/ /src/docs/marketing/assets/web/
 RUN pnpm exec vite build --config vite.web.config.ts
 
 FROM python:3.12-slim AS build

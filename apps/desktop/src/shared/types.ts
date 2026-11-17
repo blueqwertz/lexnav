@@ -247,6 +247,7 @@ export interface Hello {
   ai: { available: boolean; name?: string | null; error?: string | null }
   settings: Record<string, string | null>
   db?: string
+  account?: boolean
 }
 
 export interface Version {
