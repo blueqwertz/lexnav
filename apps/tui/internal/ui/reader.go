@@ -772,6 +772,24 @@ func (r *Reader) lineText(t Theme, ln rline, showCursor bool, sa, sz Pos, sel bo
 			}
 		}
 	}
+	if part.Doc.Diff != nil {
+		for _, dm := range part.Doc.Diff.Marks {
+			if dm.Block != f.block {
+				continue
+			}
+			s, e := max(dm.Start, ln.start), min(dm.End, ln.end)
+			if s < e {
+				del := dm.Op == "-"
+				out.Style(p+s-ln.start, p+e-ln.start, func(a *Attr) {
+					if del {
+						a.Fg, a.Bg, a.Strike = t.DelFg, t.DelBg, true
+					} else {
+						a.Fg, a.Bg, a.Underline = t.AddFg, t.AddBg, true
+					}
+				})
+			}
+		}
+	}
 	if tm := part.Temp; tm != nil && tm.Block == f.block {
 		s, e := max(tm.Start, ln.start), min(tm.End, ln.end)
 		if s < e {

@@ -141,6 +141,23 @@ type Doc struct {
 	Highlights []Highlight `json:"highlights"`
 	Changed    *Change     `json:"changed"`
 	Citation   string      `json:"citation"`
+	Diff       *DiffInfo   `json:"diff"`
+}
+
+// DiffInfo marks the changed spans of a diff document (code points per block).
+type DiffInfo struct {
+	Marks   []DiffMark `json:"marks"`
+	Added   int        `json:"added"`
+	Removed int        `json:"removed"`
+	A       string     `json:"a"`
+	B       string     `json:"b"`
+}
+
+type DiffMark struct {
+	Block int    `json:"block"`
+	Start int    `json:"start"`
+	End   int    `json:"end"`
+	Op    string `json:"op"` // "+" | "-"
 }
 
 type Entry struct {

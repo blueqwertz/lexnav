@@ -29,11 +29,15 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
  Strg+B           Inhaltsverzeichnis ein/aus
 
 # Fassungen · Judikatur · Watchlist
- f                Fassungen dieses §: Historie, [ ] frühere/spätere,
-                  d Diff zur aktuellen Fassung
- D                Fassung zum Stichtag (Gesetz bzw. §), TT.MM.JJJJ
- J                Judikatur zum § (OGH, VwGH, VfGH, BVwG)
- W                § beobachten ein/aus (Shift+W: ganzes Gesetz)
+ r                beim §: „geändert durch BGBl …“ (→ BGBl → RV),
+                  „Fassungen dieses §“ aufklappen
+ f                Fassungen dieses §: Enter öffnet, d Diff zur vorigen,
+                  c Diff zur geltenden Fassung
+ < >              in einer Fassung / einem Diff: ältere / neuere
+ Esc              zurück zum § im Gesetz
+ D                Fassung zum Stichtag (ganzes Gesetz, am selben §)
+ J                Judikatur zum § (OGH, VwGH, VfGH, BVwG), neueste zuerst
+ W                § beobachten ein/aus (F2: ganzes Gesetz)
  Strg+W           Watchlist: geändert seit letztem Besuch → Diff
  y                Zitat kopieren: § 879 ABGB idF BGBl I 2018/32
 
