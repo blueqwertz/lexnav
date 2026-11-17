@@ -12,3 +12,5 @@ tests
 .handoff
 .paperclip
 **/.env*
+
+ops
