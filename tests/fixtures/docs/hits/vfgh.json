@@ -1,0 +1,131 @@
+{
+ "query": "Einkommensteuergesetz",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "JFT_20260617_25G00205_00",
+    "section": "Spruch",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JFT_20260617_25G00205_00",
+   "kind": "text",
+   "label": "Spruch",
+   "kind_label": "Text",
+   "block": 6,
+   "start": 112,
+   "end": 133,
+   "excerpt": "…rfassungsmäßigkeit des § 41 Abs. 4 dritter Satz Einkommensteuergesetz 1988, BGBl. 400/1988 idF BGBl. I 76/2011, in seiner heutigen nichtöffentliche…",
+   "excerpt_start": 49,
+   "excerpt_end": 70
+  },
+  {
+   "entry": {
+    "doc_id": "JFT_20260617_25G00205_00",
+    "section": "Spruch",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JFT_20260617_25G00205_00",
+   "kind": "text",
+   "label": "Spruch",
+   "kind_label": "Text",
+   "block": 7,
+   "start": 22,
+   "end": 43,
+   "excerpt": "§41 Abs4 dritter Satz Einkommensteuergesetz 1988, BGBl Nr 400/1988 idF BGBl I Nr 76/2011, wird nicht als verfassungswidri…",
+   "excerpt_start": 22,
+   "excerpt_end": 43
+  },
+  {
+   "entry": {
+    "doc_id": "JFT_20260617_25G00205_00",
+    "section": "Begründung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JFT_20260617_25G00205_00",
+   "kind": "text",
+   "label": "Begründung",
+   "kind_label": "Text",
+   "block": 13,
+   "start": 468,
+   "end": 489,
+   "excerpt": "…gehend wurde die Einkommensteuer gemäß §33 Abs1 Einkommensteuergesetz 1988 (EStG 1988) für beide Veranlagungsjahre mit 0 % und daher € 0,– festgese…",
+   "excerpt_start": 49,
+   "excerpt_end": 70
+  },
+  {
+   "entry": {
+    "doc_id": "JFT_20260617_25G00205_00",
+    "section": "Begründung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JFT_20260617_25G00205_00",
+   "kind": "text",
+   "label": "Begründung",
+   "kind_label": "Text",
+   "block": 38,
+   "start": 375,
+   "end": 396,
+   "excerpt": "…sch betrachtet, besteht seit den Ursprüngen des Einkommensteuergesetzes eine systematische Verknüpfung zwischen der vereinfachenden Pauschalbesteue…",
+   "excerpt_start": 49,
+   "excerpt_end": 70
+  },
+  {
+   "entry": {
+    "doc_id": "JFT_20260617_25G00205_00",
+    "section": "Begründung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JFT_20260617_25G00205_00",
+   "kind": "text",
+   "label": "Begründung",
+   "kind_label": "Text",
+   "block": 53,
+   "start": 107,
+   "end": 128,
+   "excerpt": "…g des Existenzminimums. Nach der Systematik des Einkommensteuergesetzes erfolgt die Berücksichtigung des Existenzminimums durch den Null-Steuersatz…",
+   "excerpt_start": 49,
+   "excerpt_end": 70
+  },
+  {
+   "entry": {
+    "doc_id": "JFT_20260617_25G00205_00",
+    "section": "Begründung",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "JFT_20260617_25G00205_00",
+   "kind": "text",
+   "label": "Begründung",
+   "kind_label": "Text",
+   "block": 58,
+   "start": 75,
+   "end": 96,
+   "excerpt": "…g der Einkommensteuer 2022 maßgebliche §33 Abs1 Einkommensteuergesetz 1988 (EStG 1988), BGBl 400/1988 idF BGBl I 10/2022, lautet:",
+   "excerpt_start": 49,
+   "excerpt_end": 70
+  }
+ ]
+}

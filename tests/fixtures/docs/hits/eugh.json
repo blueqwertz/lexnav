@@ -1,0 +1,26 @@
+{
+ "query": "Rn 45",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "eu:62018CJ0311",
+    "section": "DSS-Beschluss",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "eu:62018CJ0311",
+   "kind": "section",
+   "label": "DSS-Beschluss",
+   "kind_label": "Rn",
+   "block": 197,
+   "start": 0,
+   "end": 2,
+   "excerpt": "45 Im Einzelnen heißt es in den Erwägungsgründen 68, 69, 76, 77, 109, 112 bis 1…",
+   "excerpt_start": 0,
+   "excerpt_end": 2
+  }
+ ]
+}

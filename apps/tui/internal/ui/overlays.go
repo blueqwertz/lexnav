@@ -1154,8 +1154,12 @@ func (a *App) matchLine(mt rpc.SearchMatch, width int) Line {
 	if kc == "" {
 		kc = t.Badges["badge-text"]
 	}
-	l := Text(fmt.Sprintf(" %-11s ", MatchKindLabel(mt.Kind)), Attr{Fg: t.BadgeFg, Bg: kc, Bold: true})
-	l.Add(fmt.Sprintf(" %-9s ", truncate(mt.Entry.Section, 9)), Attr{Fg: t.Fg, Bg: t.Surface, Bold: true})
+	kl := mt.KindLabel
+	if kl == "" {
+		kl = MatchKindLabel(mt.Kind)
+	}
+	l := Text(fmt.Sprintf(" %-11s ", kl), Attr{Fg: t.BadgeFg, Bg: kc, Bold: true})
+	l.Add(fmt.Sprintf(" %-14s ", truncate(mt.Entry.Section, 14)), Attr{Fg: t.Fg, Bg: t.Surface, Bold: true})
 	ex := Text(mt.Excerpt, a.surface())
 	if mt.ExcerptEnd > mt.ExcerptStart {
 		ex.Style(mt.ExcerptStart, mt.ExcerptEnd, func(at *Attr) {

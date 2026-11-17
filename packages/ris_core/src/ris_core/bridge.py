@@ -187,7 +187,7 @@ class Bridge:
         "hello", "ping", "parse", "history", "settings", "set_setting", "run_query", "choose_law",
         "open_law_name", "references", "open_doc", "session_open", "session_docs", "session_toc",
         "session_headings", "session_prefetch", "session_find", "session_search",
-        "marks_add", "marks_remove", "highlights_all", "highlight_open", "projects",
+        "doc_search", "marks_add", "marks_remove", "highlights_all", "highlight_open", "projects",
         "project_add_current", "item_open", "item_move", "context", "remember_law",
         "record_position",
         # BGBl / Fassungen / Judikatur / Watchlist
@@ -380,9 +380,12 @@ class Bridge:
         return out
 
     def _match(self, i: int, e: TocEntry, kind: str, block: int, text: str, a: int, b: int,
-               doc_id: str | None = None) -> dict:
+               doc_id: str | None = None, kind_label: str | None = None) -> dict:
         excerpt, hs, he = excerpt_of(text, a, b)
+        if kind_label is None:
+            kind_label = {"heading": "Überschrift", "text": "Text"}.get(kind) or section_label(e.section)
         return dict(entry=asdict(e), index=i, doc_id=doc_id or e.doc_id, kind=kind, label=e.label,
+                    kind_label=kind_label,
                     block=block, start=self.off_out(text, a) if block >= 0 else 0,
                     end=self.off_out(text, b) if block >= 0 else 0, excerpt=excerpt,
                     excerpt_start=self.off_out(excerpt, hs), excerpt_end=self.off_out(excerpt, he))
@@ -410,6 +413,12 @@ class Bridge:
                 toc.append(self._match(i, e, "section", -1, e.label, 0, len(e.section)))
             for i in order:
                 e = s.entries[i]
+                if section_label(e.section) == "Gliederung" and (m := pattern.search(e.section)):
+                    # Findok '2.2 Liebhaberei', RV 'Erläuterungen', EU 'Titel', Kapitel …
+                    seen_heading.add((i, e.section))
+                    toc.append(self._match(i, e, "heading", -1, e.label, m.start(), m.end(),
+                                           kind_label="Gliederung"))
+                    continue
                 if e.heading and (m := pattern.search(e.heading)):
                     seen_heading.add((i, e.heading))
                     lab = e.label
@@ -435,36 +444,44 @@ class Bridge:
                     continue
                 self.remember_doc(doc)
                 e = s.entries[i]
-                first_text = next((n for n, x in enumerate(doc.blocks)
-                                   if x.style not in ("h1", "h2", "h3", "ptitle")), -1)
-                lead = LEAD.match(doc.blocks[first_text].text) if first_text >= 0 else None
-                lead_end = lead.end() if lead else 0
-                for block, content in enumerate(doc.blocks):
-                    heading = content.style in ("h1", "h2", "h3", "ptitle")
-                    if whole and heading and (i, content.text) in seen_heading:
-                        continue                       # already listed from the TOC
-                    for m in pattern.finditer(content.text):
-                        a, b = m.span()
-                        if whole and i in seen_section and block == first_text and b <= lead_end:
-                            continue                   # '§ 879. (1) …' = the designation itself
-                        if whole:
-                            kind = "heading" if heading else "text"
-                            matches.append(self._match(i, e, kind, block, content.text, a, b, doc.doc_id))
-                        else:
+                if whole:
+                    for kind, label, block, a, b in block_hits(doc, pattern, text, i in seen_section,
+                                                               {h for (j, h) in seen_heading if j == i}):
+                        matches.append(self._match(i, e, kind, block, doc.blocks[block].text, a, b,
+                                                   doc.doc_id, label))
+                else:
+                    for block, content in enumerate(doc.blocks):
+                        for m in pattern.finditer(content.text):
+                            a, b = m.span()
                             matches.append(dict(entry=asdict(e), index=i, doc_id=doc.doc_id, block=block,
                                                 start=self.off_out(content.text, a),
                                                 end=self.off_out(content.text, b),
                                                 excerpt=" ".join(content.text[max(0, a - 48):b + 78].split())))
-                        if total + len(matches) >= limit:
-                            emit(matches)
-                            return dict(checked=offset + len(batch), total=len(order), failures=failures,
-                                        limited=True, complete=s.complete, matches=total + len(matches))
+                if total + len(matches) >= limit:
+                    matches = matches[:limit - total]
+                    emit(matches)
+                    return dict(checked=offset + len(batch), total=len(order), failures=failures,
+                                limited=True, complete=s.complete, matches=total + len(matches))
             total += len(matches)
             if matches:
                 emit(matches)
             emit({"progress": offset + len(batch), "total": len(order)})
         return dict(checked=len(order), total=len(order), failures=failures,
                     limited=False, complete=s.complete, matches=total)
+
+    def search_doc(self, doc: Document, text: str, limit: int = 500) -> list[dict]:
+        """Strg+F in a single document (decision, Rechtssatz, BGBl, BFG, EuGH, …): designations
+        (Rz/Rn/§/Art. at the start of a line or paragraph), headings, text. index = -1; the
+        'section' column is the heading the hit is under."""
+        pattern = search_pattern(text)
+        out = []
+        under = outline_of(doc)
+        for kind, label, block, a, b in block_hits(doc, pattern, text, False, set()):
+            e = TocEntry(doc.doc_id, under[block], None)
+            out.append(self._match(-1, e, kind, block, doc.blocks[block].text, a, b, doc.doc_id, label))
+            if len(out) >= limit:
+                break
+        return out
 
     # ------------------------------------------------------------------ dispatch
     async def dispatch(self, op: str, data: dict, emit):
@@ -606,6 +623,13 @@ class Bridge:
     async def op_session_search(self, data, emit):
         return await self.search_law(self.session(data["key"]), data.get("start"), data["text"], emit,
                                      whole=data.get("whole", True))
+
+    async def op_doc_search(self, data, emit):
+        doc = self.doc(data["doc_id"])
+        ms = self.search_doc(doc, data["text"])
+        if ms:
+            emit(ms)
+        return dict(checked=1, total=1, failures=0, limited=len(ms) >= 500, complete=True, matches=len(ms))
 
     async def op_record_position(self, data, emit):
         self.store.set_setting(f"pos:{data['law']}", data["doc_id"])
@@ -979,6 +1003,98 @@ def find_designations(entries: list[TocEntry], text: str) -> list[int]:
             continue
         if key == want or bare == num or (num.isdigit() and re.fullmatch(re.escape(num) + r"[a-z]", bare)):
             out.append(i)
+    return out
+
+
+HEADINGS = ("h1", "h2", "h3", "ptitle")
+RE_DESIG_Q = re.compile(r"(?i)^\s*(§+|art(?:ikel|\.)?|anl(?:age|\.)?|rz\.?|rn\.?|randnr\.?|randzahl|randnummer)?"
+                        r"\s*(\d+\s*[a-z]?|[ivxlc]+)\s*$")
+
+
+def section_label(section: str) -> str:
+    """Type column of a TOC hit: § · Art. · Anl. · Gliederung."""
+    s = section.strip().lower()
+    if s.startswith("§"):
+        return "§"
+    if s.startswith("art"):
+        return "Art."
+    if s.startswith("anl"):
+        return "Anl."
+    return "Gliederung"
+
+
+def block_designations(doc: Document, query: str) -> list[tuple[str, int, int, int]]:
+    """Designations the query names inside the blocks: (label, block, start, end).
+    'Rz 102' (Findok Randzahl blocks), 'Rn 45' / '45' (EuGH paragraph numbers '45  …'),
+    '§ 1' / 'Art. 7' / 'Anlage 2' at the start of a line (BGBl, RV, consolidated EU text)."""
+    m = RE_DESIG_Q.match(query)
+    if not m:
+        return []
+    pre = (m.group(1) or "").lower().rstrip(".")
+    num = re.sub(r"\s+", "", m.group(2))
+    if not num[0].isdigit() and not pre.startswith("art"):
+        return []                                   # roman numbers only as 'Artikel IV'
+    n = re.escape(num)
+    pats: list[tuple[str, re.Pattern, tuple[str, ...]]] = []
+    if pre in ("", "rz", "rn", "randnr", "randzahl", "randnummer"):
+        pats.append(("Rz", re.compile(rf"(?i)^\s*(?:Rz|Randzahl)\s*{n}(?![\w])"), ("rz",)))
+        # EuGH '45  Nach …', VwGH/VfGH '1 Der Revisionswerber …' (number + text paragraph)
+        pats.append(("Rn", re.compile(rf"^\s*{n}(?=\s{{2,}}|\t|\s+[A-ZÄÖÜ„\"(])"), ("abs", "li")))
+    if pre in ("", "§", "§§"):
+        pats.append(("§", re.compile(rf"(?im)^\s*§\s*{n}(?![\w])"), ()))
+    if pre.startswith("art"):
+        pats.append(("Art.", re.compile(rf"(?im)^\s*(?:Art\.?|Artikel)\s*{n}(?![\w])"), ()))
+    if pre.startswith("anl"):
+        pats.append(("Anl.", re.compile(rf"(?im)^\s*Anlage\s*{n}(?![\w])"), ()))
+    out = []
+    for bi, blk in enumerate(doc.blocks):
+        for label, pat, styles in pats:
+            if styles and blk.style not in styles:
+                continue
+            for mm in pat.finditer(blk.text):
+                a = mm.start() + (len(mm.group()) - len(mm.group().lstrip()))
+                out.append((label, bi, a, mm.end()))
+    return out
+
+
+def block_hits(doc: Document, pattern: re.Pattern, query: str, toc_section: bool,
+               toc_headings: set[str]) -> list[tuple[str, str, int, int, int]]:
+    """(kind, kind_label, block, start, end) of one document in reading order.
+    toc_section: the § itself was already listed from the TOC (its leading '§ 879.' is not
+    repeated); toc_headings: heading texts already listed from the TOC."""
+    first_text = next((n for n, x in enumerate(doc.blocks) if x.style not in HEADINGS), -1)
+    lead = LEAD.match(doc.blocks[first_text].text) if first_text >= 0 else None
+    lead_end = lead.end() if lead else 0
+    desig = block_designations(doc, query)
+    taken: dict[int, list[tuple[int, int]]] = {}
+    hits: list[tuple[str, str, int, int, int]] = []
+    for label, bi, a, b in desig:
+        if toc_section and bi == first_text and b <= lead_end:
+            continue
+        hits.append(("section", label, bi, a, b))
+        taken.setdefault(bi, []).append((a, b))
+    for bi, blk in enumerate(doc.blocks):
+        heading = blk.style in HEADINGS
+        if heading and blk.text in toc_headings:
+            continue                                 # already listed from the TOC
+        for m in pattern.finditer(blk.text):
+            a, b = m.span()
+            if toc_section and bi == first_text and b <= lead_end:
+                continue                             # '§ 879. (1) …' = the designation itself
+            if any(a < y and x < b for x, y in taken.get(bi, ())):
+                continue                             # inside a designation hit
+            hits.append(("heading" if heading else "text", "Überschrift" if heading else "Text", bi, a, b))
+    hits.sort(key=lambda h: (h[2], h[3]))
+    return hits
+
+
+def outline_of(doc: Document) -> list[str]:
+    """Per block: the nearest heading above it (column of single-document hits)."""
+    out, cur = [], doc.title
+    for blk in doc.blocks:
+        if blk.style in ("h1", "h2", "h3", "rz") and blk.text.strip():
+            cur = re.sub(r"\s+", " ", blk.text.strip())[:40]
+        out.append(cur)
     return out
 
 

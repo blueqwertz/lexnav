@@ -158,6 +158,16 @@ Urteile `coj-*`, COM `Titrearticle`) wird in Blöcke und Artikel zerlegt und gec
 Artikel-IDs (`eu:32016R0679#art6`) sind versionsunabhängig, Markierungen bleiben also über
 neue Fassungen hinweg erhalten (sonst Wiederfinden über den Text).
 
+## Suche im Dokument (Strg+F)
+
+Eine Blocksuche für alle Dokumenttypen (`bridge.block_hits`): Bezeichnungen, die die Eingabe
+nennt (`§ 2`/`Artikel I` am Zeilenanfang, `Rz 102`-Blöcke, Randnummern `45  …`), Überschriften
+(h1–h3, §-Titel) und Text (leerraumtolerant). Sitzungen (Gesetz, Findok, RV, EU-Rechtsakt)
+suchen über `session_search` alle Teile ab der Leseposition und liefern zuerst die
+TOC-Treffer (Bezeichnungen, Überschriften, Gliederungseinträge); Einzeldokumente über
+`doc_search`. Jeder Treffer hat `kind` und `kind_label` (Typspalte). Die Go-Leiste springt zum
+ersten Treffer hinter dem Cursor, sobald kein näherer mehr eintreffen kann.
+
 ## Änderungen, Fassungen, Watchlist (`history.py`)
 
 * **Letzte Änderung je §:** `Kundmachungsorgan` des §-Dokuments (`JGS Nr. 946/1811 zuletzt

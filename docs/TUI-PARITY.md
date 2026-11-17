@@ -104,6 +104,18 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
       Kopfzeile; Cursor, TOC und Kopfzeile folgen jedem Sprung; Esc beendet, Cursor bleibt beim
       Treffer, `n`/`p` wieder §; Fußzeile/Hilfe zeigen „n/p Treffer“ bzw. „n/p §“
       (teatest `TestTeaFindBar`, `TestFindBar*`)
+- [x] (N) Strg+F in **allen Dokumenttypen** mit demselben Verhalten (Enter = nächster Treffer
+      hinter dem Cursor, `n`/`p`, Zähler, Cursor + Inhaltsverzeichnis/Gliederung + Kopfzeile folgen,
+      Esc → `n`/`p` normal). Einzeldokumente (`doc_search`): OGH-Entscheidung + Rechtssatz,
+      VfGH, VwGH, BVwG, BFG, EuGH-Urteil, BGBl (authentisch + PDF-Archiv); Sitzungen
+      (`session_search`, alle Teile, auch nicht geladene): Findok-Richtlinie, Regierungsvorlage
+      (Überblick, Gesetzestext, Erläuterungen …), EU-Rechtsakt. Bezeichnungen je Typ: `Rz 102`
+      (Findok), `Rn 45` (EuGH, auch VwGH „1 Der …“), `§ 2` / `Artikel I` als Zeilenanfang
+      (BGBl), `Art. 6` (EU), Gliederungs-Einträge im TOC; Typspalte vom Kern (§ · Art. · Anl. ·
+      Rz · Rn · Gliederung · Überschrift · Text) (pytest `test_doc_search.py`, go
+      `TestFindInEveryDocumentType` auf echten Dokumenten `tests/fixtures/docs`)
+- [ ] (N) Landesrecht: kann der Reader (noch) nicht öffnen – kein RIS-Landesrecht im Kern;
+      LVwG-Entscheidungen sind Entscheidungen und damit abgedeckt
 - [~] (N) Shift+Enter (nur Terminals mit Kitty-Tastaturprotokoll; sonst `p`/↑)
 
 ## Griffband / Projekte
