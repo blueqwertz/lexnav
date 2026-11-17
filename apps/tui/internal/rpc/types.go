@@ -142,6 +142,16 @@ type Doc struct {
 	Changed    *Change     `json:"changed"`
 	Citation   string      `json:"citation"`
 	Diff       *DiffInfo   `json:"diff"`
+	Side       *Side       `json:"side"` // norm_diff with side: true (bridge ≥ 0.3.0)
+}
+
+// Side is the paragraph-aligned side-by-side comparison: Doc is the right side (newer
+// version, one block per row, style "gap" where only the old side has a paragraph), Left the
+// old side's blocks (same length), Marks the changed spans per side ("old" '-', "new" '+').
+type Side struct {
+	Doc   Doc        `json:"doc"`
+	Left  []Block    `json:"left"`
+	Marks []DiffMark `json:"marks"`
 }
 
 // DiffInfo marks the changed spans of a diff document (code points per block).
@@ -157,7 +167,8 @@ type DiffMark struct {
 	Block int    `json:"block"`
 	Start int    `json:"start"`
 	End   int    `json:"end"`
-	Op    string `json:"op"` // "+" | "-"
+	Op    string `json:"op"`   // "+" | "-"
+	Side  string `json:"side"` // side-by-side: "old" (left) | "new" (right)
 }
 
 type Entry struct {
@@ -284,6 +295,7 @@ type SearchMatch struct {
 	ExcerptStart int    `json:"excerpt_start"`
 	ExcerptEnd   int    `json:"excerpt_end"`
 	Entry        Entry  `json:"entry"`
+	Side         string `json:"side"` // side-by-side comparison: "old" (left) | "new" (right)
 }
 
 type SearchDone struct {

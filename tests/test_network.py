@@ -140,3 +140,17 @@ async def test_ris_estg_33_many_versions_and_diff(nav):
 def Hit_from(v):
     from ris_core.bridge import hit_from
     return hit_from(v.hit)
+
+
+async def test_ris_mrg_1_side_by_side_against_geltend(nav):
+    from ris_core import history as hist
+    out = await nav.search("1 mrg", use_ai=False)
+    s = await nav.open_law(out.law, out.open_hit)
+    doc = await nav.law_document(s, s.index_of(out.open_hit.doc_id))
+    versions = await hist.norm_history(nav, doc)
+    cur = next(v for v in versions if v.current)
+    da = await hist.version_document(nav, Hit_from(versions[0]))
+    db = await hist.version_document(nav, Hit_from(cur))
+    rows = hist.side_by_side(da, db)["rows"]
+    assert [r["new"].text for r in rows if r["new"]] == [b.text for b in db.blocks]
+    assert any(r["op"] == "+" and r["new"].text.startswith("1a.") for r in rows)

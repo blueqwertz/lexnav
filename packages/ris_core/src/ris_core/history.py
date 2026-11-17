@@ -348,6 +348,133 @@ def diff_docs(a: Document, b: Document) -> dict:
                 a_title=a.title, b_title=b.title)
 
 
+def _words(text: str) -> list[str]:
+    return [t for t in _TOKEN.findall(text) if not t.isspace()]
+
+
+def _similarity(x: str, y: str) -> float:
+    """Word-level similarity 0…1 of two paragraphs (for pairing changed paragraphs)."""
+    wx, wy = _words(x.lower()), _words(y.lower())
+    if not wx or not wy:
+        return 1.0 if wx == wy else 0.0
+    return difflib.SequenceMatcher(None, wx, wy, autojunk=False).ratio()
+
+
+PAIR_MIN = 0.3  # changed paragraphs below this similarity are shown as removed + added
+
+
+def _pair_range(old: list[str], new: list[str]) -> list[tuple[int | None, int | None]]:
+    """Order-preserving pairing of the changed paragraphs old[i] ↔ new[j] that maximises the
+    summed similarity (pairs below PAIR_MIN stay unpaired: removed / added rows)."""
+    n, m = len(old), len(new)
+    sim = [[_similarity(old[i], new[j]) for j in range(m)] for i in range(n)]
+    score = [[0.0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            best = max(score[i + 1][j], score[i][j + 1])
+            if sim[i][j] >= PAIR_MIN:
+                best = max(best, score[i + 1][j + 1] + sim[i][j])
+            score[i][j] = best
+    out: list[tuple[int | None, int | None]] = []
+    i = j = 0
+    while i < n and j < m:
+        if sim[i][j] >= PAIR_MIN and score[i][j] == score[i + 1][j + 1] + sim[i][j]:
+            out.append((i, j))
+            i, j = i + 1, j + 1
+        elif score[i][j] == score[i + 1][j]:
+            out.append((i, None))
+            i += 1
+        else:
+            out.append((None, j))
+            j += 1
+    out += [(k, None) for k in range(i, n)] + [(None, k) for k in range(j, m)]
+    return out
+
+
+def align_blocks(a: list, b: list) -> list[tuple[int | None, int | None]]:
+    """Rows of a side-by-side view: (old block, new block) – unchanged paragraphs pair up
+    exactly, changed ones by similarity, the rest is removed (new None) or added (old None)."""
+    key = lambda blk: " ".join(blk.text.split())  # noqa: E731
+    ka, kb = [key(x) for x in a], [key(x) for x in b]
+    sm = difflib.SequenceMatcher(None, ka, kb, autojunk=False)
+    rows: list[tuple[int | None, int | None]] = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            rows += [(i1 + k, j1 + k) for k in range(i2 - i1)]
+            continue
+        for x, y in _pair_range(ka[i1:i2], kb[j1:j2]):
+            rows.append((None if x is None else i1 + x, None if y is None else j1 + y))
+    return rows
+
+
+def _pair_marks(old: str, new: str) -> tuple[list[dict], list[dict]]:
+    """Word diff inside one paragraph pair: removed spans of old, added spans of new."""
+    ta, tb = _TOKEN.findall(old), _TOKEN.findall(new)
+    pa, pb = [0], [0]
+    for t in ta:
+        pa.append(pa[-1] + len(t))
+    for t in tb:
+        pb.append(pb[-1] + len(t))
+    ml, mr = [], []
+    sm = difflib.SequenceMatcher(None, ta, tb, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        if i2 > i1 and "".join(ta[i1:i2]).strip():
+            ml.append(dict(start=pa[i1], end=pa[i2], op="-"))
+        if j2 > j1 and "".join(tb[j1:j2]).strip():
+            mr.append(dict(start=pb[j1], end=pb[j2], op="+"))
+
+    def trim(ms: list[dict], text: str) -> list[dict]:  # no marked blanks at the edges
+        out = []
+        for m in ms:
+            s, e = m["start"], m["end"]
+            while s < e and text[s].isspace():
+                s += 1
+            while e > s and text[e - 1].isspace():
+                e -= 1
+            if s < e:
+                out.append(dict(m, start=s, end=e))
+        return out
+    return trim(ml, old), trim(mr, new)
+
+
+def side_by_side(a: Document, b: Document) -> dict:
+    """Paragraph-aligned comparison a (old, left) ↔ b (new, right): rows with the old and the
+    new block (None where a paragraph was added / removed) and the changed spans of each side
+    (code points). Counts are those of the word diff (`diff_docs`), so both views agree."""
+    rows = []
+    for i, j in align_blocks(a.blocks, b.blocks):
+        ob = a.blocks[i] if i is not None else None
+        nb = b.blocks[j] if j is not None else None
+        if ob is not None and nb is not None:
+            ml, mr = ([], []) if ob.text == nb.text else _pair_marks(ob.text, nb.text)
+        else:
+            ml = [dict(start=0, end=len(ob.text), op="-")] if ob is not None and ob.text.strip() else []
+            mr = [dict(start=0, end=len(nb.text), op="+")] if nb is not None and nb.text.strip() else []
+        op = "=" if ob is not None and nb is not None and not ml and not mr else (
+            "-" if nb is None else "+" if ob is None else "~")
+        rows.append(dict(op=op, old=ob, new=nb, old_marks=ml, new_marks=mr))
+    return dict(rows=rows, a=a.doc_id, b=b.doc_id)
+
+
+def side_documents(s: dict, title: str, hit: Hit | None) -> tuple[Document, Document, list[dict]]:
+    """The side-by-side rows as two documents of equal length (right = new, left = old; an
+    empty 'gap' block where the other side has a paragraph the own side lacks) plus the marks
+    [{block, start, end, op, side}] – side 'old' (left, '-') or 'new' (right, '+')."""
+    from .models import Block
+    left, right, marks = [], [], []
+    for bi, r in enumerate(s["rows"]):
+        ob, nb = r["old"], r["new"]
+        left.append(Block(ob.style, ob.text, ob.indent) if ob is not None else Block("gap", ""))
+        right.append(Block(nb.style, nb.text, nb.indent) if nb is not None else Block("gap", ""))
+        marks += [dict(m, block=bi, side="old") for m in r["old_marks"]]
+        marks += [dict(m, block=bi, side="new") for m in r["new_marks"]]
+    rdoc = Document(f"cmp:{s['a']}:{s['b']}", Kind.NORM, title, right, hit)
+    ldoc = Document(f"cmp-old:{s['a']}:{s['b']}", Kind.NORM, title, left, hit)
+    return rdoc, ldoc, marks
+
+
 def diff_document(d: dict, title: str, hit: Hit | None) -> tuple[Document, list[dict]]:
     """Diff as a readable Document plus marks [{block, start, end, op}] (code points)."""
     blocks = []

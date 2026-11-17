@@ -1,0 +1,313 @@
+{
+ "query": "107 stgb",
+ "law": {
+  "doc_id": "NOR40173629",
+  "kind": "norm",
+  "title": "§ 107 StGB",
+  "heading": "Gefährliche Drohung",
+  "blocks": [
+   {
+    "style": "ptitle",
+    "text": "Gefährliche Drohung",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "§ 107. (1) Wer einen anderen gefährlich bedroht, um ihn in Furcht und Unruhe zu versetzen, ist mit Freiheitsstrafe bis zu einem Jahr oder mit Geldstrafe bis zu 720 Tagessätzen zu bestrafen.",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "(2) Wer eine gefährliche Drohung begeht, indem er mit dem Tod, mit einer erheblichen Verstümmelung oder einer auffallenden Verunstaltung, mit einer Entführung, mit einer Brandstiftung, mit einer Gefährdung durch Kernenergie, ionisierende Strahlen oder Sprengmittel oder mit der Vernichtung der wirtschaftlichen Existenz oder gesellschaftlichen Stellung droht oder den Bedrohten oder einen anderen, gegen den sich die Gewalt oder gefährliche Drohung richtet, durch diese Mittel längere Zeit hindurch in einen qualvollen Zustand versetzt, ist mit Freiheitsstrafe bis zu drei Jahren zu bestrafen.",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "(3) In den im § 106 Abs. 2 genannten Fällen ist die dort vorgesehene Strafe zu verhängen.",
+    "indent": 0
+   },
+   {
+    "style": "abs",
+    "text": "(Anm.: Abs. 4 aufgehoben durch BGBl. I Nr. 56/2006)",
+    "indent": 0
+   }
+  ],
+  "meta": [],
+  "hit": {
+   "doc_id": "NOR40173629",
+   "kind": "norm",
+   "title": "Strafgesetzbuch",
+   "subtitle": "§ 107",
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40173629/NOR40173629.xml",
+   "html_url": null,
+   "web_url": null,
+   "gesetzesnummer": "10002296",
+   "abbr": "StGB",
+   "section": "§ 107",
+   "section_num": "107",
+   "court_app": null,
+   "gz": null,
+   "date": null,
+   "doc_type": null,
+   "meta": {
+    "Kundmachung": "BGBl. Nr. 60/1974 zuletzt geändert durch BGBl. I Nr. 112/2015",
+    "In Kraft seit": "01.01.2016",
+    "Anmerkung": "ÜR: Art. VI, BGBl. I Nr. 56/2006",
+    "Schlagworte": "Angst"
+   }
+  }
+ },
+ "versions": [
+  {
+   "doc_id": "NOR12029650",
+   "section": "§ 107",
+   "valid_from": "1975-01-01",
+   "valid_to": "2006-06-30",
+   "kundmachung": "BGBl. Nr. 60/1974",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "",
+    "nr": "60",
+    "jahr": "1974",
+    "label": "BGBl. Nr. 60/1974",
+    "query": "bgbl 60/1974",
+    "cite": "BGBl 1974/60"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12029650/NOR12029650.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR12029650",
+   "current": false,
+   "never": false,
+   "future": false,
+   "label": "01.01.1975 – 30.06.2006  Stammfassung BGBl. Nr. 60/1974",
+   "span": "01.01.1975 – 30.06.2006",
+   "hit": {
+    "doc_id": "NOR12029650",
+    "kind": "norm",
+    "title": "Strafgesetzbuch",
+    "subtitle": "§ 107",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12029650/NOR12029650.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR12029650",
+    "gesetzesnummer": "10002296",
+    "abbr": "StGB",
+    "section": "§ 107",
+    "section_num": "107",
+    "date": "1975-01-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 60/1974",
+     "In Kraft seit": "1975-01-01",
+     "Außer Kraft": "2006-06-30"
+    }
+   }
+  },
+  {
+   "doc_id": "NOR40077296",
+   "section": "§ 107",
+   "valid_from": "2006-07-01",
+   "valid_to": "2015-12-31",
+   "kundmachung": "BGBl. Nr. 60/1974 zuletzt geändert durch BGBl. I Nr. 56/2006",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "I",
+    "nr": "56",
+    "jahr": "2006",
+    "label": "BGBl. I Nr. 56/2006",
+    "query": "bgbl i 56/2006",
+    "cite": "BGBl I 2006/56"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40077296/NOR40077296.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR40077296",
+   "current": false,
+   "never": false,
+   "future": false,
+   "label": "01.07.2006 – 31.12.2015  geändert durch BGBl. I Nr. 56/2006",
+   "span": "01.07.2006 – 31.12.2015",
+   "hit": {
+    "doc_id": "NOR40077296",
+    "kind": "norm",
+    "title": "Strafgesetzbuch",
+    "subtitle": "§ 107",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40077296/NOR40077296.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR40077296",
+    "gesetzesnummer": "10002296",
+    "abbr": "StGB",
+    "section": "§ 107",
+    "section_num": "107",
+    "date": "2006-07-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 60/1974 zuletzt geändert durch BGBl. I Nr. 56/2006",
+     "In Kraft seit": "2006-07-01",
+     "Außer Kraft": "2015-12-31"
+    }
+   }
+  },
+  {
+   "doc_id": "NOR40173629",
+   "section": "§ 107",
+   "valid_from": "2016-01-01",
+   "valid_to": null,
+   "kundmachung": "BGBl. Nr. 60/1974 zuletzt geändert durch BGBl. I Nr. 112/2015",
+   "change": {
+    "organ": "BGBl.",
+    "teil": "I",
+    "nr": "112",
+    "jahr": "2015",
+    "label": "BGBl. I Nr. 112/2015",
+    "query": "bgbl i 112/2015",
+    "cite": "BGBl I 2015/112"
+   },
+   "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40173629/NOR40173629.xml",
+   "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR40173629",
+   "current": true,
+   "never": false,
+   "future": false,
+   "label": "01.01.2016 – heute  geändert durch BGBl. I Nr. 112/2015  (geltend)",
+   "span": "01.01.2016 – heute",
+   "hit": {
+    "doc_id": "NOR40173629",
+    "kind": "norm",
+    "title": "Strafgesetzbuch",
+    "subtitle": "§ 107",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40173629/NOR40173629.xml",
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR40173629",
+    "gesetzesnummer": "10002296",
+    "abbr": "StGB",
+    "section": "§ 107",
+    "section_num": "107",
+    "date": "2016-01-01",
+    "meta": {
+     "kundmachung": "BGBl. Nr. 60/1974 zuletzt geändert durch BGBl. I Nr. 112/2015",
+     "In Kraft seit": "2016-01-01",
+     "Außer Kraft": null
+    }
+   }
+  }
+ ],
+ "docs": {
+  "NOR12029650": {
+   "doc_id": "NOR12029650",
+   "kind": "norm",
+   "title": "§ 107 StGB · Fassung 01.01.1975 – 30.06.2006",
+   "heading": null,
+   "blocks": [
+    {
+     "style": "abs",
+     "text": "Gefährliche Drohung",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "§ 107. (1) Wer einen anderen gefährlich bedroht, um ihn in Furcht und Unruhe zu versetzen, ist mit Freiheitsstrafe bis zu einem Jahr zu bestrafen.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(2) Wer eine gefährliche Drohung begeht, indem er mit dem Tod, mit einer erheblichen Verstümmelung oder einer auffallenden Verunstaltung, mit einer Entführung, mit einer Brandstiftung, mit einer Gefährdung durch Kernenergie, ionisierende Strahlen oder Sprengmittel oder mit der Vernichtung der wirtschaftlichen Existenz oder gesellschaftlichen Stellung droht oder den Bedrohten oder einen anderen, gegen den sich die Gewalt oder gefährliche Drohung richtet, durch diese Mittel längere Zeit hindurch in einen qualvollen Zustand versetzt, ist mit Freiheitsstrafe bis zu drei Jahren zu bestrafen.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(3) In den im § 106 Abs. 2 genannten Fällen ist die dort vorgesehene Strafe zu verhängen.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(4) Wer eine nach Abs. 1 oder Abs. 2 strafbare gefährliche Drohung gegen seinen Ehegatten, einen Verwandten in gerader Linie, seinen Bruder oder seine Schwester oder gegen einen anderen Angehörigen begeht, sofern er mit diesem in Hausgemeinschaft lebt, ist nur mit Ermächtigung des Bedrohten zu verfolgen.",
+     "indent": 0
+    }
+   ],
+   "meta": [
+    [
+     "Fassung",
+     "01.01.1975 – 30.06.2006"
+    ]
+   ],
+   "hit": {
+    "doc_id": "NOR12029650",
+    "kind": "norm",
+    "title": "Strafgesetzbuch",
+    "subtitle": "§ 107",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12029650/NOR12029650.xml",
+    "html_url": null,
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR12029650",
+    "gesetzesnummer": "10002296",
+    "abbr": "StGB",
+    "section": "§ 107",
+    "section_num": "107",
+    "court_app": null,
+    "gz": null,
+    "date": "1975-01-01",
+    "doc_type": null,
+    "meta": {
+     "kundmachung": "BGBl. Nr. 60/1974",
+     "In Kraft seit": "01.01.1975",
+     "Außer Kraft": "30.06.2006",
+     "Kundmachung": "BGBl. Nr. 60/1974"
+    }
+   }
+  },
+  "NOR40173629": {
+   "doc_id": "NOR40173629",
+   "kind": "norm",
+   "title": "§ 107 StGB · Fassung 01.01.2016 – heute",
+   "heading": "Gefährliche Drohung",
+   "blocks": [
+    {
+     "style": "ptitle",
+     "text": "Gefährliche Drohung",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "§ 107. (1) Wer einen anderen gefährlich bedroht, um ihn in Furcht und Unruhe zu versetzen, ist mit Freiheitsstrafe bis zu einem Jahr oder mit Geldstrafe bis zu 720 Tagessätzen zu bestrafen.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(2) Wer eine gefährliche Drohung begeht, indem er mit dem Tod, mit einer erheblichen Verstümmelung oder einer auffallenden Verunstaltung, mit einer Entführung, mit einer Brandstiftung, mit einer Gefährdung durch Kernenergie, ionisierende Strahlen oder Sprengmittel oder mit der Vernichtung der wirtschaftlichen Existenz oder gesellschaftlichen Stellung droht oder den Bedrohten oder einen anderen, gegen den sich die Gewalt oder gefährliche Drohung richtet, durch diese Mittel längere Zeit hindurch in einen qualvollen Zustand versetzt, ist mit Freiheitsstrafe bis zu drei Jahren zu bestrafen.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(3) In den im § 106 Abs. 2 genannten Fällen ist die dort vorgesehene Strafe zu verhängen.",
+     "indent": 0
+    },
+    {
+     "style": "abs",
+     "text": "(Anm.: Abs. 4 aufgehoben durch BGBl. I Nr. 56/2006)",
+     "indent": 0
+    }
+   ],
+   "meta": [
+    [
+     "Fassung",
+     "01.01.2016 – heute"
+    ]
+   ],
+   "hit": {
+    "doc_id": "NOR40173629",
+    "kind": "norm",
+    "title": "Strafgesetzbuch",
+    "subtitle": "§ 107",
+    "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40173629/NOR40173629.xml",
+    "html_url": null,
+    "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1974/60/P107/NOR40173629",
+    "gesetzesnummer": "10002296",
+    "abbr": "StGB",
+    "section": "§ 107",
+    "section_num": "107",
+    "court_app": null,
+    "gz": null,
+    "date": "2016-01-01",
+    "doc_type": null,
+    "meta": {
+     "kundmachung": "BGBl. Nr. 60/1974 zuletzt geändert durch BGBl. I Nr. 112/2015",
+     "In Kraft seit": "01.01.2016",
+     "Außer Kraft": null,
+     "Kundmachung": "BGBl. Nr. 60/1974 zuletzt geändert durch BGBl. I Nr. 112/2015",
+     "Anmerkung": "ÜR: Art. VI, BGBl. I Nr. 56/2006",
+     "Schlagworte": "Angst"
+    }
+   }
+  }
+ }
+}
