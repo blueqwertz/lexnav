@@ -317,3 +317,27 @@ die HTTPS-Domain und die rechtliche Freigabe der Web-Texte offen.
 Testtransporte für RIS, Findok, EUR-Lex und Parlament. Der Test misst ausgehende Abrufstarts
 und parallele Abrufe an diesen Transporten. Die echten Cache-Trefferquoten in 4.3 brauchen
 repräsentative Nutzungsdaten und bleiben separat offen.
+
+## PWA auf iPhone und Android abnehmen
+
+Die PWA ist im Produktions-Build verfügbar. Für die Geräteprüfung eine
+HTTPS-Instanz mit diesem Build verwenden.
+
+1. **iPhone mit Safari**. Im Teilen-Menü „Zum Home-Bildschirm“ wählen. Das
+   LexNav-Icon auf dem Home-Bildschirm prüfen und die App darüber starten.
+   LexNav soll ohne Safari-Adressleiste öffnen.
+2. **Android mit Chrome**. Im Chrome-Menü „App installieren“ oder „Zum
+   Startbildschirm hinzufügen“ wählen und die installierte App über das LexNav-Icon
+   starten. LexNav soll ohne Chrome-Adressleiste öffnen.
+3. Auf beiden Geräten online nach `879 abgb` suchen und § 879 öffnen. In
+   den Flugmodus wechseln, LexNav schließen und über das Icon neu starten.
+   „Zuletzt gelesen · offline verfügbar“ öffnen, § 879 lesen und bei
+   „Suche“ die Meldung zur fehlenden Internetverbindung prüfen.
+4. Netz wieder einschalten. Mit einem Testkonto am Dokument eine Markierung
+   mit Notiz anlegen und abmelden. Erneut offline starten und § 879 öffnen.
+   Der öffentliche Text bleibt lesbar. Markierung, Notiz und Kontoseite
+   stehen offline nicht zur Verfügung.
+5. Auf der HTTPS-Instanz einen geänderten Produktions-Build bereitstellen,
+   während die bisherige App installiert ist. LexNav in den Vordergrund
+   holen, bei Bedarf die Schnellsuche schließen und „Neue Version – neu laden“
+   wählen. Nach dem Neuladen erneut offline starten und § 879 lesen.

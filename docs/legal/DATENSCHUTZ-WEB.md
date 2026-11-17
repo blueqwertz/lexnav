@@ -11,8 +11,11 @@ Für das tägliche Anfragelimit zählt der Server Anfragen anhand eines täglich
 der IP-Adresse bzw. des IPv6-Netzes. Der Zähler liegt im Arbeitsspeicher.
 
 Der Browser merkt sich die Bestätigung des ersten Hinweises und die Anordnung der Bereiche
-im lokalen Browser-Speicher. Beim Öffnen eines Links zur Originalquelle lädt der Browser
-die Website der jeweiligen Quelle direkt.
+im lokalen Browser-Speicher. Für das Offline-Lesen speichert die Web-App dort außerdem bis zu
+zehn zuletzt angezeigte öffentliche Rechtsdokumente. Die gespeicherten Kopien enthalten den
+öffentlichen Text und seine Quellenangabe. Sie bleiben nach der Abmeldung im selben
+Browserprofil verfügbar und lassen sich über die Website-Daten des Browsers löschen.
+Beim Öffnen eines Links zur Originalquelle lädt der Browser die Website der jeweiligen Quelle direkt.
 
 Für ein freiwilliges Testkonto speichert LexNav die E-Mail-Adresse, den Zeitpunkt der Zustimmung
 und die Versionen der lokalen Nutzungsbedingungen und Datenschutzinformationen. Der konfigurierte
