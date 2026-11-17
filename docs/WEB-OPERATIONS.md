@@ -30,11 +30,12 @@ setzt ein Relay voraus, das die Hostverbindung ohne SMTP-Login annimmt.
 
 GitHub Actions baut bei Push auf `main` und bei `v*`-Tags ein Image mit
 dem gemeinsamen Renderer, dem gelockten Python-Kern und den Lizenztexten.
+Der ARM64-Runner baut für die Architektur des aktuellen Arbeitsservers.
 Der Job prüft `/health`, die Startseite und `/drittlizenzen`, exportiert
-das Image als sieben Tage verfügbares Workflow-Artefakt und benennt es nach dem
-Commit. Die Auslieferung erfolgt vom vorgesehenen Zielserver. Lade das
+das Image als sieben Tage verfügbares Workflow-Artefakt. Es heißt
+`lexnav-web-arm64-<commit>`. Die Auslieferung erfolgt vom vorgesehenen Zielserver. Lade das
 Archiv aus dem erfolgreichen Lauf für den gewählten Commit und prüfe seine
-Herkunft im Workflow. Lade anschließend das Image mit
+Herkunft im Workflow sowie die Architektur des Zielhosts. Lade anschließend das Image mit
 `gunzip -c lexnav-web.tar.gz | docker load` und behalte die vorige freigegebene
 Version lokal.
 

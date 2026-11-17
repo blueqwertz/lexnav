@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag "lexnav-web:$GITHUB_SHA" .
@@ -25,6 +25,6 @@ jobs:
       - run: docker save "lexnav-web:$GITHUB_SHA" | gzip > lexnav-web.tar.gz
       - uses: actions/upload-artifact@v4
         with:
-          name: lexnav-web-${{ github.sha }}
+          name: lexnav-web-arm64-${{ github.sha }}
           path: lexnav-web.tar.gz
           retention-days: 7
