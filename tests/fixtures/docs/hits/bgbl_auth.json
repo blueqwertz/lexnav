@@ -1,0 +1,26 @@
+{
+ "query": "Art. 1",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "BGBLA_2025_I_110",
+    "section": "Artikel 1",
+    "section_num": null,
+    "heading": null,
+    "xml_url": null,
+    "depth": 0
+   },
+   "index": -1,
+   "doc_id": "BGBLA_2025_I_110",
+   "kind": "section",
+   "label": "Artikel 1",
+   "kind_label": "Art.",
+   "block": 7,
+   "start": 0,
+   "end": 9,
+   "excerpt": "Artikel 1",
+   "excerpt_start": 0,
+   "excerpt_end": 9
+  }
+ ]
+}

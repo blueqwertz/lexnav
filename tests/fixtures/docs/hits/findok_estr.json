@@ -1,0 +1,68 @@
+{
+ "query": "Rz 102",
+ "hits": [
+  {
+   "entry": {
+    "doc_id": "ce5c45c6-63c4-49f7-b5ac-5eccb2a15ef7",
+    "section": "2.2 Liebhaberei",
+    "section_num": null,
+    "heading": "(Rz 102)",
+    "xml_url": "{\"dokumentId\": \"8a1b250e-877d-4e55-8c7d-ae41ffec110e\", \"konsehId\": \"84151ffc-ddf3-43d5-8f8a-85a18102226f\", \"indexName\": \"findok-bmf\"}",
+    "depth": 1
+   },
+   "index": 8,
+   "doc_id": "ce5c45c6-63c4-49f7-b5ac-5eccb2a15ef7",
+   "kind": "heading",
+   "label": "2.2 Liebhaberei  (Rz 102)",
+   "kind_label": "Überschrift",
+   "block": -1,
+   "start": 0,
+   "end": 0,
+   "excerpt": "2.2 Liebhaberei (Rz 102)",
+   "excerpt_start": 17,
+   "excerpt_end": 23
+  },
+  {
+   "entry": {
+    "doc_id": "b29d6459-7818-491b-ad14-0d63ee24f766",
+    "section": "5.1.3 Betriebseinnahmen und Gewinnermittlung",
+    "section_num": null,
+    "heading": "(Rz 1024)",
+    "xml_url": "{\"dokumentId\": \"8a1b250e-877d-4e55-8c7d-ae41ffec110e\", \"konsehId\": \"84151ffc-ddf3-43d5-8f8a-85a18102226f\", \"indexName\": \"findok-bmf\"}",
+    "depth": 2
+   },
+   "index": 97,
+   "doc_id": "b29d6459-7818-491b-ad14-0d63ee24f766",
+   "kind": "heading",
+   "label": "5.1.3 Betriebseinnahmen und Gewinnermittlung  (Rz 1024)",
+   "kind_label": "Überschrift",
+   "block": -1,
+   "start": 0,
+   "end": 0,
+   "excerpt": "5.1.3 Betriebseinnahmen und Gewinnermittlung (Rz 1024)",
+   "excerpt_start": 46,
+   "excerpt_end": 52
+  },
+  {
+   "entry": {
+    "doc_id": "ce5c45c6-63c4-49f7-b5ac-5eccb2a15ef7",
+    "section": "2.2 Liebhaberei",
+    "section_num": null,
+    "heading": "(Rz 102)",
+    "xml_url": "{\"dokumentId\": \"8a1b250e-877d-4e55-8c7d-ae41ffec110e\", \"konsehId\": \"84151ffc-ddf3-43d5-8f8a-85a18102226f\", \"indexName\": \"findok-bmf\"}",
+    "depth": 1
+   },
+   "index": 8,
+   "doc_id": "ce5c45c6-63c4-49f7-b5ac-5eccb2a15ef7",
+   "kind": "section",
+   "label": "2.2 Liebhaberei  (Rz 102)",
+   "kind_label": "Rz",
+   "block": 1,
+   "start": 0,
+   "end": 6,
+   "excerpt": "Rz 102",
+   "excerpt_start": 0,
+   "excerpt_end": 6
+  }
+ ]
+}
