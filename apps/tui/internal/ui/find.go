@@ -38,6 +38,26 @@ type findBar struct {
 	progress int // entries searched (in search order)
 	pending  bool
 	from     hitPos // cursor position when the search started
+	docID    string // single document (decision, BGBl, …); "" = law/session
+}
+
+// findKey: what Strg+F searches – the open session (law, Findok-Richtlinie, RV, EU act) or the
+// single document in the reader.
+func (a *App) findKey() (string, string) {
+	if a.session != nil {
+		return a.session.Key, a.session.Law.Label
+	}
+	if a.single != nil {
+		return "doc:" + a.single.DocID, truncate(a.single.Title, 40)
+	}
+	return "", ""
+}
+
+func (a *App) singleID() string {
+	if a.session == nil && a.single != nil {
+		return a.single.DocID
+	}
+	return ""
 }
 
 type hitPos struct{ index, block, off int }
@@ -87,16 +107,23 @@ func (a *App) find() *findBar {
 }
 
 func (a *App) openFind() tea.Cmd {
-	if a.session == nil {
-		return a.toastCmd("", "Zuerst ein Gesetz öffnen", "warning")
+	key, label := a.findKey()
+	if key == "" {
+		return a.toastCmd("", "Zuerst ein Dokument öffnen", "warning")
 	}
-	if f := a.lastFind; f != nil && f.key == a.session.Key {
+	if f := a.lastFind; f != nil && f.key == key {
 		f.editing = true // reopen with the last query; Enter jumps on from the cursor
 		a.push(f)
 		return nil
 	}
-	f := &findBar{in: NewInput("Suchtext + Enter: §, Überschrift oder Text im ganzen Gesetz", ""), editing: true,
-		cur: -1, key: a.session.Key, label: a.session.Law.Label}
+	what := "im ganzen Gesetz"
+	if a.session == nil {
+		what = "im ganzen Dokument"
+	} else if a.session.Law.Source != "ris" {
+		what = "im ganzen Dokument (alle Teile)"
+	}
+	f := &findBar{in: NewInput("Suchtext + Enter: Bezeichnung (§, Art., Rz, Rn), Überschrift oder Text "+what, ""),
+		editing: true, cur: -1, key: key, label: label, docID: a.singleID()}
 	a.lastFind = f
 	a.push(f)
 	return nil
@@ -104,7 +131,7 @@ func (a *App) openFind() tea.Cmd {
 
 func (a *App) cursorHitPos() hitPos {
 	_, block, off := a.reader.CursorBlock()
-	idx := 0
+	idx := -1
 	if p := a.reader.CursorPart(); p != nil {
 		idx = p.Index
 	}
@@ -163,7 +190,7 @@ func (f *findBar) tryFirstJump(a *App) tea.Cmd {
 	if len(f.order) == 0 {
 		return nil
 	}
-	return a.gotoFind(0, "Ende des Gesetzes erreicht – weiter am Anfang")
+	return a.gotoFind(0, a.endHint())
 }
 
 func (f *findBar) search(a *App) tea.Cmd {
@@ -186,7 +213,12 @@ func (f *findBar) search(a *App) tea.Cmd {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	f.cancel = cancel
-	return tea.Batch(a.startSpin(), a.stream(ctx, "session_search", map[string]any{"key": f.key, "start": start, "text": text},
+	op, data := "session_search", map[string]any{"key": f.key, "start": start, "text": text}
+	if f.docID != "" {
+		f.total = 0 // the whole document is searched at once
+		op, data = "doc_search", map[string]any{"doc_id": f.docID, "text": text}
+	}
+	return tea.Batch(a.startSpin(), a.stream(ctx, op, data,
 		func(a *App, raw json.RawMessage) tea.Cmd {
 			var ms []rpc.SearchMatch
 			if json.Unmarshal(raw, &ms) == nil {
@@ -211,6 +243,11 @@ func (f *findBar) search(a *App) tea.Cmd {
 				return nil
 			}
 			f.status = fmt.Sprintf("im ganzen Gesetz (%d Bestimmungen)", d.Checked)
+			if f.docID != "" {
+				f.status = "im ganzen Dokument"
+			} else if a.session != nil && a.session.Law.Source != "ris" {
+				f.status = fmt.Sprintf("im ganzen Dokument (%d Teile)", d.Checked)
+			}
 			if d.Limited {
 				f.status += " · nur die ersten 250"
 			}
@@ -219,6 +256,9 @@ func (f *findBar) search(a *App) tea.Cmd {
 			}
 			if len(f.matches) == 0 {
 				f.status = "Keine Treffer im Gesetz"
+				if a.wrapWord() != "des Gesetzes" {
+					f.status = "Keine Treffer im Dokument"
+				}
 				f.editing = true
 			}
 			return f.tryFirstJump(a)
@@ -238,7 +278,14 @@ func (a *App) gotoFind(i int, hint string) tea.Cmd {
 		p.Temp = nil
 	}
 	var cmd tea.Cmd
-	if m.Block < 0 {
+	if m.Index < 0 { // single document: part 0
+		if len(a.reader.Parts) > 0 && m.Block >= 0 {
+			a.reader.Parts[0].Temp = &TempMark{m.Block, m.Start, m.End}
+			a.reader.GotoBlock(0, m.Block, m.Start)
+		}
+		a.focus = "reader"
+		cmd = a.afterMove()
+	} else if m.Block < 0 {
 		cmd = a.jumpTo(m.Index, -1, 0, nil)
 	} else {
 		cmd = a.jumpTo(m.Index, m.Block, m.Start, &TempMark{m.Block, m.Start, m.End})
@@ -265,14 +312,14 @@ func (a *App) stepFind(d int) tea.Cmd {
 				return a.gotoFind(i, "")
 			}
 		}
-		return a.gotoFind(0, "Ende des Gesetzes erreicht – weiter am Anfang")
+		return a.gotoFind(0, a.endHint())
 	}
 	next := f.cur + d
 	switch {
 	case next >= len(f.order):
-		return a.gotoFind(0, "Ende des Gesetzes erreicht – weiter am Anfang")
+		return a.gotoFind(0, a.endHint())
 	case next < 0:
-		return a.gotoFind(len(f.order)-1, "Anfang des Gesetzes erreicht – weiter am Ende")
+		return a.gotoFind(len(f.order)-1, a.startHint())
 	}
 	return a.gotoFind(next, "")
 }
@@ -384,7 +431,11 @@ func (f *findBar) View(a *App) string {
 	if f.Active() {
 		hints = "n / ↓ / Enter nächster · p / ↑ / Shift+Enter voriger Treffer · tippen ändert die Suche · Esc beenden"
 	}
-	return a.frame("Im ganzen Gesetz suchen · "+f.label, hints, w, body)
+	title := "Im ganzen Gesetz suchen · "
+	if f.docID != "" || (a.session != nil && a.session.Law.Source != "ris") {
+		title = "Im ganzen Dokument suchen · "
+	}
+	return a.frame(title+f.label, hints, w, body)
 }
 
 // FindActive: a search with hits is open (footer/help show "n/p Treffer").
@@ -392,3 +443,13 @@ func (a *App) FindActive() bool {
 	f := a.find()
 	return f != nil && len(f.order) > 0
 }
+
+func (a *App) wrapWord() string {
+	if a.session != nil && a.session.Law.Source == "ris" {
+		return "des Gesetzes"
+	}
+	return "des Dokuments"
+}
+
+func (a *App) endHint() string   { return "Ende " + a.wrapWord() + " erreicht – weiter am Anfang" }
+func (a *App) startHint() string { return "Anfang " + a.wrapWord() + " erreicht – weiter am Ende" }

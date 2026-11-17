@@ -75,7 +75,7 @@ func (a *App) renderTOC(g geometry) string {
 	w := g.tocW - 1
 	for i := a.toc.Offset; i < a.toc.N && len(rows) < g.mainH; i++ {
 		at := Attr{Fg: t.Fg, Bg: t.Bg}
-		if i == cur && a.session != nil {
+		if i == cur {
 			at = Attr{Fg: t.Fg, Bg: t.Select, Bold: true}
 		}
 		if a.focus == "toc" && i == a.toc.Cursor {

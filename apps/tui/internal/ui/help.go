@@ -26,7 +26,8 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
  r                Verweise: § → geändert durch BGBl + Judikatur,
                   RV → betroffene Gesetze + BGBl, EU → Fassungen
  Strg+G           Sprung zu §: 1295 · § 5a · Art. 7 · Überschrift
- Strg+F           Suchleiste: ganzes Gesetz (§ · Überschrift · Text);
+ Strg+F           Suchleiste: ganzes Dokument (Gesetz, Entscheidung, BGBl,
+                  RV, Findok, EU …): § · Art. · Rz · Rn · Überschrift · Text;
                   Enter springt zum nächsten Treffer nach dem Cursor,
                   n ↓ Enter / p ↑ Shift+Enter nächster / voriger Treffer,
                   Zähler 3/17, Esc beendet (Cursor bleibt beim Treffer)

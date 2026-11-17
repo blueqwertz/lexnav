@@ -275,6 +275,7 @@ type SearchMatch struct {
 	Index        int    `json:"index"`
 	DocID        string `json:"doc_id"`
 	Kind         string `json:"kind"`
+	KindLabel    string `json:"kind_label"` // § · Art. · Anl. · Rz · Rn · Gliederung · Überschrift · Text
 	Label        string `json:"label"`
 	Block        int    `json:"block"`
 	Start        int    `json:"start"`
