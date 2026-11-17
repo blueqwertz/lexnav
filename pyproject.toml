@@ -10,7 +10,7 @@ ai = ["ris-core[ai]"]
 jev = ["ris-core[jev]"]
 
 [tool.uv.workspace]
-members = ["packages/ris_core", "apps/tui"]
+members = ["packages/ris_core", "apps/tui-textual"]
 
 [tool.uv.sources]
 ris-core = { workspace = true }

@@ -582,7 +582,7 @@ requires-dist = [
     { name = "ris-core", editable = "packages/ris_core" },
     { name = "ris-core", extras = ["ai"], marker = "extra == 'ai'", editable = "packages/ris_core" },
     { name = "ris-core", extras = ["jev"], marker = "extra == 'jev'", editable = "packages/ris_core" },
-    { name = "ris-tui", editable = "apps/tui" },
+    { name = "ris-tui", editable = "apps/tui-textual" },
 ]
 provides-extras = ["ai", "jev"]
 
@@ -595,7 +595,7 @@ dev = [
 [[package]]
 name = "ris-tui"
 version = "0.1.0"
-source = { editable = "apps/tui" }
+source = { editable = "apps/tui-textual" }
 dependencies = [
     { name = "ris-core" },
     { name = "textual" },
