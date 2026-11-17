@@ -10,6 +10,7 @@ import re
 import secrets
 import smtplib
 import sqlite3
+import ssl
 import time
 from collections import defaultdict
 from dataclasses import dataclass
@@ -177,7 +178,7 @@ class Accounts:
                             "Der Link ist 15 Minuten gültig und einmal verwendbar.")
         with smtplib.SMTP(self.cfg.smtp_host, self.cfg.smtp_port, timeout=10) as smtp:
             if self.cfg.smtp_starttls:
-                smtp.starttls()
+                smtp.starttls(context=ssl.create_default_context())
             smtp.send_message(message)
 
     async def request_link(self, request):

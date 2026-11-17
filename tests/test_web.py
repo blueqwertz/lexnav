@@ -62,7 +62,13 @@ def test_health_and_static(tmp_path):
     with TestClient(app_for(tmp_path, web_dir=tmp_path / "web")) as c:
         r = c.get("/health")
         assert r.json()["ok"] is True and r.headers["x-content-type-options"] == "nosniff"
-        assert "LexNav" in c.get("/").text
+        shell = c.get("/")
+        assert "LexNav" in shell.text
+        assert shell.headers["cache-control"] == "no-cache"
+        assert "script-src 'self'" in shell.headers["content-security-policy"]
+        assert "connect-src 'self';" in shell.headers["content-security-policy"]
+        assert "frame-ancestors 'none'" in shell.headers["content-security-policy"]
+        assert c.get("/account/unknown").headers["cache-control"] == "no-store"
         notices = c.get("/drittlizenzen")
         assert notices.headers["content-type"] == "text/plain; charset=utf-8"
         assert notices.text == "Lizenztexte"
@@ -229,6 +235,8 @@ def test_daily_limiter_resets_next_day():
 
 async def test_source_guard_blocks_foreign_hosts_and_http():
     guard = web.SourceGuard(httpx.MockTransport(OK), rate=0)
+    assert not guard.allowed(httpx.URL("https://other.data.bka.gv.at/"))
+    assert not guard.allowed(httpx.URL("https://data.bka.gv.at:8443/"))
     async with httpx.AsyncClient(transport=guard) as c:
         assert (await c.get("https://data.bka.gv.at/x")).status_code == 200
         assert (await c.get("https://ogd.ris.bka.gv.at/x")).status_code == 200

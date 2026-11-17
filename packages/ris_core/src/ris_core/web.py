@@ -61,11 +61,18 @@ from .useragent import USER_AGENT
 log = logging.getLogger("ris_core.web")
 
 # ---------------------------------------------------------------------- allow-list
-# Everything in Bridge.OPS except what must not be reachable from a browser.
-BLOCKED_OPS = {
-    "remember_law",   # writes the shared law index from client input (cache poisoning)
-}
-WEB_OPS = tuple(op for op in Bridge.OPS if op not in BLOCKED_OPS)
+# Review new core operations before exposing them to the browser.
+WEB_OPS = (
+    "search", "choose_norm", "summary", "library", "hello", "ping", "parse", "history",
+    "settings", "set_setting", "run_query", "choose_law", "open_law_name", "references",
+    "open_doc", "session_open", "session_docs", "session_toc", "session_headings",
+    "session_prefetch", "session_find", "session_search", "doc_search", "marks_add",
+    "marks_remove", "highlights_all", "highlight_open", "projects", "project_add_current",
+    "item_open", "item_move", "item_copy", "context", "record_position", "norm_info",
+    "norm_history", "norm_version", "norm_diff", "law_at", "judikatur", "watch_add",
+    "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
+    "sources", "data_export", "data_import",
+)
 
 # Client-writable settings (UI state). Everything else ("pos:…", "doc:…", "project") is written by
 # the core itself.
@@ -171,7 +178,8 @@ class SourceGuard(httpx.AsyncBaseTransport):
 
     def allowed(self, url: httpx.URL) -> bool:
         host = (url.host or "").lower()
-        return url.scheme == "https" and any(host == h or host.endswith("." + h) for h in self.hosts)
+        return (url.scheme == "https" and host in self.hosts and url.port in (None, 443)
+                and not url.userinfo)
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         if not self.allowed(request.url):
@@ -312,6 +320,17 @@ class Headers(BaseHTTPMiddleware):
         r.headers.setdefault("X-Content-Type-Options", "nosniff")
         r.headers.setdefault("Referrer-Policy", "no-referrer")
         r.headers.setdefault("X-Frame-Options", "DENY")
+        if r.headers.get("Content-Type", "").startswith("text/html"):
+            r.headers.setdefault("Cache-Control", "no-cache")
+            r.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+                "manifest-src 'self'; worker-src 'self'; base-uri 'none'; "
+                "form-action 'self'; frame-ancestors 'none'",
+            )
+        if request.url.path == "/account" or request.url.path.startswith("/account/"):
+            r.headers["Cache-Control"] = "no-store"
         return r
 
 
