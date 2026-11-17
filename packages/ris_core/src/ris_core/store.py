@@ -160,16 +160,23 @@ class Store:
 
     def highlight_add(self, doc_id: str, gnr: str | None, section: str | None, block: int,
                       start: int, end: int, color: int, text: str, note: str | None = None) -> int:
-        cur = self.db.execute(
-            "INSERT INTO highlights (doc_id, gesetzesnummer, section, block, start, end, color, text,"
-            " note, created) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (doc_id, gnr, section, block, start, end, color, text, note, time.time()))
-        self.db.commit()
-        return cur.lastrowid
+        return self.highlights_add(doc_id, gnr, section, color, [(block, start, end, text)], note)[0]
+
+    def highlights_add(self, doc_id: str, gnr: str | None, section: str | None, color: int,
+                       spans: list[tuple[int, int, int, str]], note: str | None = None) -> list[int]:
+        with self.db:
+            return [self.db.execute(
+                "INSERT INTO highlights (doc_id, gesetzesnummer, section, block, start, end, color, text,"
+                " note, created) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (doc_id, gnr, section, block, start, end, color, text, note, time.time())
+            ).lastrowid for block, start, end, text in spans]
 
     def highlight_delete(self, hid: int) -> None:
-        self.db.execute("DELETE FROM highlights WHERE id=?", (hid,))
-        self.db.commit()
+        self.highlights_delete([hid])
+
+    def highlights_delete(self, ids: list[int]) -> None:
+        with self.db:
+            self.db.executemany("DELETE FROM highlights WHERE id=?", ((hid,) for hid in ids))
 
     def highlights_all(self, limit: int = 500) -> list[sqlite3.Row]:
         return self.db.execute(

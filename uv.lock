@@ -596,7 +596,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "ris-core", editable = "packages/ris_core" },
-    { name = "textual", specifier = ">=1.0" },
+    { name = "textual", specifier = ">=8.2.8" },
 ]
 
 [[package]]
