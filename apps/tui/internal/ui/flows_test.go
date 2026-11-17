@@ -301,23 +301,6 @@ func TestLawJumpAndLawSearch(t *testing.T) {
 	drive(t, a, key("enter"))
 	assertSynced(t, a, "115h")
 
-	drive(t, a, key("ctrl+f"))
-	typeText(func(m tea.Msg) { drive(t, a, m) }, "absatz")
-	drive(t, a, key("enter"))
-	n := a.top().(*lawNav)
-	if len(n.matches) != 1 || !strings.Contains(screen(a), "1 Treffer im ganzen Gesetz (524 Bestimmungen durchsucht)") {
-		t.Fatalf("search: %v %q", n.matches, n.status)
-	}
-	drive(t, a, key("enter"))
-	assertSynced(t, a, secs[120])
-	p := a.reader.CursorPart()
-	if p.Temp == nil || p.Temp.Block != 2 || a.reader.Cursor.Off != 3 {
-		t.Fatalf("hit not marked / cursor: %+v %+v", p.Temp, a.reader.Cursor)
-	}
-	drive(t, a, key("esc"))
-	if p.Temp != nil {
-		t.Fatal("Esc did not clear the hit")
-	}
 }
 
 // A failing § is a placeholder in the stream; the toast comes once (bridge reports once).
@@ -462,70 +445,4 @@ func TestBridgeDownMessage(t *testing.T) {
 		t.Fatalf("%s", screen(a))
 	}
 	_ = context.Background
-}
-
-// Strg+F over the whole law: hit types, context with the hit, Enter jumps, n/N walk through
-// all hits (also unloaded §§), Esc ends the walk so n is "next §" again, Strg+F reopens.
-func TestLawSearchWholeLawTypesAndNN(t *testing.T) {
-	f := newFake()
-	secs := f.withStPO()
-	f.handlers["session_search"] = func(d map[string]any, emit func(any)) (any, error) {
-		mk := func(kind string, i, block, s, e int, ex string, es, ee int) map[string]any {
-			return map[string]any{"index": i, "doc_id": "NOR" + secs[i], "kind": kind, "block": block, "start": s, "end": e,
-				"excerpt": ex, "excerpt_start": es, "excerpt_end": ee, "label": "§ " + secs[i],
-				"entry": map[string]any{"section": "§ " + secs[i]}}
-		}
-		emit([]any{mk("section", 300, -1, 0, 0, "§ "+secs[300]+"  Hauptverhandlung", 0, 6),
-			mk("heading", 10, -1, 0, 0, "§ "+secs[10]+"  Die Hauptverhandlung", 10, 26)})
-		emit([]any{mk("text", 400, 2, 4, 10, "… Absatz 2 von der Hauptverhandlung …", 22, 38)})
-		return map[string]any{"checked": 524, "total": 524, "matches": 3}, nil
-	}
-	a := newTestApp(f, 120, 36)
-	openStPO(t, f, a, "238")
-	drive(t, a, key("ctrl+f"))
-	typeText(func(m tea.Msg) { drive(t, a, m) }, "hauptverhandlung")
-	drive(t, a, key("enter"))
-	s := screen(a)
-	for _, want := range []string{"Im ganzen Gesetz suchen", " §  ", " Überschrift ", " Text ", "Die Hauptverhandlung", "3 Treffer im ganzen Gesetz"} {
-		if !strings.Contains(s, want) {
-			t.Fatalf("missing %q\n%s", want, s)
-		}
-	}
-	if f.last("session_search")["start"] != "NOR238" {
-		t.Fatal("search does not start at the reading position")
-	}
-	// the hit is highlighted inside the context
-	ln := a.matchLine(a.top().(*lawNav).matches[2], 110)
-	if !ln.a[strings.Index(string(ln.r), "Hauptverhandlung …")-0].Bold {
-		t.Fatal("hit not highlighted in the context")
-	}
-	drive(t, a, key("enter")) // § hit (block -1) → start of the §
-	assertSynced(t, a, secs[300])
-	if !strings.Contains(screen(a), "Treffer 1/3") {
-		t.Fatal("hit status missing")
-	}
-	drive(t, a, key("n"))
-	assertSynced(t, a, secs[10])
-	drive(t, a, key("n"))
-	assertSynced(t, a, secs[400])
-	if p := a.reader.CursorPart(); p.Temp == nil || p.Temp.Block != 2 {
-		t.Fatal("text hit not marked")
-	}
-	drive(t, a, key("n")) // wraps
-	assertSynced(t, a, secs[300])
-	drive(t, a, key("N"))
-	assertSynced(t, a, secs[400])
-	drive(t, a, key("esc"))
-	if a.hitsOn || strings.Contains(screen(a), "Treffer 3/3") {
-		t.Fatal("Esc did not end the hit walk")
-	}
-	drive(t, a, key("n"))
-	assertSynced(t, a, secs[401]) // n = next § again
-	drive(t, a, key("ctrl+f"))
-	if n := a.top().(*lawNav); len(n.matches) != 3 || n.in.String() != "hauptverhandlung" {
-		t.Fatal("Strg+F does not reopen the last search")
-	}
-	if f.count("session_search") != 1 {
-		t.Fatal("reopening searched again")
-	}
 }

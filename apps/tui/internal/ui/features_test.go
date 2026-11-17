@@ -356,10 +356,22 @@ func TestDiffWithoutEarlierVersionShowsHint(t *testing.T) {
 
 var lastApp *App
 
-func a_toasts(a *App) string {
+func a_toasts(a *App) string { // toast texts joined
 	var out []string
 	for _, t := range a.toasts {
 		out = append(out, t.text)
 	}
 	return strings.Join(out, " | ")
+}
+
+func TestWatchRefusedInHistoricView(t *testing.T) {
+	f := newFake()
+	f.withStPO()
+	a := newTestApp(f, 120, 36)
+	openStPO(t, f, a, "238")
+	a.fassung = "2015-01-01"
+	drive(t, a, key("W"))
+	if f.count("watch_toggle") != 0 || !strings.Contains(a_toasts(a), "nur in der geltenden Fassung") {
+		t.Fatal("W in a historic view must not watch the old version")
+	}
 }

@@ -95,10 +95,14 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
 - [x] (N) `Strg+F` durchsucht das **ganze Gesetz** (auch nicht geladene §§, aus Cache/RIS):
       §-/Artikel-/Anlage-Bezeichnungen (`§ 879`, `879a`, `§879`, `Art. 7`, `Anlage 2`),
       Überschriften (TOC-§-Überschriften, Teil/Hauptstück/Abschnitt im Text) und Text;
-      Leerraum-tolerant, ab Leseposition mit Umlauf; Trefferliste mit Typ (§ · Überschrift ·
-      Text), § und Kontext mit hervorgehobener Fundstelle; Enter springt, im Text `n`/`N`
-      nächster/voriger Treffer (Kopfzeile „Treffer i/n“), Esc beendet, `Strg+F` öffnet die
-      letzte Suche wieder
+      Treffer mit Typ (§ · Überschrift · Text) und Kontext
+- [x] (N) Suchleiste unten angedockt (Reader bleibt sichtbar): Enter springt zum nächsten
+      Treffer **hinter dem Cursor** (am Ende Umlauf zum Anfang mit Hinweis); danach
+      `n`/↓/Enter nächster, `p`/↑/Shift+Enter voriger Treffer, Zähler „3/17“ in Leiste und
+      Kopfzeile; Cursor, TOC und Kopfzeile folgen jedem Sprung; Esc beendet, Cursor bleibt beim
+      Treffer, `n`/`p` wieder §; Fußzeile/Hilfe zeigen „n/p Treffer“ bzw. „n/p §“
+      (teatest `TestTeaFindBar`, `TestFindBar*`)
+- [~] (N) Shift+Enter (nur Terminals mit Kitty-Tastaturprotokoll; sonst `p`/↑)
 
 ## Griffband / Projekte
 

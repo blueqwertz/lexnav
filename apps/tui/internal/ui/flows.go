@@ -215,11 +215,11 @@ func (a *App) applyOpened(o rpc.Opened, ctx openCtx) tea.Cmd {
 	var cmds []tea.Cmd
 	if o.Kind != "none" && !o.Empty {
 		a.vview, a.viewBadge = nil, ""
-		if o.Session == nil || a.lastSearch == nil || a.lastSearch.key != o.Session.Key {
-			if a.lastSearch != nil {
-				a.lastSearch.stop()
+		if o.Session == nil || a.lastFind == nil || a.lastFind.key != o.Session.Key {
+			if a.lastFind != nil {
+				a.lastFind.stop()
 			}
-			a.lastSearch, a.hitsOn = nil, false
+			a.lastFind = nil
 		}
 	}
 	switch o.Kind {
@@ -685,36 +685,3 @@ func openURL(url string) error {
 }
 
 func lower(s string) string { return strings.ToLower(s) }
-
-// gotoHit jumps to Strg+F hit i (wraps around); n/N in the reader call it.
-func (a *App) gotoHit(i int) tea.Cmd {
-	n := a.lastSearch
-	if n == nil || len(n.matches) == 0 {
-		a.hitsOn = false
-		return nil
-	}
-	i = ((i % len(n.matches)) + len(n.matches)) % len(n.matches)
-	a.hitIdx, a.hitsOn = i, true
-	n.list.Cursor = i
-	mt := n.matches[i]
-	for _, p := range a.reader.Parts {
-		p.Temp = nil
-	}
-	if mt.Block < 0 {
-		return a.jumpTo(mt.Index, -1, 0, nil)
-	}
-	return a.jumpTo(mt.Index, mt.Block, mt.Start, &TempMark{mt.Block, mt.Start, mt.End})
-}
-
-// hitStatus: "Treffer 3/27 · n/N" while walking through Strg+F hits.
-func (a *App) hitStatus() string {
-	if !a.hitsOn || a.lastSearch == nil || len(a.lastSearch.matches) == 0 {
-		return ""
-	}
-	more := ""
-	if a.lastSearch.busy {
-		more = "+"
-	}
-	return fmt.Sprintf("Treffer %d/%d%s „%s“ · n/N · Esc", a.hitIdx+1, len(a.lastSearch.matches), more,
-		truncate(a.lastSearch.searched, 20))
-}

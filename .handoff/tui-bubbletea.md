@@ -20,7 +20,7 @@ vps gemergt; die Mac-Session testet im echten Terminal und merged.
 | 7bf26a4 | **Strg+F im ganzen Gesetz**: §-/Artikel-/Anlage-Bezeichnungen (`879a`, `§879`, `Art. 7`), Überschriften (TOC + Teil/Hauptstück im Text), Text – lädt nicht geladene §§; Liste mit Typ + Kontext, Enter springt, `n`/`N` durch die Treffer, Esc beendet, Strg+F öffnet die letzte Suche wieder |
 | 398d38d | Fix Mac-Bug 1: Judikatur sortierte Rechtssätze nach RIS-Änderungsdatum (4 Ob 12/63 als 2026-09-30) → Datum der Stammentscheidung, „zuletzt angewendet …“; Cache-Schlüssel `jud2:` |
 | e72edb9 | Fix Mac-Bug 2: „– heute“ nur bei der geltenden Fassung, künftige „ab 01.01.2027 (künftig)“, geltende mit Ende „(geltend)“ |
-| (fix 3) | Fix Mac-Bug 3: `d` ohne frühere Fassung → „Keine frühere Fassung im RIS – § 879 gilt in dieser Fassung seit 01.07.1992“; `d` im Text = Diff zur vorigen Fassung |
+| 63cde74 | Fix Mac-Bug 3: `d` ohne frühere Fassung → „Keine frühere Fassung im RIS – § 879 gilt in dieser Fassung seit 01.07.1992“; `d` im Text = Diff zur vorigen Fassung |
 
 Tests (vps): `uv run pytest -q` → **165 passed** (offline) · `uv run pytest -q -m network` → 18 Netz-Tests,
 die beiden neuen (Historie § 879 ABGB / BGBl 275/1992, § 33 EStG 76 Fassungen + Diff) **grün gegen echtes RIS** ·
@@ -32,6 +32,8 @@ Zusätzlich headless in tmux (110×32, 120×34) mit echter Bridge + RIS durchgek
 jud zu 879 abgb, 4 Ob 144/24s (Zusammenfassung), estr rz 102 (Cursor auf Rz), rv 958 xxvii + r,
 33 estg → r → Fassungen aufklappen → d Diff, D 01.01.2015, J, W, Strg+W. **Das ersetzt keinen Test im
 echten Terminal** – Farben/Maus/Clipboard wurden auf der vps nicht gesehen.
+
+| (find bar) | Strg+F als angedockte Suchleiste: Enter → nächster Treffer hinter dem Cursor (Umlauf mit Hinweis), `n`/`p` (+ ↓/↑, Enter/Shift+Enter) blättern solange die Suche aktiv ist, sonst `n`/`p` = §; `W` in historischen Ansichten gesperrt |
 
 ## Mac-Test 2026-11-17 (echte Bridge, tmux 120×36)
 
@@ -45,7 +47,7 @@ cd apps/tui && go build -o ris ./cmd/ris && go test ./... && cd -
 apps/tui/ris                         # bei 80×24 und breit, hell + dunkel
 ```
 
-- [ ] **Neu – Strg+F:** `879 abgb` → Strg+F `879a` (§-Treffer zuerst, kein doppelter Text-Treffer), `hauptstück` (Überschriften), `guten sitten` (Text, Kontext markiert); Enter, dann `n`/`N` über mehrere §§, Kopfzeile „Treffer i/n“, Esc → `n` ist wieder „nächster §“; Strg+F zeigt die letzte Suche
+- [ ] **Neu – Strg+F-Leiste:** `879 abgb`, Cursor irgendwo in § 879 → Strg+F `sitten` Enter → springt zum nächsten Treffer *hinter* dem Cursor; `n`/↓/Enter und `p`/↑/Shift+Enter blättern (Zähler 3/17 in Leiste + Kopfzeile, TOC folgt), am Ende Hinweis + Umlauf; Fußzeile „n/p Treffer“; Esc → Cursor bleibt, Fußzeile „n/p §“, `n` = nächster §. Auch `879a`, `hauptstück`. Shift+Enter nur mit Kitty-Protokoll
 - [ ] **Nachtest Bugs:** `J` auf § 879 ABGB (keine 1963er RS oben, Datum = Entscheidung), `33 estg` → `f` (künftige „ab 01.01.2027 (künftig)“, geltende „30.07.2026 – 31.12.2026 (geltend)“), `879 abgb` → `d` (Hinweis-Toast)
 - [ ] Start: Quick Search offen, Statuszeile, Rahmen/Farben der Overlays, Esc in jedem Overlay
 - [ ] TOC-Sync im StPO-Szenario: `238 stpo`, mit `j` in § 240 → Kopfzeile + markierte TOC-Zeile § 240, TOC mittig; ebenso Mausrad, `n`/`p`, Leertaste, Sprung aus der Suche
