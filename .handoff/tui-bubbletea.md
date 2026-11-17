@@ -33,7 +33,7 @@ jud zu 879 abgb, 4 Ob 144/24s (Zusammenfassung), estr rz 102 (Cursor auf Rz), rv
 33 estg → r → Fassungen aufklappen → d Diff, D 01.01.2015, J, W, Strg+W. **Das ersetzt keinen Test im
 echten Terminal** – Farben/Maus/Clipboard wurden auf der vps nicht gesehen.
 
-| (find bar) | Strg+F als angedockte Suchleiste: Enter → nächster Treffer hinter dem Cursor (Umlauf mit Hinweis), `n`/`p` (+ ↓/↑, Enter/Shift+Enter) blättern solange die Suche aktiv ist, sonst `n`/`p` = §; `W` in historischen Ansichten gesperrt |
+| 410d155 | Strg+F als angedockte Suchleiste: Enter → nächster Treffer hinter dem Cursor (Umlauf mit Hinweis), `n`/`p` (+ ↓/↑, Enter/Shift+Enter) blättern solange die Suche aktiv ist, sonst `n`/`p` = §; `W` in historischen Ansichten gesperrt |
 
 ## Mac-Test 2026-11-17 (echte Bridge, tmux 120×36)
 
