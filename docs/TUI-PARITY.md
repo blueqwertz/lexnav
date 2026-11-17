@@ -145,8 +145,11 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
       Sprung ins BGBl; Historie aller Fassungen aufklappbar
 - [x] (N) Fassung zum Stichtag (§/Gesetz), Kopfzeile „Fassung vom …“
 - [x] (N) Frühere/spätere Fassung eines § blättern, Diff (wortweise, rot/grün +
-      durchgestrichen/unterstrichen)
-- [x] (N) Judikatur-Panel zum § (neueste zuerst, Öffnen, gecacht, lazy)
+      durchgestrichen/unterstrichen); `d` im Text = Diff zur vorigen Fassung, ohne frühere
+      Fassung Hinweis „Keine frühere Fassung im RIS“; Spannen „A – heute“ nur bei der
+      geltenden, künftige „ab …“
+- [x] (N) Judikatur-Panel zum § (neueste zuerst nach **Entscheidungsdatum** – bei
+      Rechtssätzen das der Stammentscheidung, nicht das RIS-Änderungsdatum; Öffnen, gecacht, lazy)
 - [x] (N) Watchlist: § / Gesetz beobachten, Start-Check asynchron, Badge, „Geändert seit letztem
       Besuch“ → Diff
 - [~] (N) Zitat in die Zwischenablage (OSC 52): `§ 879 ABGB idF BGBl I 2018/32`

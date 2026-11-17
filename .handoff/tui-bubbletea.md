@@ -17,8 +17,12 @@ vps gemergt; die Mac-Session testet im echten Terminal und merged.
 | b1b3d37 | Go: `r` (BGBl + aufklappbare Fassungen), `f` Fassungen/`<` `>`/`d`/`c` Diff, `D` Stichtag, `J` Judikatur, `W`/`Strg+W` Watchlist, `y` Zitat |
 | db3eff8 | README (Installation, Bridge, Tastentabelle), DESIGN (Frontend ↔ Bridge ↔ ris_core), `go 1.26` |
 | 6307a07 | Textual-App entfernt (eigener Commit – `git revert 6307a07` holt sie zurück) |
+| 7bf26a4 | **Strg+F im ganzen Gesetz**: §-/Artikel-/Anlage-Bezeichnungen (`879a`, `§879`, `Art. 7`), Überschriften (TOC + Teil/Hauptstück im Text), Text – lädt nicht geladene §§; Liste mit Typ + Kontext, Enter springt, `n`/`N` durch die Treffer, Esc beendet, Strg+F öffnet die letzte Suche wieder |
+| 398d38d | Fix Mac-Bug 1: Judikatur sortierte Rechtssätze nach RIS-Änderungsdatum (4 Ob 12/63 als 2026-09-30) → Datum der Stammentscheidung, „zuletzt angewendet …“; Cache-Schlüssel `jud2:` |
+| e72edb9 | Fix Mac-Bug 2: „– heute“ nur bei der geltenden Fassung, künftige „ab 01.01.2027 (künftig)“, geltende mit Ende „(geltend)“ |
+| (fix 3) | Fix Mac-Bug 3: `d` ohne frühere Fassung → „Keine frühere Fassung im RIS – § 879 gilt in dieser Fassung seit 01.07.1992“; `d` im Text = Diff zur vorigen Fassung |
 
-Tests (vps): `uv run pytest -q` → **161 passed** (offline) · `uv run pytest -q -m network` → 18 Netz-Tests,
+Tests (vps): `uv run pytest -q` → **165 passed** (offline) · `uv run pytest -q -m network` → 18 Netz-Tests,
 die beiden neuen (Historie § 879 ABGB / BGBl 275/1992, § 33 EStG 76 Fassungen + Diff) **grün gegen echtes RIS** ·
 `cd apps/tui && go test ./... && go vet ./...` → grün (Fake-Bridge-Flows, teatest-Programmschleife,
 StPO-TOC-Sync-Szenario in Kodex+RIS, Golden-Screens 80×24/120×36, Layout 60×20…160×48, Kontraste,
@@ -29,6 +33,10 @@ jud zu 879 abgb, 4 Ob 144/24s (Zusammenfassung), estr rz 102 (Cursor auf Rz), rv
 33 estg → r → Fassungen aufklappen → d Diff, D 01.01.2015, J, W, Strg+W. **Das ersetzt keinen Test im
 echten Terminal** – Farben/Maus/Clipboard wurden auf der vps nicht gesehen.
 
+## Mac-Test 2026-11-17 (echte Bridge, tmux 120×36)
+
+OK: TOC-Sync, `r`/BGBl, Fassungen, Diff, `J`, `W`/`Strg+W`. Drei gemeldete Bugs sind behoben (Tabelle oben).
+
 ## Nicht verifiziert – bitte am Mac prüfen
 
 ```bash
@@ -37,6 +45,8 @@ cd apps/tui && go build -o ris ./cmd/ris && go test ./... && cd -
 apps/tui/ris                         # bei 80×24 und breit, hell + dunkel
 ```
 
+- [ ] **Neu – Strg+F:** `879 abgb` → Strg+F `879a` (§-Treffer zuerst, kein doppelter Text-Treffer), `hauptstück` (Überschriften), `guten sitten` (Text, Kontext markiert); Enter, dann `n`/`N` über mehrere §§, Kopfzeile „Treffer i/n“, Esc → `n` ist wieder „nächster §“; Strg+F zeigt die letzte Suche
+- [ ] **Nachtest Bugs:** `J` auf § 879 ABGB (keine 1963er RS oben, Datum = Entscheidung), `33 estg` → `f` (künftige „ab 01.01.2027 (künftig)“, geltende „30.07.2026 – 31.12.2026 (geltend)“), `879 abgb` → `d` (Hinweis-Toast)
 - [ ] Start: Quick Search offen, Statuszeile, Rahmen/Farben der Overlays, Esc in jedem Overlay
 - [ ] TOC-Sync im StPO-Szenario: `238 stpo`, mit `j` in § 240 → Kopfzeile + markierte TOC-Zeile § 240, TOC mittig; ebenso Mausrad, `n`/`p`, Leertaste, Sprung aus der Suche
 - [ ] Kodex mehrspaltig bei breitem Terminal (z. B. 200 Spalten), `t`, `[` `]`
@@ -66,7 +76,7 @@ apps/tui/ris                         # bei 80×24 und breit, hell + dunkel
 
 ## Nächster Schritt
 
-1. Mac-Checkliste oben abarbeiten; Bugs im Branch `tui-bubbletea` fixen (oder neuer Worktree).
+1. Mac-Checkliste oben abarbeiten (neu: Strg+F, Nachtest der drei Bugs); Bugs im Branch `tui-bubbletea` fixen (oder neuer Worktree).
 2. Danach PR „tui-bubbletea → main“ mergen (enthält PR #1 tui-eurlex und mac-wip; PR #1 kann dann zu).
 
 ## Wieder einsteigen
