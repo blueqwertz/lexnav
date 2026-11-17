@@ -2,7 +2,7 @@
 
 Branch `tui-fassungsvergleich` (von `main` 84d5813) · Worktree `~/projects/ris-navigator.worktrees/tui-fassungsvergleich`
 · vps (headless) · 2026-11-18 · Auftrag: `~/projects/ris-navigator/.handoff/tui-fassungsvergleich-brief.md`.
-PR gegen `main` offen – **nicht** gemergt; die Mac-Session testet im echten Terminal und merged.
+PR #4 gegen `main` offen – **nicht** gemergt; die Mac-Session testet im echten Terminal und merged.
 
 ## Fertig
 
