@@ -1,0 +1,72 @@
+import { useState } from 'react'
+import { run } from '@/features/commands'
+import { cursorDoc, pushDialog, set, useApp } from '@/state/store'
+import { Button } from './ui/button'
+import { BottomSheet } from './BottomSheet'
+import { legalTitles } from './WebFooter'
+import { Toc } from './Toc'
+import { Sidebar } from './Sidebar'
+
+export function MobileNavigation({ ready }: { ready: boolean }) {
+  const [sheet, setSheet] = useState<'toc' | 'library' | 'more' | null>(null)
+  const p = useApp((s) => s.panes.find((pane) => pane.id === s.focus) ?? s.panes[0])
+  const panes = useApp((s) => s.panes)
+  const close = () => setSheet(null)
+  const action = (id: string) => {
+    close()
+    run(id)
+  }
+  const canRead = !!(p.session || p.single)
+  const hasVersions = p.vview || p.single?.kind === 'norm' || p.session?.law.source === 'ris'
+  return (
+    <>
+      {canRead && (
+        <nav aria-label="Dokument" className="flex shrink-0 flex-wrap border-t bg-sidebar">
+          <Button variant="ghost" disabled={!p.session && !p.outline.length} onClick={() => setSheet('toc')}>Inhalt</Button>
+          <Button variant="ghost" disabled={!cursorDoc(p)} onClick={() => run('references')}>Verweise</Button>
+          <Button variant="ghost" disabled={!hasVersions} onClick={() => run('fassungen')}>Fassungen</Button>
+          {p.vview && <Button variant="ghost" onClick={() => run('backToLaw')}>Zum Gesetz</Button>}
+        </nav>
+      )}
+      <nav aria-label="Hauptnavigation" className="grid shrink-0 grid-cols-4 border-t bg-sidebar">
+        <Button variant="ghost" disabled={!ready} onClick={() => run('quickSearch')}>Suche</Button>
+        <Button variant="ghost" disabled={!ready} onClick={() => setSheet('library')}>Verlauf</Button>
+        <Button variant="ghost" disabled={!ready} onClick={() => run('projects')}>Projekte</Button>
+        <Button variant="ghost" onClick={() => setSheet('more')}>Mehr</Button>
+      </nav>
+      {sheet === 'toc' && (
+        <BottomSheet title="Inhaltsverzeichnis" close={close}>
+          <div className="h-[60dvh] min-h-0"><Toc pid={p.id} onPick={close} touch /></div>
+        </BottomSheet>
+      )}
+      {sheet === 'library' && (
+        <BottomSheet title="Verlauf und Watchlist" close={close}>
+          <div className="h-[55dvh] min-h-0"><Sidebar onOpen={close} /></div>
+          <Button variant="ghost" onClick={() => action('watchlist')}>Watchlist öffnen</Button>
+        </BottomSheet>
+      )}
+      {sheet === 'more' && (
+        <BottomSheet title="Mehr" close={close}>
+          <div className="flex flex-col overflow-y-auto p-2">
+            {panes.length > 1 && (
+              <Button variant="ghost" onClick={() => { set({ focus: panes.find((pane) => pane.id !== p.id)!.id }); close() }}>
+                Andere Seite anzeigen
+              </Button>
+            )}
+            {canRead && <Button variant="ghost" onClick={() => action('find')}>Im Dokument suchen</Button>}
+            {canRead && <Button variant="ghost" onClick={() => action('addToProject')}>Ins Griffband</Button>}
+            <Button variant="ghost" disabled={!ready} onClick={() => action('settings')}>Einstellungen</Button>
+            <Button variant="ghost" asChild><a href="/account">Konto</a></Button>
+            {Object.entries(legalTitles).map(([page, title]) => (
+              <Button key={page} variant="ghost" onClick={() => {
+                close()
+                pushDialog({ type: 'legal', page: page as keyof typeof legalTitles })
+              }}>{title}</Button>
+            ))}
+            <Button variant="ghost" asChild><a href="/drittlizenzen">Drittlizenzen</a></Button>
+          </div>
+        </BottomSheet>
+      )}
+    </>
+  )
+}

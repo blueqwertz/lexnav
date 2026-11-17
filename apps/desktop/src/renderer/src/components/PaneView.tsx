@@ -17,7 +17,7 @@ import { Spinner } from './ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable'
 
-export function PaneView({ pid }: { pid: number; index?: number }) {
+export function PaneView({ pid, compact = false }: { pid: number; index?: number; compact?: boolean }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))
   const split = useApp((s) => s.panes.length > 1)
   const focused = useApp((s) => s.focus === pid)
@@ -26,10 +26,10 @@ export function PaneView({ pid }: { pid: number; index?: number }) {
   if (!p) return null
   const pdf = !p.session && p.single?.pdf_url ? p.single : null
   const scan = !!pdf && ocrDoc !== pdf.doc_id
-  const showToc = !tocHidden && (!!p.session || p.outline.length > 0)
+  const showToc = !compact && !tocHidden && (!!p.session || p.outline.length > 0)
   return (
     <div className="flex h-full min-w-0 flex-col" onMouseDown={() => focusPane(pid)}>
-      {split && <PaneTitle pid={pid} focused={focused} />}
+      {split && !compact && <PaneTitle pid={pid} focused={focused} />}
       <div className="min-h-0 flex-1">
         <ResizablePanelGroup direction="horizontal" autoSaveId={`pane-toc-${split ? 'split' : 'single'}`}>
           {showToc && (
@@ -57,11 +57,11 @@ export function PaneView({ pid }: { pid: number; index?: number }) {
                   </Tabs>
                 </div>
                 <div className="min-h-0 flex-1">
-                  {scan ? <ScanView url={pdf.pdf_url!} title={pdf.title} /> : <Reader pid={pid} />}
+                  {scan ? <ScanView url={pdf.pdf_url!} title={pdf.title} /> : <Reader pid={pid} compact={compact} />}
                 </div>
               </div>
             ) : (
-              <Reader pid={pid} />
+              <Reader pid={pid} compact={compact} />
             )}
           </ResizablePanel>
         </ResizablePanelGroup>

@@ -16,7 +16,7 @@ import { focusPane } from '@/features/split'
 import { cursorIndex, get, set, useApp } from '@/state/store'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from './ui/context-menu'
 
-export function Toc({ pid }: { pid: number }) {
+export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () => void; touch?: boolean }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))
   const keyFocus = useApp((s) => s.region === 'toc' && s.focus === pid)
   const tocCursor = useApp((s) => s.tocCursor)
@@ -28,7 +28,7 @@ export function Toc({ pid }: { pid: number }) {
   const n = entries ? entries.length : outline.length
   const cur = p ? (p.session ? cursorIndex(p) : outlineCurrent(p.outline, p.cursor?.block ?? 0)) : -1
 
-  const v = useVirtualizer({ count: n, getScrollElement: () => ref.current, estimateSize: () => 26, overscan: 20 })
+  const v = useVirtualizer({ count: n, getScrollElement: () => ref.current, estimateSize: () => touch ? 44 : 26, overscan: 20 })
 
   useEffect(() => {
     if (cur < 0 || keyFocus || Date.now() - manual.current < 1500) return
@@ -72,9 +72,11 @@ export function Toc({ pid }: { pid: number }) {
                       focusPane(pid)
                       set({ region: 'reader', tocCursor: i })
                       tocJump(pid, i)
+                      onPick?.()
                     }}
                     className={cn(
-                      'absolute left-0 top-0 flex h-[26px] w-full items-center truncate rounded-md px-2 text-left text-sm leading-none text-foreground/80 hover:bg-accent',
+                      'absolute left-0 top-0 flex w-full items-center truncate rounded-md px-2 text-left text-sm leading-none text-foreground/80 hover:bg-accent',
+                      touch ? 'h-11' : 'h-[26px]',
                       i === cur && 'bg-accent font-medium text-foreground',
                       keyFocus && i === tocCursor && 'outline outline-1 outline-ring'
                     )}

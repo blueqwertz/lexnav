@@ -1,5 +1,5 @@
 import { run } from '@/features/commands'
-import { pushDialog } from '@/state/store'
+import { pushDialog, useApp } from '@/state/store'
 import { Button } from './ui/button'
 
 export const legalTitles = {
@@ -8,12 +8,21 @@ export const legalTitles = {
   terms: 'Nutzungsbedingungen'
 } as const
 
-export function WebFooter({ ready }: { ready: boolean }) {
+export function WebFooter({ ready, touch = false }: { ready: boolean; touch?: boolean }) {
+  const sidebar = useApp((s) => s.sidebarOpen)
+  const toc = useApp((s) => !s.tocHidden)
+  const right = useApp((s) => s.rightOpen)
   return (
     <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t bg-sidebar px-2">
-      <div className="flex">
+      <div className="flex flex-wrap">
         <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('quickSearch')}>Quick Search</Button>
-        <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('palette')}>Befehle</Button>
+        {!touch && <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('palette')}>Befehle</Button>}
+        <div className="hidden flex-wrap min-[768px]:max-[1024px]:flex">
+          <Button size="sm" variant="ghost" aria-pressed={sidebar} onClick={() => run('sidebarToggle')}>Bibliothek</Button>
+          <Button size="sm" variant="ghost" aria-pressed={toc} onClick={() => run('tocToggle')}>Inhalt</Button>
+          <Button size="sm" variant="ghost" aria-pressed={right} onClick={() => run('rightPanelToggle')}>Verweise</Button>
+          <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('fassungen')}>Fassungen</Button>
+        </div>
         <Button size="sm" variant="ghost" asChild>
           <a href="/account">Konto</a>
         </Button>

@@ -34,7 +34,7 @@ export function footerKeys(s: ReturnType<typeof useApp.getState>): [string, stri
   return [[k('quickSearch'), 'Suche'], ...keys, [k('palette'), 'Befehle'], ['?', 'Hilfe']]
 }
 
-export function StatusBar() {
+export function StatusBar({ shortcuts = true }: { shortcuts?: boolean }) {
   // a selector must return a stable value (zustand v5): the keys as one string
   const packed = useApp((s) => footerKeys(s).map(([k, l]) => `${k}\u0000${l}`).join('\u0001'))
   const keys = packed.split('\u0001').map((x) => x.split('\u0000') as [string, string])
@@ -45,7 +45,7 @@ export function StatusBar() {
   const down = useApp((s) => s.down.join(', '))
   return (
     <div className="flex h-8 shrink-0 items-center gap-3.5 overflow-hidden whitespace-nowrap border-t bg-sidebar px-3 text-xs text-muted-foreground">
-      {keys.map(([key, label], i) => (
+      {shortcuts && keys.map(([key, label], i) => (
         <span key={i} className="flex items-center gap-1.5">
           <Shortcut hint={key} />
           {label}

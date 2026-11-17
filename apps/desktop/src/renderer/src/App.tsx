@@ -24,6 +24,8 @@ import { errText, RpcError } from './lib/rpc'
 import { host } from './lib/host'
 import { browserNoticeSeen } from './lib/browser-notice'
 import type { Connection } from './lib/websocket'
+import { MobileNavigation } from './components/MobileNavigation'
+import { compactWeb, useCompactWeb, useTouchWeb } from './lib/responsive'
 import { WebFooter } from './components/WebFooter'
 import { closeDialog, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
@@ -109,12 +111,15 @@ async function start(): Promise<void> {
   const restored = restoreSplit(s.split ?? '')
   const noticeSeen = desktop ? extra[EULA_SETTING] === EULA_VERSION : browserNoticeSeen()
   if (!noticeSeen) pushDialog({ type: 'welcome' })
-  else if (!restored && s.start_search !== '0') pushDialog({ type: 'quick', pane: get().focus })
+  else if (compactWeb() || (!restored && s.start_search !== '0')) pushDialog({ type: 'quick', pane: get().focus })
 }
 
 export function App() {
   const { desktop } = host()
   const [connection, setConnection] = useState<Connection>('connecting')
+  const compact = useCompactWeb()
+  const touch = useTouchWeb()
+  const focus = useApp((s) => s.focus)
   const ready = useApp((s) => !!s.hello)
   const sidebarOpen = useApp((s) => s.sidebarOpen)
   const panes = useApp((s) => s.panes)
@@ -153,7 +158,9 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
-  }, [dark])
+    document.documentElement.classList.toggle('lexnav-web', !desktop)
+    document.documentElement.classList.toggle('web-touch', touch)
+  }, [dark, desktop, touch])
 
   // remember the split (documents of both sides) while reading
   useEffect(() => {
@@ -174,7 +181,7 @@ export function App() {
 
   return (
     <TooltipProvider delayDuration={500}>
-      <div className="flex h-screen flex-col bg-background text-foreground">
+      <div className="app-shell flex h-screen flex-col bg-background text-foreground">
         {desktop && <TitleBar />}
         {!desktop && connection !== 'connected' && (
           <div role="status" className="border-b bg-muted px-3 py-2 text-sm">
@@ -184,38 +191,40 @@ export function App() {
           </div>
         )}
         <div className="min-h-0 flex-1">
-          <ResizablePanelGroup direction="horizontal" autoSaveId="ris-main">
-            {sidebarOpen && (
-              <>
-                <ResizablePanel id="sidebar" order={1} defaultSize={16} minSize={10} maxSize={30}>
-                  <Sidebar />
-                </ResizablePanel>
-                <ResizableHandle />
-              </>
-            )}
-            <ResizablePanel id="main" order={2} minSize={30}>
-              {bridge ? (
-                <BridgeDown />
-              ) : (
-                <ResizablePanelGroup direction="horizontal" autoSaveId={`ris-panes-${panes.length}`}>
-                  {panes.map((p, i) => (
-                    <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} />
-                  ))}
-                </ResizablePanelGroup>
+          {compact ? <PaneView key={focus} pid={focus} compact /> : (
+            <ResizablePanelGroup direction="horizontal" autoSaveId="ris-main">
+              {sidebarOpen && (
+                <>
+                  <ResizablePanel id="sidebar" order={1} defaultSize={16} minSize={10} maxSize={30}>
+                    <Sidebar />
+                  </ResizablePanel>
+                  <ResizableHandle />
+                </>
               )}
-            </ResizablePanel>
-            {rightVisible && (
-              <>
-                <ResizableHandle />
-                <ResizablePanel id="right" order={3} defaultSize={22} minSize={14} maxSize={40}>
-                  <RightPanel />
-                </ResizablePanel>
-              </>
-            )}
-          </ResizablePanelGroup>
+              <ResizablePanel id="main" order={2} minSize={30}>
+                {bridge ? (
+                  <BridgeDown />
+                ) : (
+                  <ResizablePanelGroup direction="horizontal" autoSaveId={`ris-panes-${panes.length}`}>
+                    {panes.map((p, i) => (
+                      <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} />
+                    ))}
+                  </ResizablePanelGroup>
+                )}
+              </ResizablePanel>
+              {rightVisible && (
+                <>
+                  <ResizableHandle />
+                  <ResizablePanel id="right" order={3} defaultSize={22} minSize={14} maxSize={40}>
+                    <RightPanel />
+                  </ResizablePanel>
+                </>
+              )}
+            </ResizablePanelGroup>
+          )}
         </div>
-        <StatusBar />
-        {!desktop && <WebFooter ready={ready} />}
+        <StatusBar shortcuts={!compact && !touch} />
+        {compact ? <MobileNavigation ready={ready} /> : !desktop && <WebFooter ready={ready} touch={touch} />}
         <Dialogs />
         <Toaster theme={dark ? 'dark' : 'light'} />
       </div>

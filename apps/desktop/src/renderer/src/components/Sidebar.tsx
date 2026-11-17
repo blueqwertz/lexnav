@@ -63,7 +63,7 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <div className="px-2 py-1 text-xs text-muted-foreground">{children}</div>
 }
 
-export function Sidebar() {
+export function Sidebar({ onOpen }: { onOpen?: () => void } = {}) {
   const lib = useApp((s) => s.lib)
   const region = useApp((s) => s.region)
   const griffCursor = useApp((s) => s.griffCursor)
@@ -141,7 +141,7 @@ export function Sidebar() {
               </>
             }
             action={
-              <SidebarGroupAction className="right-9 top-2.5 aspect-auto h-6 w-auto px-1.5 text-xs text-muted-foreground" title="Watchlist öffnen" onClick={() => run('watchlist')}>
+              <SidebarGroupAction className="right-9 top-2.5 aspect-auto h-6 w-auto px-1.5 text-xs text-muted-foreground" title="Watchlist öffnen" onClick={() => { onOpen?.(); run('watchlist') }}>
                 alle
               </SidebarGroupAction>
             }
@@ -156,7 +156,7 @@ export function Sidebar() {
                 <SidebarMenuItem key={w.id}>
                   <ContextMenu>
                     <ContextMenuTrigger asChild>
-                      <SidebarMenuButton onClick={() => watchOpen(focusedPane().id, w)} title={w.detail || (w.kind === 'law' ? `ganzes Gesetz · ${w.current}` : 'unverändert')}>
+                      <SidebarMenuButton onClick={() => { onOpen?.(); watchOpen(focusedPane().id, w) }} title={w.detail || (w.kind === 'law' ? `ganzes Gesetz · ${w.current}` : 'unverändert')}>
                         <Eye className={cn(w.changed ? 'text-primary' : 'text-muted-foreground')} />
                         <span className="truncate">{w.label}</span>
                         {w.changed && <Badge label="Watch" className="ml-auto" />}
@@ -179,7 +179,7 @@ export function Sidebar() {
             <SidebarMenu>
               {(lib.history ?? []).slice(0, 15).map((h, i) => (
                 <SidebarMenuItem key={i}>
-                  <SidebarMenuButton onClick={() => searchAndOpen(focusedPane().id, h.query)} title={h.label ?? ''}>
+                  <SidebarMenuButton onClick={() => { onOpen?.(); void searchAndOpen(focusedPane().id, h.query) }} title={h.label ?? ''}>
                     <History className="text-muted-foreground" />
                     <span className="max-w-[70%] shrink-0 truncate">{h.query}</span>
                     {h.label && h.label.toLowerCase() !== h.query.toLowerCase() && <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground">{h.label}</span>}

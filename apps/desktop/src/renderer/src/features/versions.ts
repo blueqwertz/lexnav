@@ -1,3 +1,4 @@
+import { compactWeb } from '@/lib/responsive'
 // Fassungen, Fassungsvergleich (side-by-side ↔ Markup), Diff, Stichtag, Judikatur – port of
 // apps/tui/internal/ui/features.go.
 
@@ -333,7 +334,7 @@ export function loadCompare(pid: number, c: Comparison, title: string, list: Ver
  * narrow or the bridge sent no side-by-side rows. */
 export function compareLayout(p: Pane): 'side' | 'markup' {
   const c = p.vview?.cmp
-  if (!c || !c.side || get().cmpLayout === 'markup' || p.narrow) return 'markup'
+  if (!c || !c.side || (!compactWeb() && (get().cmpLayout === 'markup' || p.narrow))) return 'markup'
   return 'side'
 }
 

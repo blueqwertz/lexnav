@@ -1,3 +1,4 @@
+import { useCompactWeb, useTouchWeb } from '@/lib/responsive'
 // All modal dialogs (the TUI's overlays). Only the top of the dialog stack is shown; Esc closes.
 
 import { host } from '@/lib/host'
@@ -76,7 +77,8 @@ function Shell({
   hints,
   children,
   className,
-  onClose
+  onClose,
+  search
 }: {
   id: number
   title: ReactNode
@@ -84,7 +86,10 @@ function Shell({
   children: ReactNode
   className?: string
   onClose?: () => void
+  search?: boolean
 }) {
+  const compact = useCompactWeb()
+  const touch = useTouchWeb()
   return (
     <Dialog
       open
@@ -95,10 +100,11 @@ function Shell({
         }
       }}
     >
-      <DialogContent className={cn('gap-0 overflow-hidden p-0 [&>*]:min-w-0', className)} aria-describedby={undefined}>
+      <DialogContent className={cn('gap-0 overflow-hidden p-0 [&>*]:min-w-0', compact && (search ? 'web-search' : 'web-sheet'), className)} aria-describedby={undefined}
+        onOpenAutoFocus={touch ? (e) => e.preventDefault() : undefined}>
         <DialogTitle className="sr-only">{typeof title === 'string' ? title : 'Dialog'}</DialogTitle>
         {children}
-        {hints && (
+        {hints && !compact && !touch && (
           <div className="flex min-h-9 items-center border-t bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
             {typeof hints === 'string' ? <KeyHints text={hints} /> : hints}
           </div>
@@ -144,6 +150,7 @@ const matchAll = (hay: string, ws: string[]) => ws.every((w) => hay.includes(w))
 // ====================================================================== Quick Search
 
 function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
+  const touch = useTouchWeb()
   const [text, setText] = useState(d.initial ?? '')
   const [understood, setUnderstood] = useState<Query[]>([])
   const [history, setHistory] = useState<HistoryRow[]>([])
@@ -207,14 +214,16 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
   return (
     <Shell
       id={d.id}
-      title="Quick Search"
+      title="Schnellsuche"
+      search
       className="max-w-2xl"
       onClose={() => ac.current?.abort()}
       hints={busy ? 'sucht … · Esc abbrechen' : 'Enter suchen · ↑↓ Verlauf · Esc schließen'}
     >
       <Command shouldFilter={false} value={value} onValueChange={setValue} loop>
         <CommandInput
-          autoFocus
+          autoFocus={!touch}
+          aria-label="Suchbegriff"
           value={text}
           onValueChange={(t) => {
             setText(t)
@@ -248,7 +257,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
             <CommandGroup>
               <CommandItem value="__search" onSelect={() => start(text)}>
                 <ArrowRight className="text-muted-foreground" /> Suchen: <span className="font-semibold">{text.trim()}</span>
-                <Kbd className="ml-auto">↩</Kbd>
+                {!touch && <Kbd className="ml-auto">↩</Kbd>}
               </CommandItem>
             </CommandGroup>
           )}
@@ -378,6 +387,8 @@ function Preview({ it, d }: { it: ResultItem; d: ResultsDialog }) {
 }
 
 function Results({ d }: { d: ResultsDialog }) {
+  const compact = useCompactWeb()
+  const touch = useTouchWeb()
   const [filter, setFilter] = useState('')
   const [value, setValue] = useState('')
   const ws = words(filter)
@@ -416,17 +427,25 @@ function Results({ d }: { d: ResultsDialog }) {
     >
       <Command shouldFilter={false} value={cur ? `i${cur.i}` : ''} onValueChange={setValue} onKeyDown={onKeyDown} loop>
         <Header>{d.title}</Header>
-        <CommandInput autoFocus value={filter} onValueChange={setFilter} placeholder="filtern …" />
-        <div className="grid h-[56vh] grid-cols-5">
-          <CommandList className="col-span-3 max-h-none border-r p-1">
+        <CommandInput autoFocus={!touch} value={filter} onValueChange={setFilter} placeholder="filtern …" />
+        <div className={cn("grid h-[56vh]", compact ? "grid-cols-1" : "grid-cols-5")}>
+          <CommandList className={cn("max-h-none p-1", !compact && "col-span-3 border-r")}>
             <CommandEmpty>{d.loading ? 'lädt …' : filter ? 'Keine Treffer für den Filter' : 'Keine Treffer'}</CommandEmpty>
             {shown.map(({ it, i }) => (
-              <CommandItem key={i} value={`i${i}`} onSelect={() => pick(it)} className="py-1">
-                <HitRow it={it} />
-              </CommandItem>
+              <div key={i}>
+                <CommandItem value={`i${i}`} onSelect={() => pick(it)} className="py-1">
+                  <HitRow it={it} />
+                </CommandItem>
+                {compact && d.extra && it.hit && (hitVersion(it.hit) || it.hit.meta?.history) && (
+                  <div className="flex flex-wrap gap-1 px-2 pb-2">
+                    {hitVersion(it.hit) && <Button variant="outline" size="sm" onClick={() => d.extra?.(it, 'c')}>Mit geltender vergleichen</Button>}
+                    <Button variant="outline" size="sm" onClick={() => d.extra?.(it, 'd')}>Diff zur vorigen</Button>
+                  </div>
+                )}
+              </div>
             ))}
           </CommandList>
-          <ScrollArea className="col-span-2 p-3">{cur && <Preview it={cur.it} d={d} />}</ScrollArea>
+          {!compact && <ScrollArea className="col-span-2 p-3">{cur && <Preview it={cur.it} d={d} />}</ScrollArea>}
         </div>
       </Command>
     </Shell>
@@ -1123,7 +1142,7 @@ function Welcome({ id }: { id: number }) {
   return (
     <Dialog open onOpenChange={() => {}}>
       <DialogContent
-        className="max-w-xl gap-0 overflow-hidden p-0 [&>button]:hidden"
+        className="web-welcome max-w-xl gap-0 overflow-hidden p-0 [&>button]:hidden"
         aria-describedby={undefined}
         onEscapeKeyDown={(e) => e.preventDefault()}
         onPointerDownOutside={(e) => e.preventDefault()}

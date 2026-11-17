@@ -9,6 +9,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Loader2, Search } from 'lucide-react'
+import { BottomSheet } from './BottomSheet'
+import { HL_NAMES } from '@/lib/theme'
 import { BlockText } from './BlockText'
 import { ReaderMenu, type MenuTarget } from './ReaderMenu'
 import { Button } from './ui/button'
@@ -74,7 +76,7 @@ function offsetIn(el: Element, node: Node, off: number): number {
   return r.toString().length
 }
 
-export function Reader({ pid }: { pid: number }) {
+export function Reader({ pid, compact = false }: { pid: number; compact?: boolean }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))
   const serif = useApp((s) => s.serif)
   const readerWidth = useApp((s) => s.readerWidth)
@@ -84,6 +86,16 @@ export function Reader({ pid }: { pid: number }) {
   const pending = useRef<{ doc: string; block: number; seq: number } | null>(null)
   const selAnchor = useRef<{ doc: string; block: number } | null>(null)
   const [menu, setMenu] = useState<MenuTarget | null>(null)
+  const [markSheet, setMarkSheet] = useState(false)
+  const press = useRef<{ timer: number; x: number; y: number; pointer: number } | null>(null)
+  const cancelPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer)
+    press.current = null
+  }
+  useEffect(() => cancelPress, [])
+  useLayoutEffect(() => {
+    if (getPane(pid)?.vview?.cmp) relayoutCompare(pid)
+  }, [compact, pid])
   const side = p?.side ?? null
 
   const rows = useMemo(() => (p ? buildRows(p) : []), [p?.session, p?.docs, p?.single, p?.side]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -396,91 +408,128 @@ export function Reader({ pid }: { pid: number }) {
     )
   }
 
-  return (
-    <ReaderMenu pid={pid} target={menu}>
-      <div
-        ref={scrollRef}
-        tabIndex={-1}
-        className={cn('reader-scroll h-full overflow-y-auto outline-none', serif ? 'reader-serif' : 'reader-sans')}
-        onScroll={() => requestAnimationFrame(onScroll)}
-        onMouseDown={onMouseDown}
-        onContextMenu={onContextMenu}
-      >
-        {side && (
-          <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-            <div className="grid grid-cols-2 gap-8 px-10 py-1.5 text-xs font-medium text-muted-foreground" style={columnStyle(widthCh)}>
-              <div className="truncate">{side.lTitle}</div>
-              <div className="truncate">{side.rTitle}</div>
-            </div>
+  const reader = (
+    <div
+      ref={scrollRef}
+      onPointerDown={(e) => {
+        if (!compact || e.pointerType !== 'touch' || !e.isPrimary || p.vview?.cmp) return
+        const el = (e.target as HTMLElement).closest<HTMLElement>('[data-doc][data-block]')
+        if (!el || (e.target as HTMLElement).closest('a, button')) return
+        cancelPress()
+        press.current = {
+          x: e.clientX, y: e.clientY, pointer: e.pointerId,
+          timer: window.setTimeout(() => {
+            press.current = null
+            updatePane(pid, { cursor: { doc: el.dataset.doc!, block: Number(el.dataset.block) } })
+            afterMove(pid)
+            setMarkSheet(true)
+          }, 500)
+        }
+      }}
+      onPointerMove={(e) => {
+        if (press.current?.pointer === e.pointerId && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress()
+      }}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
+      tabIndex={-1}
+      className={cn('reader-scroll h-full overflow-y-auto outline-none', serif ? 'reader-serif' : 'reader-sans')}
+      onScroll={() => requestAnimationFrame(onScroll)}
+      onMouseDown={onMouseDown}
+      onContextMenu={compact ? (e) => e.preventDefault() : onContextMenu}
+    >
+      {side && !compact && (
+        <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
+          <div className="grid grid-cols-2 gap-8 px-10 py-1.5 text-xs font-medium text-muted-foreground" style={columnStyle(widthCh)}>
+            <div className="truncate">{side.lTitle}</div>
+            <div className="truncate">{side.rTitle}</div>
           </div>
-        )}
-        <div className="relative w-full" style={{ height: total + 120 }}>
-          {items.map((it) => {
-            const r = rows[it.index]
-            return (
-              <div
-                key={it.key}
-                data-index={it.index}
-                ref={v.measureElement}
-                className="absolute left-0 top-0 w-full"
-                style={{ transform: `translateY(${it.start}px)` }}
-              >
-                <div className="px-10" style={columnStyle(widthCh)}>
-                  {r.kind === 'ph' ? (
-                    <Placeholder label={r.label} first={r.part > 0} />
-                  ) : r.kind === 'side' ? (
-                    <div className="grid grid-cols-2 gap-8">
-                      {side?.left[r.block] ? (
-                        <BlockText
-                          block={side.left[r.block]}
-                          doc={r.doc.doc_id}
-                          index={r.block}
-                          side="old"
-                          dm={side.marks}
-                          hitStart={temp?.side === 'old' && temp.block === r.block ? temp.start : -1}
-                          hitEnd={temp?.side === 'old' && temp.block === r.block ? temp.end : -1}
-                        />
-                      ) : (
-                        <div />
-                      )}
+        </div>
+      )}
+      <div className="relative w-full" style={{ height: total + 120 }}>
+        {items.map((it) => {
+          const r = rows[it.index]
+          return (
+            <div
+              key={it.key}
+              data-index={it.index}
+              ref={v.measureElement}
+              className="absolute left-0 top-0 w-full"
+              style={{ transform: `translateY(${it.start}px)` }}
+            >
+              <div className={compact ? "px-4" : "px-10"} style={columnStyle(widthCh)}>
+                {r.kind === 'ph' ? (
+                  <Placeholder label={r.label} first={r.part > 0} />
+                ) : r.kind === 'side' ? (
+                  <div className={compact ? "grid gap-2" : "grid grid-cols-2 gap-8"}>
+                    {compact && <div className="text-xs font-medium text-muted-foreground">{side?.lTitle}</div>}
+                    {side?.left[r.block] ? (
                       <BlockText
-                        block={r.doc.blocks[r.block]}
+                        block={side.left[r.block]}
                         doc={r.doc.doc_id}
                         index={r.block}
-                        dm={r.doc.diff?.marks}
-                        hl={r.doc.highlights}
-                        cursor={cur?.doc === r.doc.doc_id && cur.block === r.block}
-                        hitStart={temp && !temp.side && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.start : -1}
-                        hitEnd={temp && !temp.side && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.end : -1}
+                        side="old"
+                        dm={side.marks}
+                        hitStart={temp?.side === 'old' && temp.block === r.block ? temp.start : -1}
+                        hitEnd={temp?.side === 'old' && temp.block === r.block ? temp.end : -1}
                       />
-                    </div>
-                  ) : (
+                    ) : (
+                      <div />
+                    )}
+                    {compact && <div className="text-xs font-medium text-muted-foreground">{side?.rTitle}</div>}
                     <BlockText
                       block={r.doc.blocks[r.block]}
                       doc={r.doc.doc_id}
                       index={r.block}
-                      hl={r.doc.highlights}
                       dm={r.doc.diff?.marks}
-                      first={r.first}
+                      hl={r.doc.highlights}
                       cursor={cur?.doc === r.doc.doc_id && cur.block === r.block}
-                      hitStart={temp && temp.side !== 'old' && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.start : -1}
-                      hitEnd={temp && temp.side !== 'old' && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.end : -1}
+                      hitStart={temp && !temp.side && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.start : -1}
+                      hitEnd={temp && !temp.side && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.end : -1}
                     />
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <BlockText
+                    block={r.doc.blocks[r.block]}
+                    doc={r.doc.doc_id}
+                    index={r.block}
+                    hl={r.doc.highlights}
+                    dm={r.doc.diff?.marks}
+                    first={r.first}
+                    cursor={cur?.doc === r.doc.doc_id && cur.block === r.block}
+                    hitStart={temp && temp.side !== 'old' && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.start : -1}
+                    hitEnd={temp && temp.side !== 'old' && temp.doc === r.doc.doc_id && temp.block === r.block ? temp.end : -1}
+                  />
+                )}
               </div>
-            )
-          })}
-        </div>
-        {p.loading > 0 && (
-          <div className="pointer-events-none sticky bottom-3 flex justify-center">
-            <span className="flex items-center gap-1.5 rounded-full border bg-popover px-3 py-1 text-xs text-muted-foreground shadow-sm">
-              <Loader2 className="h-3 w-3 animate-spin" /> lädt …
-            </span>
-          </div>
-        )}
+            </div>
+          )
+        })}
       </div>
-    </ReaderMenu>
+      {p.loading > 0 && (
+        <div className="pointer-events-none sticky bottom-3 flex justify-center">
+          <span className="flex items-center gap-1.5 rounded-full border bg-popover px-3 py-1 text-xs text-muted-foreground shadow-sm">
+            <Loader2 className="h-3 w-3 animate-spin" /> lädt …
+          </span>
+        </div>
+      )}
+    </div>
+  )
+  return (
+    <>
+      {compact ? reader : <ReaderMenu pid={pid} target={menu}>{reader}</ReaderMenu>}
+      {markSheet && (
+        <BottomSheet title="Absatz markieren" close={() => setMarkSheet(false)}>
+          <div className="grid grid-cols-2 gap-2 p-3">
+            {[1, 2, 3, 4].map((color) => (
+              <Button key={color} variant="outline" onClick={() => { run(`mark${color}`); setMarkSheet(false) }}>
+                {HL_NAMES[color]}
+              </Button>
+            ))}
+            <Button variant="ghost" onClick={() => { run('unmark'); setMarkSheet(false) }}>Markierung entfernen</Button>
+          </div>
+        </BottomSheet>
+      )}
+    </>
   )
 }
 
