@@ -164,7 +164,6 @@ werden sie im neuen Text wiedergefunden.
 packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI,
                     Historie/Watchlist, JSON-RPC-Bridge (python -m ris_core.bridge)
 apps/tui           Terminal-App in Go (Bubble Tea), Binary ris
-apps/tui-textual    alte Textual-App (Referenz, wird nach Parität entfernt)
 apps/macos          SwiftUI/AppKit-App mit gebündeltem ris_core-Prozess
 tests/              pytest (offline; Netz-Smoke-Tests: uv run pytest -m network)
 ```

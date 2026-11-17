@@ -26,7 +26,6 @@ apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Bina
   cmd/ris               # Start: Repo finden, Bridge starten, Programm laufen lassen
   internal/rpc          # Bridge-Client (Prozess, Requests, Events, Cancel) + Datentypen
   internal/ui           # Root-Model, Reader, Panels, Overlays, Theme, Abläufe
-apps/tui-textual/       # Textual-App (ris-tui), Referenz bis zur Parität
 apps/macos/             # SwiftUI-Fenster, AppKit-Textansicht, Python-Brücke zum Kern
 ```
 

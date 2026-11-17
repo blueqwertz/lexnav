@@ -1,20 +1,19 @@
 [project]
 name = "ris-navigator"
 version = "0.1.0"
-description = "Schneller Zugang zum österreichischen RIS (OGD) – TUI"
+description = "Schneller Zugang zum österreichischen RIS (OGD) – Kern + Bridge für die TUI (apps/tui, Go)"
 requires-python = ">=3.12"
-dependencies = ["ris-core", "ris-tui"]
+dependencies = ["ris-core"]
 
 [project.optional-dependencies]
 ai = ["ris-core[ai]"]
 jev = ["ris-core[jev]"]
 
 [tool.uv.workspace]
-members = ["packages/ris_core", "apps/tui-textual"]
+members = ["packages/ris_core"]
 
 [tool.uv.sources]
 ris-core = { workspace = true }
-ris-tui = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24"]
