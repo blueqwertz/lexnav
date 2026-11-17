@@ -306,3 +306,60 @@ func TestVersionSpanRule(t *testing.T) {
 }
 
 type rpcVersion = rpc.Version
+
+// § 879 ABGB has a single version in the RIS: d must say so (no silent nothing) –
+// in the text, in the f overlay and on the "Fassungen dieses §" reference.
+func TestDiffWithoutEarlierVersionShowsHint(t *testing.T) {
+	f := newFake()
+	f.withStPO()
+	withHistory(f)
+	f.handlers["norm_history"] = func(map[string]any, func(any)) (any, error) {
+		return []any{map[string]any{"doc_id": "NOR238", "section": "§ 238", "valid_from": "1992-07-01", "valid_to": nil,
+			"current": true, "label": "01.07.1992 – heute  geändert durch BGBl. Nr. 275/1992  (geltend)",
+			"span": "01.07.1992 – heute", "hit": map[string]any{"doc_id": "NOR238", "kind": "norm", "section": "§ 238", "meta": map[string]any{}}}}, nil
+	}
+	want := "Keine frühere Fassung im RIS – § 238 gilt in dieser Fassung seit 01.07.1992"
+	check := func(where string) {
+		t.Helper()
+		if !strings.Contains(a_toasts(lastApp), want) || f.count("norm_diff") != 0 {
+			t.Fatalf("%s: no hint (toasts %v)", where, lastApp.toasts)
+		}
+		lastApp.toasts = nil
+	}
+	a := newTestApp(f, 120, 36)
+	lastApp = a
+	openStPO(t, f, a, "238")
+	a.toasts = nil
+	drive(t, a, key("d"))
+	check("text")
+	drive(t, a, key("f"), key("d"))
+	check("f overlay")
+	drive(t, a, key("esc"), key("r"), key("down"), key("d"))
+	check("reference")
+	drive(t, a, key("r"), key("down"), key("enter"), key("down"), key("d"))
+	check("expanded version")
+
+	// with an earlier version d in the text diffs the § against it
+	withHistory(f)
+	drive(t, a, key("esc"))
+	openStPO(t, f, a, "238")
+	f.handlers["norm_history"] = func(map[string]any, func(any)) (any, error) {
+		vs := versions238()
+		vs[2].(map[string]any)["doc_id"] = "NOR238"
+		return vs, nil
+	}
+	drive(t, a, key("d"))
+	if f.last("norm_diff")["a"] != "V2" || f.last("norm_diff")["b"] != "NOR238" {
+		t.Fatalf("d in text: %v", f.last("norm_diff"))
+	}
+}
+
+var lastApp *App
+
+func a_toasts(a *App) string {
+	var out []string
+	for _, t := range a.toasts {
+		out = append(out, t.text)
+	}
+	return strings.Join(out, " | ")
+}
