@@ -1020,6 +1020,15 @@ func (a *App) openLawNav(jump bool) tea.Cmd {
 	if a.session == nil {
 		return a.toastCmd("", "Zuerst ein Gesetz öffnen", "warning")
 	}
+	if !jump && a.lastSearch != nil && a.lastSearch.key == a.session.Key {
+		n := a.lastSearch // reopen with the previous query and hits
+		n.list.N = len(n.matches)
+		if a.hitIdx >= 0 && a.hitIdx < len(n.matches) {
+			n.list.Cursor = a.hitIdx
+		}
+		a.push(n)
+		return nil
+	}
 	n := &lawNav{jump: jump, key: a.session.Key, label: a.session.Law.Label}
 	if jump {
 		n.in = NewInput("1295 · § 5a · Art. 7 · Wort aus der Überschrift", "")
@@ -1109,7 +1118,7 @@ func (n *lawNav) search(a *App) tea.Cmd {
 				}
 				return nil
 			}
-			n.status = fmt.Sprintf("%d Treffer in %d Bestimmungen", len(n.matches), d.Checked)
+			n.status = fmt.Sprintf("%d Treffer im ganzen Gesetz (%d Bestimmungen durchsucht)", len(n.matches), d.Checked)
 			if d.Limited {
 				n.status += " (erste 250)"
 			}
@@ -1150,18 +1159,54 @@ func (n *lawNav) Update(a *App, msg tea.Msg) tea.Cmd {
 			return nil
 		}
 		if n.list.Cursor >= 0 && n.list.Cursor < len(n.matches) && !n.inputDirty() {
-			mt := n.matches[n.list.Cursor]
-			n.stop()
+			// the search keeps running in the background: n/N walk through all hits
 			a.pop()
-			return a.jumpTo(mt.Index, mt.Block, mt.Start, &TempMark{mt.Block, mt.Start, mt.End})
+			a.lastSearch, a.hitsOn = n, true
+			return a.gotoHit(n.list.Cursor)
 		}
 		n.searched = n.in.String()
+		a.hitsOn = false
 		return n.search(a)
 	}
 	if changed, _ := n.in.Key(s, m.Text); changed && n.jump {
 		return n.find(a)
 	}
 	return nil
+}
+
+// MatchKindLabel is the type column of a Strg+F hit.
+func MatchKindLabel(kind string) string {
+	switch kind {
+	case "section":
+		return "§"
+	case "heading":
+		return "Überschrift"
+	}
+	return "Text"
+}
+
+// matchLine: type · § · context with the hit highlighted.
+func (a *App) matchLine(mt rpc.SearchMatch, width int) Line {
+	t := a.theme
+	kc := map[string]string{"section": t.Badges["badge-law"], "heading": t.Badges["badge-rv"]}[mt.Kind]
+	if kc == "" {
+		kc = t.Badges["badge-text"]
+	}
+	l := Text(fmt.Sprintf(" %-11s ", MatchKindLabel(mt.Kind)), Attr{Fg: t.BadgeFg, Bg: kc, Bold: true})
+	l.Add(fmt.Sprintf(" %-9s ", truncate(mt.Entry.Section, 9)), Attr{Fg: t.Fg, Bg: t.Surface, Bold: true})
+	ex := Text(mt.Excerpt, a.surface())
+	if mt.ExcerptEnd > mt.ExcerptStart {
+		ex.Style(mt.ExcerptStart, mt.ExcerptEnd, func(at *Attr) {
+			at.Fg, at.Bg, at.Bold = t.HlFg, t.Accent, true
+		})
+		// keep the hit visible: cut the context before it if the line is too narrow
+		room := width - l.Width()
+		if cut := mt.ExcerptEnd - room + 8; cut > 0 && cut < mt.ExcerptStart {
+			ex = Line{r: append([]rune("…"), ex.r[cut:]...), a: append([]Attr{a.surface()}, ex.a[cut:]...)}
+		}
+	}
+	l.AddLine(ex)
+	return l.Fit(width, a.surface())
 }
 
 func (n *lawNav) inputDirty() bool { return n.searched != n.in.String() }
@@ -1189,17 +1234,17 @@ func (n *lawNav) View(a *App) string {
 		}
 	} else {
 		for i := n.list.Offset; i < len(n.matches) && i < n.list.Offset+h; i++ {
-			mt := n.matches[i]
-			l := Text(fmt.Sprintf("%-8s ", truncate(mt.Entry.Section, 8)), Attr{Fg: t.Fg, Bg: t.Surface, Bold: true})
-			l.Add(mt.Excerpt, a.surface())
-			body = append(body, a.selRow(l.Fit(inner, a.surface()), i == n.list.Cursor))
+			body = append(body, a.selRow(a.matchLine(n.matches[i], inner), i == n.list.Cursor))
+		}
+		if len(n.matches) == 0 && !n.busy && n.searched != "" && n.searched == n.in.String() {
+			body = append(body, Text("Keine Treffer im Gesetz", Attr{Fg: t.Muted, Bg: t.Surface, Italic: true}))
 		}
 	}
 	title := "Springen · " + n.label
 	hints := "tippen filtert · ↑↓ wählen · Enter öffnen · Esc schließen"
 	if !n.jump {
-		title = "Im Gesetz suchen · " + n.label
-		hints = "Enter suchen / Treffer öffnen · ↑↓ wählen · Esc schließen (im Text: Esc hebt Fundstelle auf)"
+		title = "Im ganzen Gesetz suchen · " + n.label
+		hints = "Enter suchen / Treffer öffnen · ↑↓ wählen · im Text n/N nächster/voriger Treffer · Esc schließen"
 	}
 	return a.frame(title, hints, w, body)
 }

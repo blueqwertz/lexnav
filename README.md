@@ -118,7 +118,7 @@ Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis ob
 | `j k h l` Pfeile · `w` `b` · `g` `G` | Cursor · Wort · Anfang/Ende |
 | `t` · `[` `]` | Kodex-Spalten ↔ RIS-Ansicht · Breite |
 | `Strg+G` | zu einer Bestimmung springen (`1295`, `§ 5a`, `Art. 7`, Wort aus der Überschrift) |
-| `Strg+F` | Volltext im offenen Gesetz ab der Leseposition (Treffer erscheinen beim Laden; Esc hebt die Fundstelle auf) |
+| `Strg+F` | Suche im **ganzen** Gesetz ab der Leseposition: §-/Artikel-Bezeichnungen (`879a`, `Art. 7`), Überschriften, Text – auch noch nicht geladene §§; Trefferliste mit Typ und Kontext, Enter springt, im Text `n`/`N` nächster/voriger Treffer, Esc beendet |
 | `Strg+B` · `Tab` | Inhaltsverzeichnis ein/aus · Fokus Griffband → Inhalt → Text |
 | `v`, dann `1`–`4` · `x` · `c` · `m` | markieren (ohne Auswahl: Absatz) · entfernen · kopieren · Übersicht |
 | `Strg+P` · `+` · `Alt+1…9` | Projekte · ins Griffband · Register öffnen (Griffband: Entf entfernt) |

@@ -216,3 +216,100 @@ async def test_projects_and_items(monkeypatch):
     lib = await b.dispatch("projects", {"op": "new", "name": "Steuer"}, None)
     assert any(p["name"] == "Steuer" and p["id"] == lib["active"] for p in lib["projects"])
     assert all("count" in p for p in lib["projects"])
+
+
+# ---------------------------------------------------------------------- Strg+F: whole law
+def whole_law(bridge: Bridge):
+    law = LawRef("9", "TG", "Testgesetz")
+    entries = [TocEntry("D1", "§ 1", "1", heading="Geltungsbereich"),
+               TocEntry("D879", "§ 879", "879", heading="Ungültige Verträge"),
+               TocEntry("D879a", "§ 879a", "879", heading=None),            # heading not loaded yet
+               TocEntry("A7", "Artikel 7", "7", heading="Gleichheit"),
+               TocEntry("ANL2", "Anlage 2", "2", heading="Tarif")]
+    session = LawSession(law, entries, complete=True)
+    texts = {
+        "D1": [Block("h1", "Erster Teil"), Block("h2", "1. Hauptstück Allgemeines"),
+               Block("ptitle", "Geltungsbereich"), Block("abs", "§ 1. Dieses Gesetz gilt für Verträge.")],
+        "D879": [Block("ptitle", "Ungültige Verträge"),
+                 Block("abs", "§ 879. (1) Ein Vertrag, der gegen die guten\nSitten verstößt, ist nichtig.")],
+        "D879a": [Block("h1", "Zweiter Teil"), Block("h2", "17. Hauptstück"), Block("h3", "Verträge im Fernabsatz"),
+                  Block("abs", "§ 879a. Siehe § 879 Abs. 1.")],
+        "A7": [Block("ptitle", "Gleichheit"), Block("abs", "Art. 7. Alle Staatsbürger sind vor dem Gesetz gleich.")],
+        "ANL2": [Block("h2", "Anlage 2 Tarif"), Block("table", "Stufe │ Satz")],
+    }
+    loaded = []
+
+    async def open_law(law_, focus=None):
+        return session
+
+    async def law_document(s, idx):
+        e = s.entries[idx]
+        loaded.append(e.doc_id)
+        hit = Hit(e.doc_id, Kind.NORM, "Testgesetz", e.section, gesetzesnummer="9", abbr="TG", section=e.section)
+        return Document(e.doc_id, Kind.NORM, f"{e.section} TG", texts[e.doc_id], hit)
+
+    bridge.nav.open_law = open_law
+    bridge.nav.law_document = law_document
+    return law, loaded
+
+
+async def search_all(b, text, start=None):
+    events = []
+    done = await b.dispatch("session_search", {"key": "9", "text": text, "start": start}, events.append)
+    return [m for e in events if isinstance(e, list) for m in e], done
+
+
+async def test_law_search_covers_designations_headings_and_unloaded_text():
+    b = make_bridge()
+    b.units = "codepoint"
+    law, loaded = whole_law(b)
+    await b.dispatch("session_open", {"law": {"gesetzesnummer": "9", "abbr": "TG", "title": "T"}}, None)
+    loaded.clear()
+
+    ms, done = await search_all(b, "§ 879")
+    assert [(m["kind"], m["doc_id"]) for m in ms[:2]] == [("section", "D879"), ("section", "D879a")]
+    assert ("text", "D879a") in [(m["kind"], m["doc_id"]) for m in ms]     # 'Siehe § 879 Abs. 1'
+    assert not any(m["kind"] == "text" and m["doc_id"] == "D879" for m in ms)   # designation not doubled
+    assert set(loaded) == {"D1", "D879", "D879a", "A7", "ANL2"}             # whole law loaded
+    assert done["matches"] == len(ms) and not done["limited"]
+
+    ms, _ = await search_all(b, "879a")
+    assert ms[0]["kind"] == "section" and ms[0]["doc_id"] == "D879a" and ms[0]["block"] == -1
+    assert len(ms) == 1                     # '§ 879a. …' after three heading blocks is not a 2nd hit
+    ms, _ = await search_all(b, "§879")
+    assert {m["doc_id"] for m in ms if m["kind"] == "section"} == {"D879", "D879a"}
+    ms, _ = await search_all(b, "Art. 7")
+    assert ms[0]["kind"] == "section" and ms[0]["doc_id"] == "A7"
+    assert any(m["kind"] == "text" and m["doc_id"] == "A7" for m in ms) is False   # 'Art. 7.' = designation
+    ms, _ = await search_all(b, "Anlage 2")
+    assert ms[0]["kind"] == "section" and ms[0]["doc_id"] == "ANL2"
+
+    # headings: TOC heading once (not again as ptitle), Teil/Hauptstück from the text
+    ms, _ = await search_all(b, "ungültige")
+    assert [(m["kind"], m["block"]) for m in ms] == [("heading", -1)]
+    ms, _ = await search_all(b, "hauptstück")
+    assert ms[0]["kind"] == "heading" and ms[0]["block"] == 1
+    ms, _ = await search_all(b, "fernabsatz")                     # heading of a § not yet in the TOC
+    assert ms[0]["kind"] == "heading" and ms[0]["doc_id"] == "D879a"
+
+    # whitespace-insensitive, excerpt marks the hit
+    (m,) = [x for x in (await search_all(b, "guten sitten"))[0]]
+    assert m["kind"] == "text" and m["excerpt"][m["excerpt_start"]:m["excerpt_end"]] == "guten Sitten"
+    text = "§ 879. (1) Ein Vertrag, der gegen die guten\nSitten verstößt, ist nichtig."
+    assert text[m["start"]:m["end"]] == "guten\nSitten"
+
+    # from the reading position on, wrapping around
+    ms, _ = await search_all(b, "verträge", start="D879a")
+    assert ms[0]["kind"] == "heading" and ms[0]["doc_id"] == "D879"     # TOC hits first
+    text_docs = [m["doc_id"] for m in ms if m["kind"] != "heading" or m["block"] >= 0]
+    assert text_docs[0] == "D879a" and text_docs[-1] in ("D1", "D879")
+
+
+async def test_law_search_mac_shape_unchanged():
+    b = make_bridge()
+    law, _ = whole_law(b)
+    events = []
+    await b.dispatch("search_law", {"law": {"gesetzesnummer": "9", "abbr": "TG", "title": "T"}, "text": "§ 879",
+                                    "start": None}, events.append)
+    ms = [m for e in events for m in e]
+    assert ms and all("kind" not in m and m["block"] >= 0 for m in ms)

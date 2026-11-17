@@ -379,43 +379,92 @@ class Bridge:
                 out[g] = lab or ""
         return out
 
-    async def search_law(self, s: LawSession, start: str | None, text: str, emit) -> dict:
-        """Full text inside the open law from the reading position on, results in groups."""
-        if not s.complete:
+    def _match(self, i: int, e: TocEntry, kind: str, block: int, text: str, a: int, b: int,
+               doc_id: str | None = None) -> dict:
+        excerpt, hs, he = excerpt_of(text, a, b)
+        return dict(entry=asdict(e), index=i, doc_id=doc_id or e.doc_id, kind=kind, label=e.label,
+                    block=block, start=self.off_out(text, a) if block >= 0 else 0,
+                    end=self.off_out(text, b) if block >= 0 else 0, excerpt=excerpt,
+                    excerpt_start=self.off_out(excerpt, hs), excerpt_end=self.off_out(excerpt, he))
+
+    async def search_law(self, s: LawSession, start: str | None, text: str, emit,
+                         whole: bool = False, limit: int = 250) -> dict:
+        """Search the open law from the reading position on, results in groups. Loads every
+        § that is not cached yet. whole=True (TUI): first the § / Artikel / Anlage designations
+        and TOC headings, then headings and text of every document; each match has a kind
+        ('section' | 'heading' | 'text'). whole=False keeps the macOS app's text-only shape."""
+        if not s.complete and not s.info.get("fassung"):
             await self.nav.load_toc(s)
-        pattern = re.compile(re.escape(text), re.IGNORECASE)
-        first = s.index_of(start) if start else 0
-        first = first or 0
+        pattern = search_pattern(text)
+        first = (s.index_of(start) if start else 0) or 0
         order = list(range(first, len(s.entries))) + list(range(first))
-        failures = total = 0
+        total = failures = 0
+        seen_section: set[int] = set()
+        seen_heading: set[tuple[int, str]] = set()
+        if whole:
+            pos = {i: n for n, i in enumerate(order)}
+            toc: list[dict] = []
+            for i in sorted(find_designations(s.entries, text), key=lambda i: pos[i]):
+                e = s.entries[i]
+                seen_section.add(i)
+                toc.append(self._match(i, e, "section", -1, e.label, 0, len(e.section)))
+            for i in order:
+                e = s.entries[i]
+                if e.heading and (m := pattern.search(e.heading)):
+                    seen_heading.add((i, e.heading))
+                    lab = e.label
+                    off = len(lab) - len(e.heading)
+                    toc.append(self._match(i, e, "heading", -1, lab, off + m.start(), off + m.end()))
+            toc = toc[:limit]
+            total = len(toc)
+            if toc:
+                emit(toc)
+            if total >= limit:
+                return dict(checked=0, total=len(order), failures=0, limited=True, complete=s.complete,
+                            matches=total)
         for offset in range(0, len(order), 8):
             batch = order[offset:offset + 8]
             documents = await asyncio.gather(*(self.nav.law_document(s, i) for i in batch),
                                              return_exceptions=True)
             matches = []
             for i, doc in zip(batch, documents):
+                if isinstance(doc, asyncio.CancelledError):
+                    raise doc
                 if isinstance(doc, Exception):
                     failures += 1
                     continue
                 self.remember_doc(doc)
-                entry = asdict(s.entries[i])
+                e = s.entries[i]
+                first_text = next((n for n, x in enumerate(doc.blocks)
+                                   if x.style not in ("h1", "h2", "h3", "ptitle")), -1)
+                lead = LEAD.match(doc.blocks[first_text].text) if first_text >= 0 else None
+                lead_end = lead.end() if lead else 0
                 for block, content in enumerate(doc.blocks):
-                    for match in pattern.finditer(content.text):
-                        a, b = match.span()
-                        matches.append(dict(entry=entry, index=i, doc_id=doc.doc_id, block=block,
-                                            start=self.off_out(content.text, a),
-                                            end=self.off_out(content.text, b),
-                                            excerpt=" ".join(content.text[max(0, a - 48):b + 78].split())))
-                        if total + len(matches) == 250:
+                    heading = content.style in ("h1", "h2", "h3", "ptitle")
+                    if whole and heading and (i, content.text) in seen_heading:
+                        continue                       # already listed from the TOC
+                    for m in pattern.finditer(content.text):
+                        a, b = m.span()
+                        if whole and i in seen_section and block == first_text and b <= lead_end:
+                            continue                   # '§ 879. (1) …' = the designation itself
+                        if whole:
+                            kind = "heading" if heading else "text"
+                            matches.append(self._match(i, e, kind, block, content.text, a, b, doc.doc_id))
+                        else:
+                            matches.append(dict(entry=asdict(e), index=i, doc_id=doc.doc_id, block=block,
+                                                start=self.off_out(content.text, a),
+                                                end=self.off_out(content.text, b),
+                                                excerpt=" ".join(content.text[max(0, a - 48):b + 78].split())))
+                        if total + len(matches) >= limit:
                             emit(matches)
                             return dict(checked=offset + len(batch), total=len(order), failures=failures,
-                                        limited=True, complete=s.complete)
+                                        limited=True, complete=s.complete, matches=total + len(matches))
             total += len(matches)
             if matches:
                 emit(matches)
             emit({"progress": offset + len(batch), "total": len(order)})
         return dict(checked=len(order), total=len(order), failures=failures,
-                    limited=False, complete=s.complete)
+                    limited=False, complete=s.complete, matches=total)
 
     # ------------------------------------------------------------------ dispatch
     async def dispatch(self, op: str, data: dict, emit):
@@ -555,7 +604,8 @@ class Bridge:
                 for i in find_sections(s.entries, data.get("text") or "")[:100]]
 
     async def op_session_search(self, data, emit):
-        return await self.search_law(self.session(data["key"]), data.get("start"), data["text"], emit)
+        return await self.search_law(self.session(data["key"]), data.get("start"), data["text"], emit,
+                                     whole=data.get("whole", True))
 
     async def op_record_position(self, data, emit):
         self.store.set_setting(f"pos:{data['law']}", data["doc_id"])
@@ -886,6 +936,61 @@ def find_sections(entries: list[TocEntry], text: str) -> list[int]:
             if needle and all(w in hay for w in needle):
                 words.append(i)
     return exact + prefix + words
+
+
+# ---------------------------------------------------------------------- Strg+F
+def search_pattern(text: str) -> re.Pattern:
+    """Case-insensitive; any whitespace run matches any whitespace; '§879' = '§ 879';
+    'Art. 7' / 'Art 7' also match 'Artikel 7'."""
+    words = text.split()
+    parts = []
+    for w in words:
+        p = re.escape(w).replace("§", r"§\s*")
+        p = re.sub(r"^(?i:art)\\?\.?$", r"Art(?:ikel|\.)?", p) if re.fullmatch(r"(?i)art\.?", w) else p
+        parts.append(p)
+    out = ""
+    for n, p in enumerate(parts):
+        if n:
+            loose = re.fullmatch(r"(?i)(§+|art\.?|artikel|anl\.?|anlage)", words[n - 1])
+            out += r"\s*" if loose else r"\s+"
+        out += p
+    return re.compile(out or "(?!)", re.IGNORECASE)
+
+
+LEAD = re.compile(r"(?i)^\s*(?:§+\s*\d+\s*[a-z]?\.?|art(?:ikel|\.)?\s*[\divxlc]+\s*[a-z]?\.?|anlage\s*\d+)")
+DESIGNATION = re.compile(r"(?i)^\s*(§+|art(?:ikel|\.)?|anl(?:age|\.)?)?\s*\d+\s*[a-z]?\s*$")
+
+
+def find_designations(entries: list[TocEntry], text: str) -> list[int]:
+    """'§ 879', '879a', '§879', 'Art. 7', 'Anlage 2' → entries with that designation (exact
+    first; a bare number also finds its lettered §§: '879' → § 879, § 879a)."""
+    if not DESIGNATION.match(text):
+        return []
+    want = section_key(text)
+    anl = want.startswith(("anl", "anlage"))
+    num = re.sub(r"^(?:art|anlage|anl)", "", want)
+    out = []
+    for i, e in enumerate(entries):
+        key = section_key(e.section)
+        bare = re.sub(r"^(?:art|anlage|anl)", "", key)
+        if anl and not key.startswith(("anl", "anlage")):
+            continue
+        if want.startswith("art") and not key.startswith("art"):
+            continue
+        if key == want or bare == num or (num.isdigit() and re.fullmatch(re.escape(num) + r"[a-z]", bare)):
+            out.append(i)
+    return out
+
+
+def excerpt_of(text: str, a: int, b: int, before: int = 48, after: int = 78) -> tuple[str, int, int]:
+    """Context around text[a:b] on one line; returns (excerpt, start, end) of the hit in it."""
+    sq = lambda x: re.sub(r"\s+", " ", x)          # noqa: E731
+    pre = sq(text[max(0, a - before):a]).lstrip()
+    mid = sq(text[a:b])
+    post = sq(text[b:b + after]).rstrip()
+    head = "…" if a > before else ""
+    tail = "…" if b + after < len(text) else ""
+    return head + pre + mid + post + tail, len(head + pre), len(head + pre + mid)
 
 
 # ---------------------------------------------------------------------- main loop

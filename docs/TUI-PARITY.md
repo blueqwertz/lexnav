@@ -92,6 +92,13 @@ Quelle in Klammern: **T** = Textual/tui-eurlex, **M** = mac-wip, **N** = neu lau
 - [x] (M) `Strg+F` Volltext im offenen Gesetz ab Leseposition, Treffer erscheinen gruppenweise
       während des Ladens (max. 250), Enter öffnet Treffer und hebt Fundstelle temporär hervor,
       Esc entfernt die Hervorhebung
+- [x] (N) `Strg+F` durchsucht das **ganze Gesetz** (auch nicht geladene §§, aus Cache/RIS):
+      §-/Artikel-/Anlage-Bezeichnungen (`§ 879`, `879a`, `§879`, `Art. 7`, `Anlage 2`),
+      Überschriften (TOC-§-Überschriften, Teil/Hauptstück/Abschnitt im Text) und Text;
+      Leerraum-tolerant, ab Leseposition mit Umlauf; Trefferliste mit Typ (§ · Überschrift ·
+      Text), § und Kontext mit hervorgehobener Fundstelle; Enter springt, im Text `n`/`N`
+      nächster/voriger Treffer (Kopfzeile „Treffer i/n“), Esc beendet, `Strg+F` öffnet die
+      letzte Suche wieder
 
 ## Griffband / Projekte
 
