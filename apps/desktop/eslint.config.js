@@ -5,7 +5,7 @@ const reactHooks = require('eslint-plugin-react-hooks')
 const globals = require('globals')
 
 module.exports = tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**', '*.cjs', 'eslint.config.js'] },
+  { ignores: ['out/**', 'dist/**', 'node_modules/**', '**/*.cjs', 'eslint.config.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
