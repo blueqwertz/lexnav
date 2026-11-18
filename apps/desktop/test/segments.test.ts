@@ -4,15 +4,12 @@ import { blockIndent, boldRanges, segments } from '../src/renderer/src/lib/segme
 const plain = (segs: { text: string }[]) => segs.map((s) => s.text).join('')
 
 describe('block text rendering', () => {
-  it('leading designation and (2) inside the text are bold (abs, li)', () => {
-    const t = '§ 879. (1) Ein Vertrag, der … (2) Insbesondere'
-    const at = (x: string) => ({ start: t.indexOf(x), end: t.indexOf(x) + x.length })
-    expect(boldRanges(t, 'abs')).toEqual([{ start: 0, end: 6 }, at('(1)'), at('(2)')])
-    expect(boldRanges('(1) Erster Satz', 'abs')).toEqual([{ start: 0, end: 3 }])
+  it('only the leading § / Art designation is bold – Absatznummern stay regular (KODEX)', () => {
+    expect(boldRanges('§ 879. (1) Ein Vertrag, der … (2) Insbesondere', 'abs')).toEqual([{ start: 0, end: 6 }])
+    expect(boldRanges('(1) Erster Satz', 'abs')).toEqual([])
     expect(boldRanges('Art. 7. Gleichheit', 'li')).toEqual([{ start: 0, end: 7 }])
     expect(boldRanges('§ 879. Überschrift', 'h2')).toEqual([])
-    // „ (1) (2) “: the space between both is shared
-    expect(boldRanges('a (1) (2) b', 'meta').map((r) => r.start)).toEqual([2, 6])
+    expect(boldRanges('a (1) (2) b', 'meta')).toEqual([])
   })
 
   it('segments keep the exact text (DOM selection offsets = block offsets)', () => {

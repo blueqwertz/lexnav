@@ -496,7 +496,16 @@ class Bridge:
         return dict(queries=[ser_query(q) for q in parse(data.get("text") or "")])
 
     async def op_history(self, data, emit):
-        return [dict(query=r["query"], label=r["label"] or "") for r in self.store.history(data.get("limit", 30))]
+        """Recent searches, newest first; one entry per result ('35 gmbhg' and '35 GmbHG' are one)."""
+        limit = data.get("limit", 30)
+        out, seen = [], set()
+        for r in self.store.history(limit * 2):
+            key = (r["label"] or r["query"]).strip().lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(dict(query=r["query"], label=r["label"] or ""))
+        return out[:limit]
 
     async def op_context(self, data, emit):
         """Search context from the stored history (recent laws); the UI adds what is open."""

@@ -14,6 +14,7 @@ export const IPC = {
   info: 'app:info', // invoke → AppInfo
   context: 'app:context', // renderer → main: state for menu checkmarks
   chooseRepo: 'app:choose-repo',
+  fetchPdf: 'app:fetch-pdf', // invoke url → ArrayBuffer (only ogd.ris.bka.gv.at)
   quit: 'app:quit'
 } as const
 
@@ -41,6 +42,8 @@ export interface RpcFailure {
 export interface RisApi {
   call(rid: string, op: string, data: unknown): Promise<unknown>
   cancel(rid: string): void
+  /** a PDF of the RIS (scanned BGBl) – the RIS forbids embedding it directly (frame-ancestors) */
+  fetchPdf(url: string): Promise<ArrayBuffer>
   onEvent(cb: (rid: string, event: unknown) => void): () => void
   onCommand(cb: (id: string) => void): () => void
   onBridgeDown(cb: (s: BridgeStatus) => void): () => void
