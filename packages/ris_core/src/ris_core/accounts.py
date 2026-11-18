@@ -37,7 +37,8 @@ def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def page(title, content, status=200):
+def page(title, content, status=200, *, scripting=False):
+    scripts = "script-src 'self'; connect-src 'self'; " if scripting else ""
     return HTMLResponse(
         f'<!doctype html><html lang="de"><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -47,7 +48,7 @@ def page(title, content, status=200):
         # A native same-origin form needs a non-opaque Origin on POST.
         headers={"Cache-Control": "no-store", "Referrer-Policy": "strict-origin",
                  "Content-Security-Policy":
-                 "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"},
+                 f"default-src 'none'; {scripts}form-action 'self'; base-uri 'none'; frame-ancestors 'none'"},
     )
 
 
@@ -67,12 +68,19 @@ class Accounts:
                 or origin.fragment or (origin.scheme != "https" and
                                        (origin.scheme != "http" or not loopback))):
             raise ValueError("LEXNAV_ACCOUNT_ORIGIN muss ein HTTPS-Origin oder lokaler HTTP-Origin sein")
+        self.passkeys = None
+        if cfg.passkey_rp_id:
+            if origin.hostname != cfg.passkey_rp_id or cfg.smtp_host:
+                raise ValueError("Passkey-Modus erfordert RP-ID gleich Origin-Host und deaktiviertes SMTP")
+            from .passkeys import Passkeys
+
+            self.passkeys = Passkeys(self)
         self.sockets: dict[str, set[Connection]] = defaultdict(set)
         self.hour = -1
         self.attempts = {}
         self.salt = ""
 
-    def open(self):
+    def open(self, *, finish_deletions=True):
         self.cfg.data_dir.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(self.cfg.data_dir / "accounts.db")
         self.db.row_factory = sqlite3.Row
@@ -92,27 +100,35 @@ class Accounts:
                     ON DELETE CASCADE, used INTEGER NOT NULL
             );
         """)
-        for row in self.db.execute("SELECT id FROM accounts WHERE deleting = 1").fetchall():
-            self.finish_deletion(row["id"])
+        if self.passkeys:
+            self.passkeys.open()
+        if finish_deletions:
+            for row in self.db.execute("SELECT id FROM accounts WHERE deleting = 1").fetchall():
+                self.finish_deletion(row["id"])
 
     def routes(self):
-        return [
+        routes = [
             Route("/account", self.home),
-            Route("/account/link", self.request_link, methods=["POST"]),
-            Route("/account/sign-in", self.sign_in, methods=["GET", "POST"]),
             Route("/account/logout", self.logout, methods=["POST"]),
             Route("/account/export", self.export),
             Route("/account/delete", self.delete, methods=["POST"]),
         ]
 
-    async def form(self, request):
+        if self.passkeys:
+            return routes + self.passkeys.routes()
+        return routes + [
+            Route("/account/link", self.request_link, methods=["POST"]),
+            Route("/account/sign-in", self.sign_in, methods=["GET", "POST"]),
+        ]
+
+    async def form(self, request, max_bytes=4096):
         if (request.headers.get("origin") != self.cfg.account_origin
                 or request.headers.get("content-type", "").split(";")[0] !=
                 "application/x-www-form-urlencoded"):
             return None
         body = bytearray()
         async for chunk in request.stream():
-            if len(body) + len(chunk) > 4096:
+            if len(body) + len(chunk) > max_bytes:
                 return None
             body.extend(chunk)
         try:
@@ -144,27 +160,30 @@ class Accounts:
     async def home(self, request):
         if account := self.resolve(request):
             row = self.db.execute("SELECT email FROM accounts WHERE id = ?", (account,)).fetchone()
-            return page("LexNav-Konto", f'<p>{html.escape(row["email"])}</p>'
+            passkey_link = '<p><a href="/account/passkey/add">Weiteren Passkey hinzufügen</a></p>' if self.passkeys else ""
+            return page("LexNav-Konto", f'<p>{html.escape(row["email"])}</p>{passkey_link}'
                         '<p><a href="/account/export">Nutzerdaten als JSON exportieren</a></p>'
                         '<form method="post" action="/account/logout"><button>Abmelden</button></form>'
                         '<form method="post" action="/account/delete"><p><label>'
                         '<input type="checkbox" name="confirm" value="yes" required> '
                         'Ich möchte mein Konto und meine gespeicherten Daten endgültig löschen.'
                         '</label></p><button>Konto löschen</button></form>')
+        if self.passkeys:
+            return self.passkeys.screen("login")
         return page("Anmelden", '<form method="post" action="/account/link"><label>E-Mail '
                     '<input type="email" name="email" required maxlength="254" autocomplete="email">'
                     '</label> <button>Anmeldelink senden</button></form>')
 
-    def allow_mail(self, ip, email):
+    def allow_attempt(self, ip, email, *, limit=5, namespace="mail"):
         hour = int(self.clock() // 3600)
         if hour != self.hour:
             self.hour, self.attempts, self.salt = hour, {}, secrets.token_hex(16)
-        ip_key = digest(self.salt + ":ip:" + ip)
-        email_key = digest(self.salt + ":email:" + email)
-        if self.attempts.get(ip_key, 0) >= 5:
+        ip_key = digest(self.salt + namespace + ":ip:" + ip)
+        email_key = digest(self.salt + namespace + ":email:" + email)
+        if self.attempts.get(ip_key, 0) >= limit:
             return False
         self.attempts[ip_key] = self.attempts.get(ip_key, 0) + 1
-        if self.attempts.get(email_key, 0) >= 5:
+        if self.attempts.get(email_key, 0) >= limit:
             return False
         self.attempts[email_key] = self.attempts.get(email_key, 0) + 1
         return True
@@ -188,7 +207,7 @@ class Accounts:
         email = form.get("email", "").strip().lower()
         if len(email) > 254 or not EMAIL.fullmatch(email):
             return page("Ungültige E-Mail-Adresse", '<a href="/account">Erneut versuchen</a>', 400)
-        if self.allow_mail(self.ip(request), email):
+        if self.allow_attempt(self.ip(request), email):
             if not self.cfg.smtp_host:
                 return page("Mail-Versand ist nicht eingerichtet", "", 503)
             token = secrets.token_urlsafe(32)
@@ -242,7 +261,6 @@ class Accounts:
                         f'<input type="hidden" name="token" value="{token}">{consent}'
                         '<button>Anmelden</button></form>')
 
-        session = secrets.token_urlsafe(32)
         account_id = account["id"] if account else secrets.token_hex(16)
         with self.db:
             if account is None:
@@ -252,11 +270,19 @@ class Accounts:
                 self.db.execute("UPDATE accounts SET terms = ?, privacy = ?, consent = ? WHERE id = ?",
                                 (TERMS, PRIVACY, now, account_id))
             self.db.execute("DELETE FROM links WHERE token = ?", (digest(token),))
-            old_key = self.session_key(request)
-            self.db.execute("DELETE FROM sessions WHERE token = ?", (old_key,))
-            self.db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (digest(session), account_id, now))
+            session, old_key = self.create_session(request, account_id, now)
+        return self.session_response(session, old_key, RedirectResponse("/", 303))
+
+    def create_session(self, request, account, now):
+        session = secrets.token_urlsafe(32)
+        old_key = self.session_key(request)
+        self.db.execute("DELETE FROM sessions WHERE token = ? OR used <= ?", (old_key, now - IDLE_LIFETIME))
+        self.db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (digest(session), account, now))
+        return session, old_key
+
+    def session_response(self, session, old_key, response):
         self.revoke_session(old_key)
-        response = RedirectResponse("/", 303, headers={"Cache-Control": "no-store"})
+        response.headers["Cache-Control"] = "no-store"
         response.set_cookie(COOKIE, session, secure=True, httponly=True, samesite="lax")
         return response
 
@@ -314,6 +340,9 @@ class Accounts:
             self.db.execute("UPDATE accounts SET deleting = 1 WHERE id = ?", (account,))
             self.db.execute("DELETE FROM links WHERE email = (SELECT email FROM accounts WHERE id = ?)",
                             (account,))
+            if self.passkeys:
+                self.db.execute("DELETE FROM passkey_links WHERE email = (SELECT email FROM accounts WHERE id = ?)",
+                                (account,))
             self.db.execute("DELETE FROM sessions WHERE account = ?", (account,))
         sockets = list(self.sockets.get(account, {}))
         for connection in sockets:

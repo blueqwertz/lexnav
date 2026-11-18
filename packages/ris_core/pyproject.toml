@@ -9,7 +9,7 @@ dependencies = ["httpx>=0.27"]
 [project.optional-dependencies]
 ai = ["anthropic>=0.70"]
 jev = ["typesafe-sdk>=0.7.5,<0.8"]
-web = ["starlette>=0.40", "uvicorn>=0.30", "websockets>=13"]
+web = ["starlette>=0.40", "uvicorn>=0.30", "websockets>=13", "webauthn>=2.2,<3"]
 
 [build-system]
 requires = ["hatchling"]

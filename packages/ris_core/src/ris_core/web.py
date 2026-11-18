@@ -129,6 +129,7 @@ class Config:
 
     metrics: bool = False
     account_origin: str = ""
+    passkey_rp_id: str = ""
     smtp_host: str = ""
     smtp_port: int = 25
     smtp_starttls: bool = False
@@ -156,6 +157,7 @@ class Config:
             host_parallel=net.MAX_PER_HOST,
             metrics=os.environ.get("LEXNAV_METRICS") == "1",
             account_origin=os.environ.get("LEXNAV_ACCOUNT_ORIGIN", "").rstrip("/"),
+            passkey_rp_id=os.environ.get("LEXNAV_PASSKEY_RP_ID", ""),
             smtp_host=os.environ.get("LEXNAV_SMTP_HOST", ""),
             smtp_port=_int("LEXNAV_SMTP_PORT", 25),
             smtp_starttls=os.environ.get("LEXNAV_SMTP_STARTTLS") == "1",
@@ -337,6 +339,8 @@ class Headers(BaseHTTPMiddleware):
 def create_app(cfg: Config | None = None, resolve_account: Resolver | None = None,
                inner_transport: httpx.AsyncBaseTransport | None = None) -> Starlette:
     cfg = cfg or Config.from_env()
+    if cfg.passkey_rp_id and not cfg.account_origin:
+        raise ValueError("Passkey-Modus erfordert LEXNAV_ACCOUNT_ORIGIN")
     os.environ.setdefault("RIS_NAVIGATOR_AI", "off")   # no AI costs on the server (3.2a decides)
     net.setup_logging()
     shared_db = cfg.data_dir / "cache.db"
