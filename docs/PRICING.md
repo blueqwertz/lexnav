@@ -35,7 +35,7 @@ Legende: ✅ enthalten · 🔒 nur Pro · 👁 in Free nur lesen (vorhandene Dat
 | Judikatur zu einer Norm (`jud zu 879 abgb`, `J`) | `J` | 🔒 | ✅ | starker Arbeitsnutzen, im RIS umständlich |
 | Findok: Richtlinien mit Randzahl (`estr rz 102`), BFG/BMF per GZ, Volltext | `/` | 🔒 | ✅ | Haken für Steuerberatung (E10); siehe Risiko Findok unten |
 | EU-Recht: Artikel, Rechtsakte, Verträge, EuGH/EuG, CELEX, Erwägungsgründe | `/` | 🔒 | ✅ | Haken „alles an einem Ort“ |
-| KI-Suche (Jev) | – | — | — | E8; Empfehlung: zum Start aus, später Pro mit eigenem Server |
+| KI-Suche (Jev): freie Eingaben wie `kündigungsfrist angestellte` | – | 🔒 | ✅ | E8: im Pro-Abo über eigenen Proxy (Key nur am Server); Free bekommt Regeln + Volltext |
 
 ### Lesen
 
@@ -51,7 +51,7 @@ Legende: ✅ enthalten · 🔒 nur Pro · 👁 in Free nur lesen (vorhandene Dat
 | Hell/dunkel, Leseschrift, Textbreite | `Strg+T` | ✅ | ✅ | |
 | Split-Ansicht (zwei Dokumente nebeneinander) | `t` `⇧⌘D` | 🔒 | ✅ | Arbeitsmodus, nicht Nachschlagen |
 | Verweise: „geändert durch BGBl …“ → BGBl → RV, rechte Leiste „Verweise“ | `r` | 🔒 | ✅ | Änderungsgeschichte = Pro-Thema |
-| Entscheidungs-Zusammenfassung (shrinkwrap.legal) | `s` | — | — | E9; Empfehlung: weglassen |
+| Entscheidungs-Zusammenfassung (shrinkwrap.legal) | `s` | — | — | E9: entfällt |
 
 ### Fassungen und Änderungen
 
@@ -85,7 +85,8 @@ anlegen, dann entscheiden (Schritt 6.4).
 
 ## Pakete und Preise
 
-Richtwerte aus dem Plan, **nicht entschieden**. Alle Preise netto zzgl. USt; der Merchant of
+Modell entschieden (E4: Freemium-Abo, monatlich/jährlich + Kanzlei nach Absprache). Zahlen sind
+Richtwerte, **nicht entschieden**. Alle Preise netto zzgl. USt; der Merchant of
 Record (E5) weist die Steuer je Land aus.
 
 | Paket | Inhalt | Vorschlag zum Testen |
@@ -93,8 +94,8 @@ Record (E5) weist die Steuer je Land aus.
 | Free | Tabellen oben, ✅-Spalte Free | 0 € |
 | Pro monatlich | alles | 12 € / Monat |
 | Pro jährlich | alles, ~2 Monate gratis | 120 € / Jahr |
-| Kanzlei | Pro pro Platz, eine Rechnung, Plätze frei verschiebbar | ab 3 Plätzen 100 € / Platz / Jahr |
-| Testphase | Pro 14 Tage, ohne Zahlungsdaten | – |
+| Kanzlei | kanzleiweite Lizenz, eine Rechnung, Plätze frei verschiebbar | nach Absprache (E4); Orientierung ~100 € / Platz / Jahr |
+| Testphase | Pro 14 Tage, ohne Zahlungsdaten, **1× pro Organisation** (E4) | – |
 | Beta | Pro gratis per Beta-Schlüssel, läuft 30 Tage nach 1.0 ab, danach 50 % im 1. Jahr | – |
 
 Einmalkauf (z. B. 199 € „Version 1.x auf Lebenszeit“) nur, falls in der Beta mehrere Nutzer
@@ -109,6 +110,10 @@ Aktivierungen: 3 Geräte je Lizenz (Plan 3.1). Offline-Kulanz 14 Tage (Plan 3.2)
   reduziert, fällt ein Haken für Steuerberatung weg. Dann E10 prüfen und Pro-Wert neu bewerten.
 - **Zielgruppe Studierende:** keine Hauptzielgruppe (Uni-Zugänge). Optional später:
   Studierenden-Rabatt, nicht zum Start.
-- **TUI** (E7): wenn sie mitverkauft wird, gilt derselbe Schnitt; gesperrt werden müsste dann
-  in der TUI selbst (Go), nicht in der Bridge.
+- **TUI** (E7: vorerst nicht angeboten): kein Schnitt nötig. Falls später mitverkauft: Sperre in
+  der TUI selbst (Go), nicht in der Bridge.
+- **„1× pro Organisation“** lässt sich technisch nur annähern: Paddle-Test je Kunden-Mail/
+  Firmen-Domain + Geräte-ID; bei Kanzleien über die Absprache. Kein Wettrüsten (Plan 3.2).
+- **Jev-Kosten** (E8) fließen in den Pro-Preis ein: Kosten je Anfrage × erwartete Anfragen je
+  Nutzer in der Beta messen, Rate-Limit pro Lizenz.
 - Preise und Schnitt in Schritt 6.4 mit Zahlungsbereitschaft aus den Beta-Gesprächen abgleichen.

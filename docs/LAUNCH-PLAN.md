@@ -31,13 +31,13 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 | E1 | Produktname (ohne „RIS“ am Anfang, kein Bundesadler, kein Rot-Weiß-Rot-Logo) | | |
 | E2 | Domain | | |
 | E3 | Rechtsform (Einzelunternehmen / GmbH) | | |
-| E4 | Preismodell (Freemium-Abo / Einmalkauf / beides) und Preise | | |
-| E5 | Zahlungsanbieter (Merchant of Record: Lemon Squeezy oder Paddle) | | |
-| E6 | Plattformen zum Start (Empfehlung: macOS + Windows; Linux später) | | |
-| E7 | TUI: mitverkaufen, gratis/Open Source, oder vorerst nicht anbieten | | |
-| E8 | KI-Suche (Jev): entfernen / selbst bezahlt im Abo / nur mit eigenem Key | | |
-| E9 | shrinkwrap.legal: weglassen / Erlaubnis anfragen | | |
-| E10 | Zielgruppe zuerst (Empfehlung: Steuerberatung + Konzipienten) | | |
+| E4 | Preismodell (Freemium-Abo / Einmalkauf / beides) und Preise | Freemium-Abo: Pro monatlich/jährlich + Kanzlei-weit nach Absprache; 14 Tage Test, 1× pro Organisation. Preise offen (Richtwert `docs/PRICING.md`), endgültig in 6.4 | 18.11.2026 |
+| E5 | Zahlungsanbieter (Merchant of Record: Lemon Squeezy oder Paddle) | Paddle | 18.11.2026 |
+| E6 | Plattformen zum Start (Empfehlung: macOS + Windows; Linux später) | macOS + Windows; Linux später | 18.11.2026 |
+| E7 | TUI: mitverkaufen, gratis/Open Source, oder vorerst nicht anbieten | vorerst nicht anbieten | 18.11.2026 |
+| E8 | KI-Suche (Jev): entfernen / selbst bezahlt im Abo / nur mit eigenem Key | im Pro-Abo, Kosten trage ich (Jev über eigenen Server/Proxy, Key nie in der App) | 18.11.2026 |
+| E9 | shrinkwrap.legal: weglassen / Erlaubnis anfragen | weglassen | 18.11.2026 |
+| E10 | Zielgruppe zuerst (Empfehlung: Steuerberatung + Konzipienten) | Steuerberatung, Konzipienten, Anwälte, Unternehmensjuristen | 18.11.2026 |
 
 ---
 
@@ -423,3 +423,11 @@ Phase 6 wiederholen, statt zu launchen.
 ## Notizen
 
 (Abweichungen, Erkenntnisse, offene Fragen je Schritt hier eintragen.)
+
+- **0.3 (18.11.2026):** `docs/PRICING.md` als Entwurf erstellt (Agent-Teil). E4 eingetragen,
+  konkrete Preise noch offen → Kästchen erst abhaken, wenn du die Testpreise bestätigst.
+- **0.4 (18.11.2026):** E5–E10 eingetragen. Folge aus E8 („im Abo, ich zahle“): Jev braucht vor
+  dem Launch einen eigenen Proxy-Server (Key serverseitig, Lizenzprüfung, Rate-Limit pro
+  Lizenz) – fehlt bisher im Plan, gehört als eigener Schritt in Phase 3 (nach 3.2). Bis dahin
+  Jev in der Beta abschalten oder Beta-Proxy. Folge aus E7: Quellenhinweise/Lizenz nur Desktop.
+- **Gate 0 offen:** E1 (Name), E2 (Domain), E3 (Rechtsform) fehlen – nur du (0.1, 0.2).
