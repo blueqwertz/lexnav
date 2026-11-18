@@ -1,0 +1,425 @@
+# Launch-Plan: vom Prototyp zum verkaufbaren Produkt
+
+Stand: 18.11.2026. Ausgangslage: Desktop-App (Electron) und TUI (Go) funktionieren, der Kern
+(`ris_core`, Python) läuft als Kindprozess per `uv`. Rechtliche Prüfung und Produktbewertung
+sind erledigt (Ergebnisse unten in „Hintergrund“).
+
+## So arbeitest du mit diesem Plan
+
+- Die Schritte werden **der Reihe nach** abgearbeitet. Ein Schritt ist erst fertig, wenn alle
+  Punkte unter **Fertig, wenn** erfüllt sind. Dann das Kästchen abhaken und committen.
+- 🤖 = ein Agent kann den Schritt allein umsetzen. 👤 = nur du (Unterschrift, Konto,
+  Geld, Entscheidung, Gespräche). 🤖👤 = Agent bereitet vor, du entscheidest oder gibst frei.
+- Prompt für den Agenten, je Schritt:
+  > Lies `docs/LAUNCH-PLAN.md`. Setze Schritt **X.Y** um, genau wie beschrieben. Halte dich an
+  > `CLAUDE.md` (eigener Branch/Worktree via `vibe claude <task>`). Prüfe am Ende jeden Punkt
+  > unter „Fertig, wenn“, hake den Schritt ab und trage Abweichungen unter „Notizen“ ein.
+- Entscheidungen aus Phase 0 stehen in der Tabelle **Entscheidungen**. Agenten lesen sie dort
+  und fragen nicht neu.
+- Gates (🚦) sind Haltepunkte: Ist die Bedingung nicht erfüllt, nicht weitermachen, sondern
+  zuerst die Ursache klären.
+- Kosten sind Richtwerte zum Zeitpunkt der Planung, vor dem Kauf prüfen.
+
+---
+
+## Entscheidungen
+
+Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte.
+
+| # | Frage | Entscheidung | Datum |
+|---|---|---|---|
+| E1 | Produktname (ohne „RIS“ am Anfang, kein Bundesadler, kein Rot-Weiß-Rot-Logo) | | |
+| E2 | Domain | | |
+| E3 | Rechtsform (Einzelunternehmen / GmbH) | | |
+| E4 | Preismodell (Freemium-Abo / Einmalkauf / beides) und Preise | | |
+| E5 | Zahlungsanbieter (Merchant of Record: Lemon Squeezy oder Paddle) | | |
+| E6 | Plattformen zum Start (Empfehlung: macOS + Windows; Linux später) | | |
+| E7 | TUI: mitverkaufen, gratis/Open Source, oder vorerst nicht anbieten | | |
+| E8 | KI-Suche (Jev): entfernen / selbst bezahlt im Abo / nur mit eigenem Key | | |
+| E9 | shrinkwrap.legal: weglassen / Erlaubnis anfragen | | |
+| E10 | Zielgruppe zuerst (Empfehlung: Steuerberatung + Konzipienten) | | |
+
+---
+
+## Phase 0 – Entscheiden und Rahmen klären (1 Woche)
+
+### [ ] 0.1 Name und Domain festlegen 👤
+- 3–5 Namen sammeln. Kriterien: kein „RIS“ am Anfang, kein Eindruck eines offiziellen
+  Angebots des Bundes (RIS-OGD-FAQ verlangt das), aussprechbar, .at und .com frei.
+- Prüfen: Markenregister ([see.ip](https://see.ip.gv.at), EUIPO TMview), Firmenbuch, Google,
+  App-Stores.
+- Domain(s) kaufen.
+- **Fertig, wenn:** E1 und E2 eingetragen, Domain gehört dir.
+
+### [ ] 0.2 Rechtsform, Gewerbe, Steuer 👤
+- Gewerbe anmelden: freies Gewerbe „Dienstleistungen in der automatischen Datenverarbeitung
+  und Informationstechnik“ (online über USP/GISA).
+- Mit Steuerberatung klären: Kleinunternehmerregelung, SVS-Versicherung, Buchhaltung,
+  ob Einzelunternehmen reicht (Haftung!).
+- Betriebliches Bankkonto.
+- **Fertig, wenn:** Gewerbeschein vorhanden, E3 eingetragen, Steuer-Setup geklärt.
+
+### [ ] 0.3 Preis- und Funktionsschnitt festlegen 👤🤖
+- 🤖 Agent erstellt `docs/PRICING.md`: Tabelle aller Funktionen (aus README/Parity-Docs) mit
+  Vorschlag „Free“ vs. „Pro“. Vorschlag: Free = Quick Search, Lesen, Strg+F, Inhaltsverzeichnis,
+  im Browser öffnen. Pro = Fassungsvergleich, Stichtag, Watchlist, Projekte, Markierungen,
+  Griffband, Split, Verweise/„geändert durch“, Findok-Richtlinien, EU-Recht.
+- 👤 Du legst Preise fest (Richtwert zum Testen: 9–15 €/Monat bzw. 90–150 €/Jahr Pro,
+  Kanzleilizenz pro Platz). Endgültig erst nach der Beta (Schritt 6.4).
+- **Fertig, wenn:** `docs/PRICING.md` existiert, E4 eingetragen.
+
+### [ ] 0.4 Offene Produktfragen entscheiden 👤
+- E5–E10 ausfüllen. Empfehlungen:
+  - E5: Merchant of Record (Lemon Squeezy oder Paddle) – übernimmt EU-Umsatzsteuer,
+    Rechnungen und Lizenzschlüssel.
+  - E7: TUI vorerst gratis lassen bzw. nicht offiziell anbieten; Fokus Desktop.
+  - E8: Jev zum Start abschalten (nur Volltext), später als Pro-Funktion mit eigenem Key auf
+    deinem Server.
+  - E9: weglassen, solange keine schriftliche Erlaubnis vorliegt.
+- **Fertig, wenn:** Tabelle vollständig.
+
+🚦 **Gate 0:** Alle Entscheidungen eingetragen. Sonst nicht mit Phase 1 anfangen.
+
+---
+
+## Phase 1 – Rechtliche Pflichten im Produkt (1 Woche)
+
+### [ ] 1.1 shrinkwrap-Pause sichern 🤖
+- Die Pause (Umgebungsvariable `RIS_NAVIGATOR_SHRINKWRAP`, Standard aus) ist im Arbeitsbaum,
+  aber nicht committet. Committen.
+- Bei E9 = weglassen: UI-Reste ausbauen – Taste `s` (TUI `help.go`, Desktop `keymap.ts`),
+  Panel `renderSummary` (TUI `panels.go`), `RightPanel.tsx` Tab „Zusammenfassung“,
+  README-Zeile „+ KI-Zusammenfassung von shrinkwrap.legal“. Gesetzesauflösung läuft nur
+  noch über RIS; Tests anpassen.
+- **Fertig, wenn:** keine Anfrage an `api.shrinkwrap.legal` ohne Variable (Test, der das
+  prüft), alle Tests grün.
+
+### [ ] 1.2 Umbenennen 🤖
+- Produktname aus E1 überall: `productName`, `appId` (`electron-builder.yml`),
+  Fenstertitel, Menü, About-Dialog, README, Icon-Text falls vorhanden.
+- Interne Paketnamen (`ris_core`, Datenpfad `~/.local/share/ris-navigator`) dürfen bleiben;
+  wenn der Datenpfad geändert wird, alten Pfad beim Start migrieren.
+- **Fertig, wenn:** im gebauten Paket taucht der alte Name nur noch in internen Pfaden auf.
+
+### [ ] 1.3 Quellenhinweise und Haftungsausschluss in der App 🤖
+- About-Dialog („Über …“) und Einstellungen → „Datenquellen“:
+  - RIS: „Datenquelle: RIS – Rechtsinformationssystem des Bundes, CC BY 4.0“ mit Link.
+  - Parlament: „Datenquelle: Parlament Österreich, CC BY 4.0“.
+  - EU: „© Europäische Union, https://eur-lex.europa.eu“ (+ Hinweis auf Änderungen:
+    Darstellung umformatiert).
+  - Findok: „Quelle: BMF Findok“.
+- Fußzeile/Statusleiste dezent: „Quelle: RIS (CC BY 4.0)“ bzw. passende Quelle des offenen
+  Dokuments.
+- Hinweis sichtbar beim ersten Start und im About: „Inoffizielle App, kein Angebot des Bundes.
+  Keine Rechtsberatung. Rechtsverbindlich sind nur die Kundmachungen im RIS / Amtsblatt.“
+- **Fertig, wenn:** Hinweise in Desktop (und TUI, falls E7 ≠ nicht anbieten) sichtbar, Test für
+  About-Inhalt.
+
+### [ ] 1.4 Ehrlicher User-Agent 🤖
+- Alle `Mozilla/5.0 (ris-navigator)` und `ris-navigator/0.1` in `ris_core` ersetzen durch
+  `<Produktname>/<Version> (+https://<domain>/bot)` – eine Konstante in einem Modul.
+- Seite `https://<domain>/bot` (in Phase 5 bauen) erklärt Zweck und Kontakt.
+- **Fertig, wenn:** `grep -rn "Mozilla" packages/` leer, Tests grün, Netztests
+  (`uv run pytest -m network`) grün. Wenn Findok/EUR-Lex den neuen UA blockt: notieren,
+  nicht zurück auf Browser-UA, sondern Schritt 1.6 vorziehen.
+
+### [ ] 1.5 Drittlizenzen bündeln 🤖
+- Skript `scripts/third-party-notices` erzeugt `THIRD_PARTY_NOTICES.txt` aus:
+  npm (nur Produktionsabhängigkeiten, die im Bundle landen), Electron/Chromium
+  (`LICENSES.chromium.html` liegt dem Electron-Build bei), Python-Pakete aus dem gebündelten
+  Python (Schritt 2.1), Go-Module (falls TUI ausgeliefert wird).
+- Datei wird ins Paket kopiert und ist im About-Dialog verlinkt.
+- Build bricht ab, wenn eine Lizenz außerhalb einer Erlaubt-Liste auftaucht
+  (MIT, BSD-*, Apache-2.0, ISC, 0BSD, BlueOak, MPL-2.0, PSF, Python-2.0, CC0, CC-BY-4.0, WTFPL).
+- **Fertig, wenn:** Datei im gebauten Paket, Prüfung läuft im Build.
+
+### [ ] 1.6 Datenquellen-Betreiber informieren 👤🤖
+- 🤖 Agent entwirft drei kurze Mails (Zweck, erwartete Last, Caching, Kontakt):
+  - BKA, ris.it@bka.gv.at (OGD-FAQ bittet bei größerer Nutzung um Info).
+  - BMF Findok: Nutzung der Findok-Schnittstelle, Frage nach offizieller Schnittstelle /
+    Erlaubnis.
+  - Optional shrinkwrap.legal (nur wenn E9 = anfragen).
+- 👤 Du schickst sie ab und legst Antworten in `docs/legal/` ab.
+- **Fertig, wenn:** Mails verschickt; bei Findok-Absage: Findok-Funktion abschalten oder
+  auf Links ins Web reduzieren (eigener Schritt).
+
+### [ ] 1.7 Eigene Rechtstexte 👤🤖
+- 🤖 Agent erstellt Entwürfe in `docs/legal/`: EULA (Nutzungslizenz, keine Gewähr für
+  Richtigkeit/Aktualität der Rechtsdaten, Haftungsbeschränkung, Abo/Kündigung verweist auf
+  Zahlungsanbieter), Datenschutzerklärung (welche Daten lokal, welche Anfragen an welche
+  Server, Zahlungsanbieter, ggf. Fehlerberichte), Impressum (§ 5 ECG, § 25 MedienG).
+- 👤 Von Anwalt/Rechtsberatung prüfen lassen (Richtwert: einmalig einige hundert Euro).
+  Alternativ Generator der WKO für Impressum/Datenschutz.
+- `LICENSE` im Repo: proprietär („All rights reserved“), `package.json` `license` anpassen.
+- **Fertig, wenn:** geprüfte Texte liegen vor, EULA wird beim ersten Start angezeigt
+  (Zustimmung gespeichert).
+
+🚦 **Gate 1:** Nichts in der App widerspricht den Bedingungen einer Datenquelle. Antworten aus 1.6
+abgelegt oder 14 Tage ohne Antwort verstrichen (dann mit vorsichtiger Last weiter).
+
+---
+
+## Phase 2 – Installierbar wie eine normale App (2–3 Wochen)
+
+### [ ] 2.1 Python-Kern ins Paket bündeln 🤖
+- Ziel: Doppelklick genügt, kein `uv`, kein Python, kein Repo beim Kunden.
+- Weg (bevorzugt): Kern mit PyInstaller (`--onedir`) zu einer Binary `ris-bridge` bauen, je
+  Plattform; liegt in `resources/bridge/` der App (`extraResources` in `electron-builder.yml`).
+  Alternative: `python-build-standalone` + vorinstallierte `site-packages`.
+- `apps/desktop/src/main/repo.ts`/`bridge.ts`: Reihenfolge `--bridge` > `RIS_BRIDGE` >
+  gebündelte Binary > bisherige `uv`-Variante (nur Entwicklung). Repo-Dialog in den
+  Einstellungen nur noch im Entwicklermodus.
+- Skript `scripts/build-bridge.sh` (macOS arm64/x64, Windows x64 per CI).
+- **Fertig, wenn:** gepackte App startet auf einem Rechner ohne uv/Python/Repo (frisches macOS-
+  Benutzerkonto bzw. Windows-VM), Smoke-Test `test/smoke-electron.sh` gegen das Paket grün.
+  Nur auf `mac` (`vibe where`) als bestanden markieren.
+
+### [ ] 2.2 Datenablage und erster Start 🤖
+- Datenbank in den Plattform-Standardordner (`app.getPath('userData')`), Migration vom alten
+  Pfad, `RIS_NAVIGATOR_DB` bleibt für Entwicklung.
+- Erster Start: Willkommensbildschirm mit 5 Beispiel-Eingaben (`533 abgb`, `art 6 dsgvo`,
+  `estr rz 102`, `4 Ob 8/25t`, `jud zu 879 abgb`), EULA-Zustimmung, Hinweis „inoffiziell“.
+- Sauberes Verhalten ohne Netz: klare Meldung, Cache weiter lesbar.
+- **Fertig, wenn:** neues Benutzerkonto → App öffnen → erste Suche ohne Anleitung möglich.
+
+### [ ] 2.3 macOS: signieren und notarisieren 👤🤖
+- 👤 Apple Developer Program (ca. 99 USD/Jahr), „Developer ID Application“-Zertifikat,
+  App-spezifisches Passwort bzw. API-Key für Notarisierung.
+- 🤖 `electron-builder.yml`: `identity` setzen, `hardenedRuntime`, Entitlements,
+  `notarize`. Zugangsdaten nur als Umgebungsvariablen/CI-Secrets, nie im Repo.
+- Die gebündelte Bridge-Binary mitsignieren.
+- **Fertig, wenn:** DMG auf fremdem Mac öffnet ohne Gatekeeper-Warnung
+  (`spctl -a -vv` meldet „Notarized Developer ID“).
+
+### [ ] 2.4 Windows: bauen, testen, signieren 👤🤖
+- 🤖 Windows-Build in CI (GitHub Actions `windows-latest`): Bridge-Binary + NSIS-Installer.
+  Pfade, Tastenkürzel (Strg statt ⌘), Menü, Schriften prüfen; Fehler beheben.
+- 👤 Code-Signing: Azure Trusted Signing (günstig, Abo) oder OV/EV-Zertifikat.
+- **Fertig, wenn:** Installer auf Windows 11 installiert ohne SmartScreen-Blockade
+  (Warnung kann anfangs noch erscheinen, bis Reputation da ist), alle Smoke-Abläufe gehen.
+
+### [ ] 2.5 Automatische Updates 🤖
+- `electron-updater` mit GitHub Releases (privates Repo braucht Token → besser eigener
+  Update-Server/S3/R2 mit `generic`-Provider).
+- Update-Prüfung beim Start und alle 6 h, Hinweis „Neu starten zum Aktualisieren“.
+- Release-Kanäle: `beta` und `stable`.
+- **Fertig, wenn:** Version 0.9.0 installiert → 0.9.1 veröffentlicht → App aktualisiert sich
+  selbst (macOS und Windows).
+
+### [ ] 2.6 CI/CD 🤖
+- GitHub Actions: bei jedem Push Tests (pytest, go test, pnpm typecheck/lint/test).
+  Bei Tag `v*`: Bridge bauen, App bauen, signieren, notarisieren, Release hochladen,
+  `THIRD_PARTY_NOTICES` erzeugen.
+- Versionsnummer an einer Stelle (z. B. `package.json`), Kern liest sie mit.
+- `CHANGELOG.md` pflegen (Keep a Changelog).
+- **Fertig, wenn:** `git tag v0.9.0 && git push --tags` erzeugt ohne Handarbeit signierte
+  Installer für macOS und Windows.
+
+🚦 **Gate 2:** Eine Person ohne Entwicklerkenntnisse installiert die App auf Mac und Windows allein
+und findet in unter 2 Minuten einen Paragraphen.
+
+---
+
+## Phase 3 – Lizenzierung und Bezahlung (1–2 Wochen)
+
+### [ ] 3.1 Konto beim Zahlungsanbieter 👤
+- Lemon Squeezy oder Paddle (E5) anlegen, Firma/Gewerbe, Bankkonto, Steuerdaten hinterlegen.
+- Produkte anlegen: Pro monatlich, Pro jährlich, ggf. Kanzlei (Menge = Plätze), Testphase
+  14 Tage. Lizenzschlüssel aktivieren (Aktivierungslimit z. B. 3 Geräte).
+- **Fertig, wenn:** Testkauf im Testmodus liefert Mail mit Lizenzschlüssel.
+
+### [ ] 3.2 Lizenzprüfung in der App 🤖
+- Modul `apps/desktop/src/main/license.ts`: Schlüssel eingeben (Einstellungen → Lizenz),
+  Aktivierung über die License-API des Anbieters, Ergebnis signiert/zeitgestempelt lokal
+  speichern, Online-Prüfung höchstens 1×/Tag, **14 Tage offline** gültig.
+- Free/Pro-Schnitt aus `docs/PRICING.md` in einer Stelle (`features.ts`): Pro-Funktionen
+  zeigen im Free-Modus einen freundlichen Hinweis mit „Pro testen“, kein Absturz, keine
+  Datenverluste (Markierungen bleiben lesbar).
+- Prüfung im Main-Prozess, nicht im Renderer. Kein Kopierschutz-Wettrüsten – Ziel ist,
+  ehrlichen Kunden das Bezahlen leicht zu machen.
+- Tests mit Fake-Lizenzserver.
+- **Fertig, wenn:** Testkauf → Schlüssel → Pro freigeschaltet; Abo gekündigt → nach Ablauf +
+  Kulanz zurück auf Free; Offline-Fall getestet.
+
+### [ ] 3.3 Kauf-Ablauf 🤖
+- „Pro kaufen“ öffnet den Checkout des Anbieters im Browser; nach Kauf Schlüssel per Mail,
+  optional Deep-Link `<produkt>://activate?key=…` zur Ein-Klick-Aktivierung.
+- „Abo verwalten“ führt zum Kundenportal des Anbieters.
+- **Fertig, wenn:** gesamter Ablauf im Testmodus von Klick bis Pro ohne Handarbeit.
+
+🚦 **Gate 3:** Echter Kauf mit eigener Karte (danach erstatten) funktioniert, Rechnung korrekt
+mit Umsatzsteuer.
+
+---
+
+## Phase 4 – Qualität und Betrieb (laufend, vor Beta abschließen)
+
+### [ ] 4.1 Schnittstellen-Wächter 🤖
+- Täglicher CI-Job (`schedule`): `uv run pytest -m network` gegen RIS, Findok, Parlament,
+  Cellar/EUR-Lex. Bei Fehler: Issue/Mail an dich.
+- In der App: wenn eine Quelle ausfällt, gezielte Meldung („Findok derzeit nicht erreichbar“)
+  statt allgemeinem Fehler.
+- **Fertig, wenn:** absichtlich kaputte URL löst Benachrichtigung aus.
+
+### [ ] 4.2 Fehlerberichte (opt-in) 🤖
+- Absturz-/Fehlerberichte nur mit Zustimmung (Einstellung, beim ersten Start gefragt),
+  z. B. Sentry (EU-Region) oder eigener Endpoint. Keine Suchbegriffe/Dokumentinhalte senden.
+- In Datenschutzerklärung (1.7) aufnehmen.
+- **Fertig, wenn:** absichtlicher Fehler erscheint im Dashboard, ohne Inhalte.
+
+### [ ] 4.3 Last und Caching 🤖
+- Prefetch und parallele Anfragen begrenzen (z. B. max. 4 gleichzeitig je Host, Backoff bei
+  429/503). Cache-Laufzeiten dokumentieren.
+- **Fertig, wenn:** Öffnen des ABGB erzeugt nachvollziehbar begrenzte Last (Log), Tests grün.
+
+### [ ] 4.4 Support-Kanal 👤🤖
+- Support-Mail `support@<domain>`, im Menü „Hilfe → Problem melden“ (öffnet Mail mit Version,
+  OS, letzte Fehlermeldung – ohne Inhalte).
+- 🤖 Kurze Hilfe-Seiten (FAQ, Tastenkürzel, Eingabe-Beispiele) aus README erzeugen.
+- **Fertig, wenn:** Menüpunkt funktioniert, FAQ online (Phase 5).
+
+### [ ] 4.5 Datensicherung und Geräte 🤖
+- Export/Import von Markierungen, Projekten, Watchlist (JSON), damit Kunden Geräte wechseln
+  können. (Sync über Server: erst nach dem Launch, wenn Nachfrage besteht.)
+- **Fertig, wenn:** Export auf Gerät A → Import auf Gerät B ergibt denselben Stand.
+
+---
+
+## Phase 5 – Website und Marketing-Material (1–2 Wochen, parallel zu Phase 3/4 möglich)
+
+### [ ] 5.1 Positionierung festschreiben 👤🤖
+- 🤖 Agent erstellt `docs/marketing/POSITIONING.md`: ein Satz Nutzenversprechen
+  (Vorschlag: „Jede Norm, jede Entscheidung, jede Randzahl – in einer Sekunde.“), Zielgruppen
+  mit je 3 Kernnutzen, Abgrenzung (ersetzt keine Kommentar-Datenbank, ergänzt sie;
+  schneller als das RIS), Einwände + Antworten („RIS ist gratis“, „wir haben RDB“).
+- 👤 Du schärfst nach Gesprächen mit 3–5 Leuten aus der Zielgruppe.
+- **Fertig, wenn:** Datei abgestimmt, Agenten nutzen sie für alle Texte.
+
+### [ ] 5.2 Landingpage 🤖
+- Statische Seite (z. B. Astro/Next auf Vercel oder Cloudflare Pages) auf der Domain:
+  Hero mit Nutzenversprechen + kurzes Video/GIF (Quick Search), 3 Kernfunktionen
+  (Quick Search, Fassungsvergleich/Watchlist, RIS+Findok+EU an einem Ort), Preise,
+  FAQ, Download, Warteliste/Beta-Anmeldung (Mail), Impressum, Datenschutz, EULA,
+  Seite `/bot` (für User-Agent), Quellenhinweise.
+- Datenschutzfreundliche Statistik ohne Cookie-Banner (z. B. Plausible/Vercel Analytics).
+- SEO: Titel/Meta für „RIS schneller durchsuchen“, „Fassungsvergleich Gesetz“,
+  „EStR Randzahl finden“, „Findok Suche“ usw.
+- **Fertig, wenn:** Seite live, Lighthouse ≥ 90, Anmeldung zur Warteliste landet in einer Liste.
+
+### [ ] 5.3 Demo-Material 🤖👤
+- 🤖 Screenshots (hell/dunkel) per `test/smoke-electron.sh` bzw. Skript, je Kernfunktion.
+- 👤 60-Sekunden-Video (Bildschirmaufnahme): `533 abgb` → `f` Fassungen → `c` Vergleich →
+  `jud zu 879 abgb` → `estr rz 102`.
+- **Fertig, wenn:** Material auf Landingpage und in `docs/marketing/assets/`.
+
+### [ ] 5.4 Inhalte für Suche und Vertrauen 🤖👤
+- 🤖 5 Artikel/Hilfeseiten, die Suchanfragen abholen: „Fassungen eines Paragraphen im RIS
+  vergleichen“, „Randzahl in den EStR finden“, „Judikatur zu einer Norm finden“,
+  „Was hat sich im Gesetz geändert? (BGBl → Regierungsvorlage)“, „DSGVO-Artikel samt
+  EuGH-Rechtsprechung“. Jeweils mit kurzer App-Demo.
+- 👤 Fachlich gegenlesen.
+- **Fertig, wenn:** Artikel online und intern verlinkt.
+
+---
+
+## Phase 6 – Beta mit echten Nutzern (4–6 Wochen)
+
+### [ ] 6.1 Beta-Nutzer gewinnen 👤
+- Ziel: 20–30 Tester, davon mind. 10 aktiv. Wege:
+  - persönliches Netzwerk (Studienkollegen, Konzipienten, Steuerberatungskanzleien),
+  - LinkedIn-Beitrag mit Video,
+  - Juristen-/Steuer-Communities (z. B. Fachgruppen, Uni-Alumni, Jungjuristen-Verbände,
+    Konzipientenvertretungen der Kammern),
+  - Warteliste der Landingpage.
+- Beta kostenlos mit Pro freigeschaltet (Beta-Schlüssel), Gegenleistung: 2 kurze Gespräche.
+- **Fertig, wenn:** ≥ 20 Installationen.
+
+### [ ] 6.2 Feedback einsammeln 👤🤖
+- 🤖 Fragebogen (5 Fragen) + Gesprächsleitfaden in `docs/marketing/BETA.md`:
+  Wofür nutzt du es? Was hat gefehlt? Was würdest du zahlen? Würdest du es weiterempfehlen
+  (0–10)? Was nutzt du sonst (RIS, RDB, Lexis, Linde, flexlex)?
+- 👤 Gespräche führen, Notizen in `docs/marketing/feedback/`.
+- **Fertig, wenn:** ≥ 10 Gespräche dokumentiert.
+
+### [ ] 6.3 Beta-Rückmeldungen umsetzen 🤖
+- 🤖 Agent fasst Feedback zu einer priorisierten Liste zusammen (Häufigkeit × Schwere) und
+  setzt die Top 5 Fehler/Lücken um, je eigener Branch.
+- **Fertig, wenn:** Top 5 erledigt, Beta-Update ausgeliefert.
+
+### [ ] 6.4 Preise endgültig festlegen 👤
+- Anhand der Zahlungsbereitschaft aus 6.2 Preise und Free/Pro-Schnitt anpassen
+  (`docs/PRICING.md`, Zahlungsanbieter, Landingpage).
+
+🚦 **Gate 4 (Go/No-Go):** Mindestens 5 Beta-Nutzer nutzen die App wöchentlich und mindestens 5
+sagen, sie würden zum festgelegten Preis zahlen. Sonst: Positionierung/Zielgruppe ändern und
+Phase 6 wiederholen, statt zu launchen.
+
+---
+
+## Phase 7 – Launch (1–2 Wochen)
+
+### [ ] 7.1 Release 1.0 🤖
+- Letzter Durchlauf aller Tests (inkl. Netz und Smoke auf mac), `CHANGELOG`, Tag `v1.0.0`,
+  Kanal `stable`. Beta-Schlüssel laufen nach 30 Tagen aus, Beta-Nutzer bekommen
+  Rabattcode (z. B. 50 % im ersten Jahr).
+- **Fertig, wenn:** Installer auf der Landingpage, Update von Beta auf 1.0 funktioniert.
+
+### [ ] 7.2 Ankündigung 👤🤖
+- 🤖 Texte entwerfen: LinkedIn-Post, Mail an Warteliste, Mail an Beta-Nutzer (mit Bitte um
+  Empfehlung/Bewertung), kurze Pressemitteilung.
+- 👤 Veröffentlichen/versenden. Kanäle:
+  - LinkedIn (eigenes Profil + Gruppen),
+  - Fachmedien anschreiben (Rechts- und Steuer-Newsletter, Kammer-Mitteilungen,
+    Uni-/Fakultätsnewsletter),
+  - Kanzleien und Steuerberatungen der Zielgruppe direkt (10 persönliche Mails pro Woche),
+  - data.gv.at: App beim OGD-Portal eintragen (RIS-OGD-FAQ lädt dazu ein).
+- **Fertig, wenn:** alle Kanäle bespielt, Termine für Folge-Posts im Kalender.
+
+### [ ] 7.3 Kanzlei-Angebot 👤🤖
+- 🤖 Einseiter (PDF) für Kanzleien: Nutzen, Preis pro Platz, Datenschutz (alles lokal),
+  Installation, Kontakt.
+- 👤 5 Kanzleien/Steuerberatungen für eine Demo (15 min) anfragen.
+- **Fertig, wenn:** Einseiter fertig, ≥ 5 Demos vereinbart.
+
+---
+
+## Phase 8 – Nach dem Launch (laufend)
+
+### [ ] 8.1 Kennzahlen wöchentlich 👤🤖
+- Downloads, aktive Installationen (über Update-Prüfung, anonym), Testphasen gestartet,
+  Umwandlung Test → zahlend, Kündigungen, Support-Anfragen, Ausfälle der Schnittstellen.
+- 🤖 Agent erstellt monatlich `docs/marketing/reports/YYYY-MM.md` aus Anbieter- und
+  Statistik-Daten.
+
+### [ ] 8.2 Wartungsrhythmus 🤖
+- Monatlich: Abhängigkeiten aktualisieren (Electron-Sicherheitsupdates zeitnah),
+  Release. Schnittstellen-Wächter (4.1) beobachten, Brüche innerhalb von 48 h beheben.
+
+### [ ] 8.3 Ausbau nach Nachfrage 👤
+- Kandidaten (nur wenn Kunden danach fragen): Sync zwischen Geräten (Server, Konto),
+  Landesrecht-Ausbau, Linux, KI-Suche als Pro-Funktion über eigenen Server, Team-Projekte,
+  Kooperation/Lizenz mit shrinkwrap.legal, TUI als Pro-Beigabe.
+
+---
+
+## Hintergrund (Ergebnisse der Prüfung vom 18.11.2026)
+
+- **Inhalte:** Gesetze, Verordnungen, Entscheidungen, Erlässe sind nach § 7 UrhG frei.
+  RIS- und Parlamentsdaten: CC BY 4.0 (Namensnennung nötig). EUR-Lex: kommerzielle
+  Weiterverwendung erlaubt, Quellenangabe. Findok: laut Hilfe CC0, Zugriff aber über eine
+  inoffizielle interne Schnittstelle → Risiko Stabilität/Datenbankschutz.
+- **shrinkwrap.legal:** Bedingungen erlauben nur Nutzung über deren Browser-Erweiterungen,
+  API nur auf Anfrage, keine Lizenz für Inhalte → pausiert (Umgebungsvariable
+  `RIS_NAVIGATOR_SHRINKWRAP=1` zum Einschalten).
+- **Abhängigkeiten:** alle permissiv (MIT, BSD, Apache, ISC u. ä.), kein Copyleft;
+  Lizenztexte müssen mitgeliefert werden.
+- **Name:** RIS-OGD-FAQ bittet, keinen Zusammenhang mit offiziellen Angeboten des Bundes
+  nahezulegen.
+- **Markt:** Inhalte sind gratis (RIS) → verkauft wird Tempo und Bedienung. Große
+  Datenbanken (RDB, Lexis, Linde) verkaufen Kommentare/Literatur; die App ergänzt sie.
+  Studierende haben Uni-Zugänge → keine Hauptzielgruppe. Stärkste Haken: Quick Search,
+  Fassungsvergleich/Watchlist, Findok-Richtlinien mit Randzahl, EU-Recht mit EuGH.
+
+## Notizen
+
+(Abweichungen, Erkenntnisse, offene Fragen je Schritt hier eintragen.)
