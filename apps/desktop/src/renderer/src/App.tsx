@@ -9,6 +9,7 @@ import { Sidebar } from './components/Sidebar'
 import { PaneView } from './components/PaneView'
 import { RightPanel } from './components/RightPanel'
 import { Dialogs } from './components/Dialogs'
+import { StatusBar } from './components/StatusBar'
 import { onKeyDown, run, runFromMenu } from './features/commands'
 import { openFind, runFind, setFindQuery } from './features/find'
 import { loadLibrary, searchAndOpen } from './features/open'
@@ -155,6 +156,7 @@ export function App() {
             )}
           </ResizablePanelGroup>
         </div>
+        <StatusBar />
         <Dialogs />
         <Toaster theme={dark ? 'dark' : 'light'} />
       </div>
