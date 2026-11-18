@@ -325,28 +325,37 @@ body {
   display: none;
 }
 
-.web-compact [role="dialog"] {
+.web-compact [role="dialog"]:not([data-vaul-drawer]) {
   width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
   max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
 }
 
-.web-compact :is(.web-sheet, .web-search)[role="dialog"] {
-  left: env(safe-area-inset-left);
-  max-width: none;
-  transform: none;
-  animation: none;
-}
-
-.web-compact .web-sheet[role="dialog"] {
-  top: auto;
-  bottom: 0;
-  border-radius: 1rem 1rem 0 0;
+.mobile-drawer[data-vaul-drawer] {
+  inset-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  bottom: var(--drawer-bottom, 0px);
+  max-height: calc(var(--drawer-height, 100dvh) - env(safe-area-inset-top) - 8px);
   padding-bottom: env(safe-area-inset-bottom);
+  touch-action: auto;
 }
 
-.web-compact .web-search[role="dialog"] {
-  top: env(safe-area-inset-top);
+.mobile-drawer .mobile-drawer-handle[data-vaul-handle] {
+  width: 48px;
+  background: hsl(var(--muted-foreground));
+  touch-action: none;
+}
+
+.mobile-drawer[data-state="closed"],
+.mobile-drawer-overlay[data-state="closed"] {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer[data-vaul-drawer],
+  .mobile-drawer-overlay[data-vaul-overlay] {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 
 .web-compact :is(button, [role="option"], [role="menuitem"]) {
@@ -364,10 +373,6 @@ body {
 .web-compact [role="dialog"] > button:last-child[aria-hidden="true"],
 .web-compact [role="dialog"].web-welcome > button:last-child {
   display: none;
-}
-
-.web-compact .web-search [cmdk-input-wrapper] {
-  padding-right: 44px;
 }
 
 .web-compact input {

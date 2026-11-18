@@ -3,7 +3,7 @@ import { useCompactWeb, useTouchWeb } from '@/lib/responsive'
 
 import { host } from '@/lib/host'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ExternalLink, FolderSearch, GitCompare, Monitor, Moon, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, ExternalLink, FolderSearch, GitCompare, Monitor, Moon, Plus, RefreshCw, Sun, Trash2, X } from 'lucide-react'
 import { COMMANDS, formatKey, keysFor, shortcutHint, type HelpGroup } from '@shared/keymap'
 import type { FindTarget, HighlightRow, HistoryRow, Opened, Outcome, Query, Watch } from '@shared/types'
 import { cn } from '@/lib/utils'
@@ -26,6 +26,7 @@ import { Spinner } from './ui/spinner'
 import { Button } from './ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command'
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
+import { DrawerPanel, DrawerTitle } from './ui/drawer'
 import { Input } from './ui/input'
 import { Kbd, Shortcut } from './ui/kbd'
 import { ScrollArea } from './ui/scroll-area'
@@ -40,7 +41,27 @@ import { legalTitles } from './WebFooter'
 
 export function Dialogs() {
   const top = useApp((s) => s.dialogs[s.dialogs.length - 1])
-  if (!top) return null
+  const compact = useCompactWeb()
+  if (compact && top?.type !== 'welcome') return <MobileDialogs top={top} />
+  return top ? <DialogBody top={top} /> : null
+}
+
+function MobileDialogs({ top }: { top: DialogT | undefined }) {
+  const [previous, setPrevious] = useState(top)
+  // Keep the outgoing content mounted while Vaul plays its closing animation.
+  if (top && top !== previous) setPrevious(top)
+  const shown = top ?? previous
+
+  return (
+    <DrawerPanel open={!!top}
+      onClose={() => { if (top) closeDialog(top.id) }}
+      onAfterClose={() => { if (!topDialog()) setPrevious(undefined) }}>
+      {shown && <DialogBody top={shown} />}
+    </DrawerPanel>
+  )
+}
+
+function DialogBody({ top }: { top: DialogT }) {
   switch (top.type) {
     case 'quick':
       return <QuickSearch key={top.id} d={top} />
@@ -77,8 +98,7 @@ function Shell({
   hints,
   children,
   className,
-  onClose,
-  search
+  onClose
 }: {
   id: number
   title: ReactNode
@@ -86,10 +106,18 @@ function Shell({
   children: ReactNode
   className?: string
   onClose?: () => void
-  search?: boolean
 }) {
   const compact = useCompactWeb()
   const touch = useTouchWeb()
+  const label = typeof title === 'string' ? title : 'Dialog'
+  if (compact) {
+    return (
+      <>
+        <DrawerTitle className="sr-only">{label}</DrawerTitle>
+        {children}
+      </>
+    )
+  }
   return (
     <Dialog
       open
@@ -100,11 +128,11 @@ function Shell({
         }
       }}
     >
-      <DialogContent className={cn('gap-0 overflow-hidden p-0 [&>*]:min-w-0', compact && (search ? 'web-search' : 'web-sheet'), className)} aria-describedby={undefined}
+      <DialogContent className={cn('gap-0 overflow-hidden p-0 [&>*]:min-w-0', className)} aria-describedby={undefined}
         onOpenAutoFocus={touch ? (e) => e.preventDefault() : undefined}>
-        <DialogTitle className="sr-only">{typeof title === 'string' ? title : 'Dialog'}</DialogTitle>
+        <DialogTitle className="sr-only">{label}</DialogTitle>
         {children}
-        {hints && !compact && !touch && (
+        {hints && !touch && (
           <div className="flex min-h-9 items-center border-t bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
             {typeof hints === 'string' ? <KeyHints text={hints} /> : hints}
           </div>
@@ -150,6 +178,7 @@ const matchAll = (hay: string, ws: string[]) => ws.every((w) => hay.includes(w))
 // ====================================================================== Quick Search
 
 function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
+  const compact = useCompactWeb()
   const touch = useTouchWeb()
   const [text, setText] = useState(d.initial ?? '')
   const [understood, setUnderstood] = useState<Query[]>([])
@@ -157,6 +186,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [value, setValue] = useState('')
+  const input = useRef<HTMLInputElement>(null)
   const ac = useRef<AbortController | null>(null)
   const seq = useRef(0)
   const ai = useApp((s) => s.hello?.ai)
@@ -211,11 +241,84 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
 
   const u = understood[0]
   const last = understood[understood.length - 1]
+  const summary = u ? (
+    <>
+      <Badge label={u.badge_label} />
+      <span className="font-semibold">{u.label}</span>
+      {u.note && <span className="text-muted-foreground">· {u.note}</span>}
+      {understood.length > 1 && <span className="text-muted-foreground">(sonst: {understood[1].badge_label})</span>}
+      {last.kind === 'search' && ai?.available && <span className="text-muted-foreground">· {ai.name} versucht es genauer</span>}
+    </>
+  ) : (
+    <span className="text-muted-foreground">Tippe ein Zitat, eine Geschäftszahl oder Stichworte.</span>
+  )
+  const changeText = (next: string) => {
+    setText(next)
+    setErr('')
+    setValue('__search')
+  }
+
+  if (compact) {
+    return (
+      <Shell id={d.id} title="Schnellsuche">
+        <form className="flex shrink-0 flex-col gap-2 border-b p-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!text.trim() || busy) return
+            input.current?.blur()
+            start(text)
+          }}>
+          <label htmlFor="mobile-search-query" className="text-base font-semibold">Schnellsuche</label>
+          <div className="relative">
+            <Input id="mobile-search-query" ref={input} type="text" inputMode="search" enterKeyHint="search"
+              autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off"
+              className={cn('h-12 text-base md:text-base', text && 'pr-12')}
+              placeholder="z. B. 1 GmbHG"
+              value={text} onChange={(event) => changeText(event.target.value)} />
+            {text && (
+              <Button type="button" variant="ghost" size="icon" className="absolute right-0.5 top-0.5 size-11"
+                aria-label="Suchtext löschen"
+                onClick={() => {
+                  ac.current?.abort()
+                  changeText('')
+                  input.current?.focus({ preventScroll: true })
+                }}>
+                <X aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+          <Button type="submit" disabled={!text.trim() || busy}>
+            {busy && <Spinner />}
+            {busy ? 'Sucht …' : 'Suchen'}
+          </Button>
+          <div className="flex flex-wrap items-center gap-x-2 text-xs">{summary}</div>
+          {err && <p role="alert" className="text-sm font-semibold text-destructive">{err}</p>}
+        </form>
+        {shown.length > 0 && (
+          <div className="flex min-h-0 flex-col px-2 py-1">
+            <h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">Zuletzt gesucht</h3>
+            <ul className="min-h-0 overflow-y-auto overscroll-contain">
+              {shown.map((h, i) => (
+                <li key={i}>
+                  <Button variant="ghost" className="w-full justify-start px-2" disabled={busy} onClick={() => {
+                    input.current?.blur()
+                    start(h.query)
+                  }}>
+                    <HistoryLabel query={h.query} label={h.label} />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Shell>
+    )
+  }
+
   return (
     <Shell
       id={d.id}
       title="Schnellsuche"
-      search
       className="max-w-2xl"
       onClose={() => ac.current?.abort()}
       hints={busy ? 'sucht … · Esc abbrechen' : 'Enter suchen · ↑↓ Verlauf · Esc schließen'}
@@ -225,11 +328,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
           autoFocus={!touch}
           aria-label="Suchbegriff"
           value={text}
-          onValueChange={(t) => {
-            setText(t)
-            setErr('')
-            setValue('__search')
-          }}
+          onValueChange={changeText}
           placeholder="533 abgb · 4 Ob 8/25t · rv 951 xxvii · estr rz 102 · art 6 dsgvo · C-311/18"
         />
         {busy && (
@@ -238,18 +337,8 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
           </div>
         )}
         <div className="flex min-h-9 items-center gap-2 border-b px-3 py-1.5 text-xs">
-          {u ? (
-            <>
-              <span className="text-muted-foreground">→</span>
-              <Badge label={u.badge_label} />
-              <span className="font-semibold">{u.label}</span>
-              {u.note && <span className="text-muted-foreground">· {u.note}</span>}
-              {understood.length > 1 && <span className="text-muted-foreground">(sonst: {understood[1].badge_label})</span>}
-              {last.kind === 'search' && ai?.available && <span className="text-muted-foreground">· {ai.name} versucht es genauer</span>}
-            </>
-          ) : (
-            <span className="text-muted-foreground">Tippe ein Zitat, eine Geschäftszahl oder Stichworte.</span>
-          )}
+          {u && <span className="text-muted-foreground">→</span>}
+          {summary}
         </div>
         {err && <div className="border-b px-3 py-2 text-xs font-semibold text-destructive">{err}</div>}
         <CommandList className="max-h-[50vh]">
@@ -427,8 +516,8 @@ function Results({ d }: { d: ResultsDialog }) {
     >
       <Command shouldFilter={false} value={cur ? `i${cur.i}` : ''} onValueChange={setValue} onKeyDown={onKeyDown} loop>
         <Header>{d.title}</Header>
-        <CommandInput autoFocus={!touch} value={filter} onValueChange={setFilter} placeholder="filtern …" />
-        <div className={cn("grid h-[56vh]", compact ? "grid-cols-1" : "grid-cols-5")}>
+        <CommandInput autoFocus={!compact && !touch} aria-label="Treffer filtern" value={filter} onValueChange={setFilter} placeholder="filtern …" />
+        <div className={cn("grid", compact ? "h-[56dvh] grid-cols-1 grid-rows-[minmax(0,1fr)]" : "h-[56vh] grid-cols-5")}>
           <CommandList className={cn("max-h-none p-1", !compact && "col-span-3 border-r")}>
             <CommandEmpty>{d.loading ? 'lädt …' : filter ? 'Keine Treffer für den Filter' : 'Keine Treffer'}</CommandEmpty>
             {shown.map(({ it, i }) => (
@@ -455,6 +544,7 @@ function Results({ d }: { d: ResultsDialog }) {
 // ====================================================================== projects
 
 function Projects({ id }: { id: number }) {
+  const compact = useCompactWeb()
   const lib = useApp((s) => s.lib)
   const [name, setName] = useState('')
   const [confirm, setConfirm] = useState(0)
@@ -485,7 +575,7 @@ function Projects({ id }: { id: number }) {
         }}
         loop
       >
-        <CommandList className="max-h-[40vh] p-1" tabIndex={0} autoFocus>
+        <CommandList className="max-h-[40vh] p-1" tabIndex={0} autoFocus={!compact}>
           {lib.projects.map((p) => (
             <CommandItem
               key={p.id}
@@ -538,6 +628,7 @@ function Projects({ id }: { id: number }) {
 // ====================================================================== highlights (m)
 
 function Highlights({ id, rows: initial }: { id: number; rows: HighlightRow[] }) {
+  const compact = useCompactWeb()
   const [rows, setRows] = useState(initial)
   const [filter, setFilter] = useState('')
   const [value, setValue] = useState('')
@@ -572,7 +663,7 @@ function Highlights({ id, rows: initial }: { id: number; rows: HighlightRow[] })
         loop
       >
         <Header>Markierungen ({rows.length})</Header>
-        <CommandInput autoFocus value={filter} onValueChange={setFilter} placeholder="filtern …" />
+        <CommandInput autoFocus={!compact} value={filter} onValueChange={setFilter} placeholder="filtern …" />
         <div className="grid h-[52vh] grid-cols-5">
           <CommandList className="col-span-3 max-h-none border-r p-1">
             <CommandEmpty>{rows.length ? 'Kein Treffer für den Filter' : 'Noch keine Markierungen. Im Text: Auswahl → 1-4 (oder Rechtsklick)'}</CommandEmpty>
@@ -681,13 +772,14 @@ function Help({ id }: { id: number }) {
 // ====================================================================== palette (F2)
 
 function Palette({ id }: { id: number }) {
+  const compact = useCompactWeb()
   const [q, setQ] = useState('')
   const ws = words(q)
   const cmds = COMMANDS.filter((c) => commandAvailable(c.id) && !c.noPalette && matchAll(`${c.title} ${c.help ?? ''}`.toLowerCase(), ws))
   return (
     <Shell id={id} title="Befehle" className="max-w-xl" hints="Enter ausführen · tippen filtert · Esc schließen">
       <Command shouldFilter={false} loop>
-        <CommandInput autoFocus value={q} onValueChange={setQ} placeholder="Befehl …" />
+        <CommandInput autoFocus={!compact} value={q} onValueChange={setQ} placeholder="Befehl …" />
         <CommandList className="max-h-[55vh] p-1">
           <CommandEmpty>Kein Befehl</CommandEmpty>
           {cmds.map((c) => (
@@ -713,6 +805,7 @@ function Palette({ id }: { id: number }) {
 // ====================================================================== Stichtag (D)
 
 function DateDialog({ id, pane }: { id: number; pane: number }) {
+  const compact = useCompactWeb()
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
   return (
@@ -732,7 +825,7 @@ function DateDialog({ id, pane }: { id: number; pane: number }) {
           <div className="flex gap-2">
             <Input
               id="stichtag"
-              autoFocus
+              autoFocus={!compact}
               aria-invalid={!!err}
               value={text}
               onChange={(e) => (setText(e.target.value), setErr(''))}
@@ -753,6 +846,7 @@ function DateDialog({ id, pane }: { id: number; pane: number }) {
 // ====================================================================== Strg+G
 
 function Jump({ id, pane }: { id: number; pane: number }) {
+  const compact = useCompactWeb()
   const p = useApp((s) => s.panes.find((x) => x.id === pane))
   const [text, setText] = useState('')
   const [targets, setTargets] = useState<FindTarget[]>([])
@@ -781,7 +875,7 @@ function Jump({ id, pane }: { id: number; pane: number }) {
       <Command shouldFilter={false} loop>
         <Header>Springen · {p?.session?.law.label}</Header>
         <CommandInput
-          autoFocus
+          autoFocus={!compact}
           value={text}
           onValueChange={setText}
           placeholder="1295 · § 5a · Art. 7 · Wort aus der Überschrift"
@@ -815,6 +909,7 @@ function Jump({ id, pane }: { id: number; pane: number }) {
 // ====================================================================== watchlist (Strg+W)
 
 function Watchlist({ id }: { id: number }) {
+  const compact = useCompactWeb()
   const watches = useApp((s) => s.watches)
   const changed = useApp((s) => s.watchChanged)
   const [value, setValue] = useState('')
@@ -853,7 +948,7 @@ function Watchlist({ id }: { id: number }) {
         >
           {changed ? `Watchlist · ${changed} geändert seit letztem Besuch` : 'Watchlist'}
         </Header>
-        <CommandList className="max-h-[55vh] p-1" tabIndex={0} autoFocus>
+        <CommandList className="max-h-[55vh] p-1" tabIndex={0} autoFocus={!compact}>
           <CommandEmpty>
             Noch nichts beobachtet. Im Text: <Kbd>W</Kbd> (§) · Befehle → „Gesetz beobachten“
           </CommandEmpty>

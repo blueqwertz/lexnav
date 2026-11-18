@@ -403,7 +403,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
   if (!rows.length) {
     return (
       <div ref={scrollRef} tabIndex={-1} className="reader-scroll flex h-full items-center justify-center outline-none">
-        <EmptyState loading={p.loading > 0} status={p.status} />
+        <EmptyState loading={p.loading > 0} status={p.status} compact={compact} />
       </div>
     )
   }
@@ -422,6 +422,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
             press.current = null
             updatePane(pid, { cursor: { doc: el.dataset.doc!, block: Number(el.dataset.block) } })
             afterMove(pid)
+            scrollRef.current?.focus({ preventScroll: true })
             setMarkSheet(true)
           }, 500)
         }
@@ -517,8 +518,8 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
   return (
     <>
       {compact ? reader : <ReaderMenu pid={pid} target={menu}>{reader}</ReaderMenu>}
-      {markSheet && (
-        <BottomSheet title="Absatz markieren" close={() => setMarkSheet(false)}>
+      {compact && (
+        <BottomSheet title="Absatz markieren" open={markSheet} close={() => setMarkSheet(false)}>
           <div className="grid grid-cols-2 gap-2 p-3">
             {[1, 2, 3, 4].map((color) => (
               <Button key={color} variant="outline" onClick={() => { run(`mark${color}`); setMarkSheet(false) }}>
@@ -546,7 +547,7 @@ function Placeholder({ label, first }: { label: string; first: boolean }) {
   )
 }
 
-function EmptyState({ loading, status }: { loading: boolean; status: string }) {
+function EmptyState({ loading, status, compact }: { loading: boolean; status: string; compact: boolean }) {
   if (loading)
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -563,12 +564,17 @@ function EmptyState({ loading, status }: { loading: boolean; status: string }) {
         <EmptyDescription>z. B. 533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · art 6 dsgvo · estr rz 102</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="outline" size="sm" onClick={() => run('quickSearch')}>
-          Quick Search <Shortcut hint={shortcutHint('quickSearch', platform)} />
+        <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={(event) => {
+          if (compact) event.currentTarget.focus({ preventScroll: true })
+          run('quickSearch')
+        }}>
+          {compact ? 'Schnellsuche' : <>Quick Search <Shortcut hint={shortcutHint('quickSearch', platform)} /></>}
         </Button>
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          oder <Kbd>/</Kbd> im Text
-        </span>
+        {!compact && (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            oder <Kbd>/</Kbd> im Text
+          </span>
+        )}
         {status && <span className="text-xs text-muted-foreground">{status}</span>}
       </EmptyContent>
     </Empty>

@@ -1,16 +1,16 @@
-import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
+import { DrawerPanel, DrawerTitle } from './ui/drawer'
 
-export function BottomSheet({ title, close, children }: {
+export function BottomSheet({ title, open, close, onAfterClose, children }: {
   title: string
+  open: boolean
   close: () => void
+  onAfterClose?: () => void
   children: React.ReactNode
 }) {
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) close() }}>
-      <DialogContent className="web-sheet gap-0 overflow-hidden p-0" aria-describedby={undefined}>
-        <DialogTitle className="border-b px-4 py-4 pr-14">{title}</DialogTitle>
-        {children}
-      </DialogContent>
-    </Dialog>
+    <DrawerPanel open={open} onClose={close} onAfterClose={onAfterClose}>
+      <DrawerTitle className="border-b px-4 py-3 text-base font-semibold">{title}</DrawerTitle>
+      {children}
+    </DrawerPanel>
   )
 }

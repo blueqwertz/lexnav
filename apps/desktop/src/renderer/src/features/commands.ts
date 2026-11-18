@@ -387,6 +387,8 @@ export function onKeyDown(e: KeyboardEvent): void {
   const s = get()
   // dialogs handle their own keys (Esc closes) – only global combos pass
   const inDialog = s.dialogs.length > 0
+  // Local mobile drawers handle focus navigation without a store dialog.
+  if (!inDialog && e.target instanceof Element && e.target.closest('[data-vaul-drawer]')) return
   const field = inTextField(e.target)
   if (!inDialog && !field && regionKey(spec)) {
     e.preventDefault()

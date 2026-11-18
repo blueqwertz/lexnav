@@ -65,6 +65,7 @@
     "tailwindcss-animate": "1.0.7",
     "typescript": "5.9.3",
     "typescript-eslint": "8.73.0",
+    "vaul": "1.1.2",
     "vite": "6.4.6",
     "vitest": "3.2.7",
     "zustand": "5.1.0"
