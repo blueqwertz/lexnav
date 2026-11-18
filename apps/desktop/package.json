@@ -59,5 +59,8 @@
     "vitest": "3.2.7",
     "zustand": "5.1.0"
   },
-  "author": "ris-navigator"
+  "author": "ris-navigator",
+  "dependencies": {
+    "next-themes": "0.4.6"
+  }
 }

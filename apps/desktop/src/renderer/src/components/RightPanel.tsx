@@ -25,7 +25,7 @@ export function RightPanel() {
           </TabsList>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             className="ml-auto"
             onClick={() => {
               set({ rightOpen: false })
@@ -53,7 +53,7 @@ export function RightPanel() {
 function Summary() {
   const p = useApp((s) => s.panes.find((x) => x.id === s.focus) ?? s.panes[0])
   return (
-    <div className="space-y-3 px-4 pb-6 text-[13px] leading-relaxed">
+    <div className="space-y-3 px-4 pb-6 text-sm leading-relaxed">
       <div className="flex items-baseline gap-2">
         <span className="font-semibold">shrinkwrap.legal</span>
         <span className="text-xs text-muted-foreground">KI-generiert · ohne Gewähr</span>
@@ -106,22 +106,22 @@ function Refs() {
       clearTimeout(t)
     }
   }, [docId]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!docId) return <div className="px-4 text-[13px] text-muted-foreground">Kein Dokument offen.</div>
+  if (!docId) return <div className="px-4 text-sm text-muted-foreground">Kein Dokument offen.</div>
   return (
     <div className="px-2 pb-6">
       <div className="truncate px-2 pb-2 text-xs text-muted-foreground">{d?.title}</div>
       {state.hits === null && (
-        <div className="flex items-center gap-2 px-2 text-[13px] text-muted-foreground">
+        <div className="flex items-center gap-2 px-2 text-sm text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> lädt …
         </div>
       )}
-      {state.err && <div className="px-2 text-[13px] text-destructive">{state.err}</div>}
-      {state.hits?.length === 0 && !state.err && <div className="px-2 text-[13px] text-muted-foreground">Keine Verweise.</div>}
+      {state.err && <div className="px-2 text-sm text-destructive">{state.err}</div>}
+      {state.hits?.length === 0 && !state.err && <div className="px-2 text-sm text-muted-foreground">Keine Verweise.</div>}
       {state.hits?.map((h, i) => (
         <button key={i} className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-accent" onClick={() => (h.meta?.history ? openFassungen(p.id) : followReference(p.id, h))}>
           <span className="flex items-center gap-1.5">
             <Badge label={h.badge_label} />
-            <span className="truncate text-[13px] font-medium">{h.section ? `${h.section} ${h.abbr ?? ''}` : h.gz || h.title}</span>
+            <span className="truncate text-sm font-medium">{h.section ? `${h.section} ${h.abbr ?? ''}` : h.gz || h.title}</span>
           </span>
           <span className="line-clamp-2 text-xs text-muted-foreground">{h.section || h.gz ? h.title : h.subtitle}</span>
         </button>

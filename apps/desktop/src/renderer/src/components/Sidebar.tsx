@@ -32,7 +32,7 @@ function Section({ title, right, children, open: initial = true }: { title: stri
   return (
     <div className="mb-2">
       <div className="group flex h-7 items-center px-2">
-        <button className="flex flex-1 items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground" onClick={() => setOpen(!open)}>
+        <button className="flex flex-1 items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground" onClick={() => setOpen(!open)}>
           <ChevronDown className={cn('h-3 w-3 transition-transform', !open && '-rotate-90')} />
           {title}
         </button>
@@ -80,7 +80,7 @@ export function Sidebar() {
         </DropdownMenu>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" onClick={() => run('addToProject')}>
+            <Button variant="ghost" size="icon" onClick={() => run('addToProject')}>
               <Plus />
             </Button>
           </TooltipTrigger>
@@ -102,7 +102,7 @@ export function Sidebar() {
           <Section
             title={watchChanged ? `Watchlist · ${watchChanged} geändert` : 'Watchlist'}
             right={
-              <button className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => run('watchlist')}>
+              <button className="text-xs text-muted-foreground hover:text-foreground" onClick={() => run('watchlist')}>
                 alle
               </button>
             }
@@ -112,7 +112,7 @@ export function Sidebar() {
               <ContextMenu key={w.id}>
                 <ContextMenuTrigger asChild>
                   <button
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] hover:bg-accent"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
                     onClick={() => watchOpen(focusedPane().id, w)}
                     title={w.detail || (w.kind === 'law' ? `ganzes Gesetz · ${w.current}` : 'unverändert')}
                   >
@@ -136,7 +136,7 @@ export function Sidebar() {
             {(lib.history ?? []).slice(0, 15).map((h, i) => (
               <button
                 key={i}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] hover:bg-accent"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
                 onClick={() => searchAndOpen(focusedPane().id, h.query)}
                 title={h.label ?? ''}
               >
@@ -146,7 +146,7 @@ export function Sidebar() {
               </button>
             ))}
           </Section>
-          <button className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] hover:bg-accent" onClick={openHighlights}>
+          <button className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent" onClick={openHighlights}>
             <Highlighter className="h-3.5 w-3.5 text-muted-foreground" /> Markierungen
             <span className="ml-auto text-xs text-muted-foreground">{shortcutHint('highlights', platform)}</span>
           </button>
@@ -164,7 +164,7 @@ function GriffItem({ it, i, active, cursor, color }: { it: Item; i: number; acti
       <ContextMenuTrigger asChild>
         <button
           className={cn(
-            'group flex w-full items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left text-[13px] hover:bg-accent',
+            'group flex w-full items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left text-sm hover:bg-accent',
             active && 'bg-accent font-medium',
             cursor && 'outline outline-1 outline-ring'
           )}
@@ -174,7 +174,7 @@ function GriffItem({ it, i, active, cursor, color }: { it: Item; i: number; acti
           <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: color }} />
           {it.kind === 'doc' ? <Bookmark className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : null}
           <span className="truncate">{it.label || '?'}</span>
-          {i < 9 && <span className="ml-auto text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100">{shortcutHint(`griff${i + 1}`, platform)}</span>}
+          {i < 9 && <span className="ml-auto text-xs text-muted-foreground opacity-0 group-hover:opacity-100">{shortcutHint(`griff${i + 1}`, platform)}</span>}
         </button>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56">
