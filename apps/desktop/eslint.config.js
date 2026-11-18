@@ -17,7 +17,7 @@ module.exports = tseslint.config(
     }
   },
   {
-    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', 'test/**/*.ts', '*.ts'],
+    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', 'test/**/*.ts', '*.ts', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node }
   },
   {

@@ -42,6 +42,11 @@ pnpm package                              # entpackte App in dist/ (mac: dist/ma
 pnpm dist                                 # Installer: dmg/zip (mac), AppImage (Linux), nsis (Windows); unsigniert
 ```
 
+`pnpm i` prüft danach per `postinstall` (`scripts/ensure-electron.mjs`), ob das Electron-Binary
+wirklich entpackt wurde. Electrons eigenes Install-Skript bricht unter neueren Node-Versionen
+(z. B. Node 26) still ab, `pnpm dev` meldet dann „Electron uninstall“. Das Skript entpackt die
+ZIP in diesem Fall aus dem Electron-Cache selbst (Prüfsumme wie beim Original).
+
 Der Main-Prozess startet die Bridge wie die TUI (`uv run --project <repo> python -m ris_core.bridge`)
 und reicht Requests, Streaming-Events und Abbrüche per IPC an die Oberfläche durch
 (`contextIsolation`, Sandbox, kein `nodeIntegration`). Repo: `--repo DIR` > `RIS_NAVIGATOR_REPO` >
