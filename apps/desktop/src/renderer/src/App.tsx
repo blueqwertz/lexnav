@@ -3,7 +3,9 @@ import { AlertTriangle, FolderSearch, RefreshCw } from 'lucide-react'
 import { Toaster } from './components/ui/sonner'
 import { TooltipProvider } from './components/ui/tooltip'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './components/ui/resizable'
+import { Alert, AlertDescription, AlertTitle } from './components/ui/alert'
 import { Button } from './components/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './components/ui/card'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { PaneView } from './components/PaneView'
@@ -185,30 +187,36 @@ function BridgeDown() {
   const st = useApp((s) => s.bridge)!
   return (
     <div className="flex h-full items-center justify-center p-8">
-      <div className="max-w-xl space-y-3 rounded-xl border bg-card p-6 text-sm shadow-sm">
-        <div className="flex items-center gap-2 font-semibold">
-          <AlertTriangle className="h-4 w-4 text-destructive" /> Bridge nicht erreichbar
-        </div>
-        <div className="text-muted-foreground">{st.error}</div>
-        {st.stderr && <pre className="max-h-40 overflow-auto rounded bg-muted p-2 text-[11px]">{st.stderr.trim().split('\n').slice(-8).join('\n')}</pre>}
-        <div className="space-y-0.5 text-xs text-muted-foreground">
-          <div>
-            Repo: <span className="font-mono">{st.repo || '–'}</span>
+      <Card className="w-full max-w-xl">
+        <CardHeader>
+          <CardTitle>Bridge nicht erreichbar</CardTitle>
+          <CardDescription>Im Repo `uv sync` ausführen; anderes Repo: RIS_NAVIGATOR_REPO / --repo; eigener Befehl: RIS_BRIDGE.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <Alert variant="destructive">
+            <AlertTriangle />
+            <AlertTitle>Fehler</AlertTitle>
+            <AlertDescription>{st.error}</AlertDescription>
+          </Alert>
+          {st.stderr && <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-[11px]">{st.stderr.trim().split('\n').slice(-8).join('\n')}</pre>}
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            <div className="truncate">
+              Repo: <span className="font-mono">{st.repo || '–'}</span>
+            </div>
+            <div className="truncate">
+              Befehl: <span className="font-mono">{st.command}</span>
+            </div>
           </div>
-          <div>
-            Befehl: <span className="font-mono">{st.command}</span>
-          </div>
-          <div>Im Repo `uv sync` ausführen; anderes Repo: RIS_NAVIGATOR_REPO / --repo; eigener Befehl: RIS_BRIDGE.</div>
-        </div>
-        <div className="flex gap-2">
+        </CardContent>
+        <CardFooter className="gap-2">
           <Button size="sm" onClick={() => void window.ris.restart().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
             <RefreshCw /> Neu starten
           </Button>
           <Button size="sm" variant="outline" onClick={() => void window.ris.chooseRepo().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
             <FolderSearch /> Repo wählen …
           </Button>
-        </div>
-      </div>
+        </CardFooter>
+      </Card>
     </div>
   )
 }

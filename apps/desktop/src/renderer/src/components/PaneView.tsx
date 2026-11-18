@@ -1,7 +1,7 @@
 // One side: title row (split), TOC | reader (resizable), Strg+F bar.
 
 import { useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { counter } from '@/lib/find'
 import { germanDate } from '@/lib/text'
@@ -11,6 +11,9 @@ import { FindBar } from './FindBar'
 import { Reader } from './Reader'
 import { ScanView } from './ScanView'
 import { Toc } from './Toc'
+import { Badge as UiBadge } from './ui/badge'
+import { Button } from './ui/button'
+import { Spinner } from './ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable'
 
@@ -79,21 +82,23 @@ function PaneTitle({ pid, focused }: { pid: number; focused: boolean }) {
     <div
       className={cn(
         'flex h-8 shrink-0 items-center gap-2 border-b px-3 text-xs',
-        focused ? 'bg-primary/10 text-foreground' : 'bg-sidebar/60 text-muted-foreground'
+        focused ? 'bg-background text-foreground' : 'bg-sidebar text-muted-foreground'
       )}
     >
       <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', focused ? 'bg-primary' : 'bg-muted-foreground/40')} />
       <span className={cn('min-w-0 flex-1 truncate', focused && 'font-medium')}>{title}</span>
-      {cnt && <span className="shrink-0 rounded bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground">Treffer {cnt}</span>}
-      {p.loading > 0 && <Loader2 className="h-3 w-3 shrink-0 animate-spin" />}
-      <button
-        className="shrink-0 rounded p-0.5 opacity-60 hover:bg-accent hover:opacity-100"
+      {cnt && <UiBadge className="tabular-nums">Treffer {cnt}</UiBadge>}
+      {p.loading > 0 && <Spinner className="size-3 shrink-0" />}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-6 shrink-0 text-muted-foreground [&_svg]:size-3.5"
         title="Diese Seite schließen"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={() => toggleSplitKeeping(pid)}
       >
-        <X className="h-3.5 w-3.5" />
-      </button>
+        <X />
+      </Button>
     </div>
   )
 }

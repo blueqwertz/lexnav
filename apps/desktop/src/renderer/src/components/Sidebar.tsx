@@ -1,7 +1,6 @@
 // Left sidebar: project + Griffband (register tabs), Watchlist, zuletzt gesucht, Markierungen.
 
-import { useState } from 'react'
-import { ArrowDown, ArrowUp, Bookmark, ChevronDown, Columns2, Eye, FolderOpen, Highlighter, History, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, Check, ChevronRight, ChevronsUpDown, Columns2, Eye, FolderOpen, Highlighter, History, Plus, Settings2, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { platform } from '@/lib/platform'
 import { tabColor } from '@/lib/theme'
@@ -12,7 +11,21 @@ import { focused as focusedPane, isDark, pushDialog, useApp } from '@/state/stor
 import { shortcutHint } from '@shared/keymap'
 import type { Item } from '@shared/types'
 import { Badge } from './Badge'
+import { Badge as UiBadge } from './ui/badge'
 import { Button } from './ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
+import { Kbd, Shortcut } from './ui/kbd'
+import {
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupAction,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem
+} from './ui/sidebar'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -23,24 +36,31 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger
 } from './ui/context-menu'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { ScrollArea } from './ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
-function Section({ title, right, children, open: initial = true }: { title: string; right?: React.ReactNode; children: React.ReactNode; open?: boolean }) {
-  const [open, setOpen] = useState(initial)
+function Section({ title, action, children, open: initial = true }: { title: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; open?: boolean }) {
   return (
-    <div className="mb-2">
-      <div className="group flex h-7 items-center px-2">
-        <button className="flex flex-1 items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground" onClick={() => setOpen(!open)}>
-          <ChevronDown className={cn('h-3 w-3 transition-transform', !open && '-rotate-90')} />
-          {title}
-        </button>
-        {right}
-      </div>
-      {open && children}
-    </div>
+    <Collapsible defaultOpen={initial} className="group/collapsible">
+      <SidebarGroup className="py-1">
+        <SidebarGroupLabel asChild className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+          <CollapsibleTrigger className="w-full">
+            {title}
+            <ChevronRight className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90" />
+          </CollapsibleTrigger>
+        </SidebarGroupLabel>
+        {action}
+        <CollapsibleContent>
+          <SidebarGroupContent>{children}</SidebarGroupContent>
+        </CollapsibleContent>
+      </SidebarGroup>
+    </Collapsible>
   )
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="px-2 py-1 text-xs text-muted-foreground">{children}</div>
 }
 
 export function Sidebar() {
@@ -55,102 +75,131 @@ export function Sidebar() {
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-10 shrink-0 items-center gap-1 px-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="min-w-0 flex-1 justify-start gap-1.5 px-2 font-semibold">
-              <FolderOpen className="text-muted-foreground" />
-              <span className="truncate">{project?.name ?? 'Projekt'}</span>
-              <ChevronDown className="ml-auto opacity-50" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            {lib.projects.map((p) => (
-              <DropdownMenuItem key={p.id} onSelect={() => projectOp('open', { id: p.id })}>
-                <span className={cn('h-1.5 w-1.5 rounded-full', p.id === lib.active ? 'bg-primary' : 'bg-transparent')} />
-                <span className="truncate">{p.name}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{p.count}</span>
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => pushDialog({ type: 'projects' })}>
-              Projekte verwalten … <span className="ml-auto text-xs text-muted-foreground">{shortcutHint('projects', platform)}</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={() => run('addToProject')}>
-              <Plus />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Ins Griffband ({shortcutHint('addToProject', platform)})</TooltipContent>
-        </Tooltip>
-      </div>
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="px-1.5 pb-4">
+      <SidebarHeader className="pb-0">
+        <SidebarMenu>
+          <SidebarMenuItem className="flex items-center gap-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton className="min-w-0 flex-1 font-medium data-[state=open]:bg-sidebar-accent">
+                  <FolderOpen className="text-muted-foreground" />
+                  <span className="truncate">{project?.name ?? 'Projekt'}</span>
+                  <ChevronsUpDown className="ml-auto opacity-50" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Projekte</DropdownMenuLabel>
+                {lib.projects.map((p) => (
+                  <DropdownMenuItem key={p.id} onSelect={() => projectOp('open', { id: p.id })}>
+                    <Check className={cn(p.id === lib.active ? 'opacity-100' : 'opacity-0')} />
+                    <span className="truncate">{p.name}</span>
+                    <span className="ml-auto text-xs tabular-nums text-muted-foreground">{p.count}</span>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => pushDialog({ type: 'projects' })}>
+                  <Settings2 /> Projekte verwalten …
+                  <Shortcut hint={shortcutHint('projects', platform)} className="ml-auto" />
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" className="shrink-0 hover:bg-sidebar-accent" onClick={() => run('addToProject')}>
+                  <Plus />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                Ins Griffband <Shortcut hint={shortcutHint('addToProject', platform)} />
+              </TooltipContent>
+            </Tooltip>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <ScrollArea className="min-h-0 flex-1 [&>[data-radix-scroll-area-viewport]>div]:!block">
+        <SidebarContent className="gap-0 pb-4">
           <Section title="Griffband">
             {lib.items.length === 0 && (
-              <div className="px-3 py-1 text-xs text-muted-foreground">Leer – ein offenes Gesetz mit <b>+</b> hinzufügen</div>
+              <Empty>
+                Leer – ein offenes Gesetz mit <b>+</b> hinzufügen
+              </Empty>
             )}
-            <div className={cn('space-y-px rounded-md', region === 'griff' && 'ring-1 ring-ring/50')}>
+            <SidebarMenu className={cn('rounded-md', region === 'griff' && 'ring-1 ring-sidebar-ring/50')}>
               {lib.items.map((it, i) => (
                 <GriffItem key={it.id} it={it} i={i} active={it.ref === ref} cursor={region === 'griff' && i === griffCursor} color={tabColor(i, dark)} />
               ))}
-            </div>
+            </SidebarMenu>
           </Section>
           <Section
-            title={watchChanged ? `Watchlist · ${watchChanged} geändert` : 'Watchlist'}
-            right={
-              <button className="text-xs text-muted-foreground hover:text-foreground" onClick={() => run('watchlist')}>
+            title={
+              <>
+                Watchlist
+                {watchChanged > 0 && (
+                  <UiBadge variant="destructive" className="ml-1.5 h-4 px-1.5 text-[10px]">
+                    {watchChanged}
+                  </UiBadge>
+                )}
+              </>
+            }
+            action={
+              <SidebarGroupAction className="right-9 top-2.5 aspect-auto h-6 w-auto px-1.5 text-xs text-muted-foreground" title="Watchlist öffnen" onClick={() => run('watchlist')}>
                 alle
-              </button>
+              </SidebarGroupAction>
             }
           >
-            {watches.length === 0 && <div className="px-3 py-1 text-xs text-muted-foreground">Im Text: W beobachtet den §</div>}
-            {watches.slice(0, 12).map((w) => (
-              <ContextMenu key={w.id}>
-                <ContextMenuTrigger asChild>
-                  <button
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
-                    onClick={() => watchOpen(focusedPane().id, w)}
-                    title={w.detail || (w.kind === 'law' ? `ganzes Gesetz · ${w.current}` : 'unverändert')}
-                  >
-                    <Eye className={cn('h-3.5 w-3.5 shrink-0', w.changed ? 'text-primary' : 'text-muted-foreground')} />
-                    <span className="truncate">{w.label}</span>
-                    {w.changed && <Badge label="Watch" className="ml-auto" />}
-                  </button>
-                </ContextMenuTrigger>
-                <ContextMenuContent>
-                  <ContextMenuItem onSelect={() => watchOpen(focusedPane().id, w)}>{w.changed ? 'Diff öffnen' : 'Öffnen'}</ContextMenuItem>
-                  <ContextMenuItem onSelect={() => void watchSeen(w.id)}>Als gesehen markieren</ContextMenuItem>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem onSelect={() => watchRemove(w.id)}>
-                    <Trash2 /> Nicht mehr beobachten
-                  </ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenu>
-            ))}
+            {watches.length === 0 && (
+              <Empty>
+                Im Text: <Kbd>W</Kbd> beobachtet den §
+              </Empty>
+            )}
+            <SidebarMenu>
+              {watches.slice(0, 12).map((w) => (
+                <SidebarMenuItem key={w.id}>
+                  <ContextMenu>
+                    <ContextMenuTrigger asChild>
+                      <SidebarMenuButton onClick={() => watchOpen(focusedPane().id, w)} title={w.detail || (w.kind === 'law' ? `ganzes Gesetz · ${w.current}` : 'unverändert')}>
+                        <Eye className={cn(w.changed ? 'text-primary' : 'text-muted-foreground')} />
+                        <span className="truncate">{w.label}</span>
+                        {w.changed && <Badge label="Watch" className="ml-auto" />}
+                      </SidebarMenuButton>
+                    </ContextMenuTrigger>
+                    <ContextMenuContent>
+                      <ContextMenuItem onSelect={() => watchOpen(focusedPane().id, w)}>{w.changed ? 'Diff öffnen' : 'Öffnen'}</ContextMenuItem>
+                      <ContextMenuItem onSelect={() => void watchSeen(w.id)}>Als gesehen markieren</ContextMenuItem>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem onSelect={() => watchRemove(w.id)}>
+                        <Trash2 /> Nicht mehr beobachten
+                      </ContextMenuItem>
+                    </ContextMenuContent>
+                  </ContextMenu>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
           </Section>
           <Section title="Zuletzt gesucht" open={false}>
-            {(lib.history ?? []).slice(0, 15).map((h, i) => (
-              <button
-                key={i}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
-                onClick={() => searchAndOpen(focusedPane().id, h.query)}
-                title={h.label ?? ''}
-              >
-                <History className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate">{h.query}</span>
-                {h.label && h.label.toLowerCase() !== h.query.toLowerCase() && <span className="ml-auto truncate text-xs text-muted-foreground">{h.label}</span>}
-              </button>
-            ))}
+            <SidebarMenu>
+              {(lib.history ?? []).slice(0, 15).map((h, i) => (
+                <SidebarMenuItem key={i}>
+                  <SidebarMenuButton onClick={() => searchAndOpen(focusedPane().id, h.query)} title={h.label ?? ''}>
+                    <History className="text-muted-foreground" />
+                    <span className="max-w-[70%] shrink-0 truncate">{h.query}</span>
+                    {h.label && h.label.toLowerCase() !== h.query.toLowerCase() && <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground">{h.label}</span>}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
           </Section>
-          <button className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent" onClick={openHighlights}>
-            <Highlighter className="h-3.5 w-3.5 text-muted-foreground" /> Markierungen
-            <span className="ml-auto text-xs text-muted-foreground">{shortcutHint('highlights', platform)}</span>
-          </button>
-        </div>
+          <SidebarGroup className="py-1">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={openHighlights}>
+                  <Highlighter className="text-muted-foreground" />
+                  <span>Markierungen</span>
+                  <Shortcut hint={shortcutHint('highlights', platform)} className="ml-auto" />
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        </SidebarContent>
       </ScrollArea>
     </div>
   )
@@ -160,65 +209,64 @@ function GriffItem({ it, i, active, cursor, color }: { it: Item; i: number; acti
   const lib = useApp((s) => s.lib) // (a selector must not build new arrays – zustand v5)
   const projects = lib.projects.filter((p) => p.id !== lib.active)
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <button
-          className={cn(
-            'group flex w-full items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left text-sm hover:bg-accent',
-            active && 'bg-accent font-medium',
-            cursor && 'outline outline-1 outline-ring'
+    <SidebarMenuItem>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <SidebarMenuButton
+            isActive={active}
+            className={cn('group/griff pl-1', cursor && 'ring-1 ring-sidebar-ring')}
+            onClick={() => openGriff(focusedPane().id, i)}
+            title={it.title && !it.title.startsWith('{') ? it.title : it.label}
+          >
+            <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: color }} />
+            {it.kind === 'doc' ? <Bookmark className="text-muted-foreground" /> : null}
+            <span className="truncate">{it.label || '?'}</span>
+            {i < 9 && <Shortcut hint={shortcutHint(`griff${i + 1}`, platform)} className="ml-auto opacity-0 group-hover/griff:opacity-100" />}
+          </SidebarMenuButton>
+        </ContextMenuTrigger>
+        <ContextMenuContent className="w-56">
+          <ContextMenuItem onSelect={() => openGriff(focusedPane().id, i)}>Öffnen</ContextMenuItem>
+          <ContextMenuItem onSelect={() => openGriff(otherSideId(), i)}>
+            <Columns2 /> In der anderen Seite öffnen
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => moveGriff(it.id, -1)}>
+            <ArrowUp /> Nach oben
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => moveGriff(it.id, 1)}>
+            <ArrowDown /> Nach unten
+          </ContextMenuItem>
+          {projects.length > 0 && (
+            <>
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>In Projekt kopieren</ContextMenuSubTrigger>
+                <ContextMenuSubContent>
+                  {projects.map((p) => (
+                    <ContextMenuItem key={p.id} onSelect={() => copyGriff(it.id, p.id, false)}>
+                      {p.name}
+                    </ContextMenuItem>
+                  ))}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>In Projekt verschieben</ContextMenuSubTrigger>
+                <ContextMenuSubContent>
+                  {projects.map((p) => (
+                    <ContextMenuItem key={p.id} onSelect={() => copyGriff(it.id, p.id, true)}>
+                      {p.name}
+                    </ContextMenuItem>
+                  ))}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            </>
           )}
-          onClick={() => openGriff(focusedPane().id, i)}
-          title={it.title && !it.title.startsWith('{') ? it.title : it.label}
-        >
-          <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: color }} />
-          {it.kind === 'doc' ? <Bookmark className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : null}
-          <span className="truncate">{it.label || '?'}</span>
-          {i < 9 && <span className="ml-auto text-xs text-muted-foreground opacity-0 group-hover:opacity-100">{shortcutHint(`griff${i + 1}`, platform)}</span>}
-        </button>
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-56">
-        <ContextMenuItem onSelect={() => openGriff(focusedPane().id, i)}>Öffnen</ContextMenuItem>
-        <ContextMenuItem onSelect={() => openGriff(otherSideId(), i)}>
-          <Columns2 /> In der anderen Seite öffnen
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onSelect={() => moveGriff(it.id, -1)}>
-          <ArrowUp /> Nach oben
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => moveGriff(it.id, 1)}>
-          <ArrowDown /> Nach unten
-        </ContextMenuItem>
-        {projects.length > 0 && (
-          <>
-            <ContextMenuSub>
-              <ContextMenuSubTrigger>In Projekt kopieren</ContextMenuSubTrigger>
-              <ContextMenuSubContent>
-                {projects.map((p) => (
-                  <ContextMenuItem key={p.id} onSelect={() => copyGriff(it.id, p.id, false)}>
-                    {p.name}
-                  </ContextMenuItem>
-                ))}
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-            <ContextMenuSub>
-              <ContextMenuSubTrigger>In Projekt verschieben</ContextMenuSubTrigger>
-              <ContextMenuSubContent>
-                {projects.map((p) => (
-                  <ContextMenuItem key={p.id} onSelect={() => copyGriff(it.id, p.id, true)}>
-                    {p.name}
-                  </ContextMenuItem>
-                ))}
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-          </>
-        )}
-        <ContextMenuSeparator />
-        <ContextMenuItem onSelect={() => removeGriff(it.id)}>
-          <Trash2 /> Aus dem Griffband entfernen
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => removeGriff(it.id)}>
+            <Trash2 /> Aus dem Griffband entfernen
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    </SidebarMenuItem>
   )
 }
 

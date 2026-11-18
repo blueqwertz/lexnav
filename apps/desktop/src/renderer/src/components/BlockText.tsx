@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { blockClass, blockIndent, segments } from '@/lib/segments'
+import { blockClass, blockIndent, listSymbol, segments, symbolWidth } from '@/lib/segments'
 import { cn } from '@/lib/utils'
 import { cutSegments, tableCells } from '@/lib/layout'
 import type { Block, DiffMark, Highlight } from '@shared/types'
@@ -34,6 +34,8 @@ export const BlockText = memo(function BlockText({ block, doc, index, hl, dm, hi
     </span>
   )
   const cells = block.style === 'table' && !block.text.includes('\n') ? tableCells(block.text) : null
+  const sym = cells ? 0 : listSymbol(block.text, block.style)
+  const w = `${symbolWidth(sym)}em`
   return (
     <div
       className={cn('blk', blockClass(block.style), cells && 'blk-row', cursor && 'blk-cursor', first && 'blk-first')}
@@ -48,7 +50,14 @@ export const BlockText = memo(function BlockText({ block, doc, index, hl, dm, hi
               {cutSegments(segs, c.start, c.end).map((x, i) => span(x.seg, i, x.text))}
             </span>
           ))
-        : segs.map((x, i) => span(x, i))}
+        : sym
+          ? [
+              <span key="sym" className="blk-sym" style={{ minWidth: w, marginLeft: `-${w}` }}>
+                {cutSegments(segs, 0, sym).map((x, i) => span(x.seg, i, x.text))}
+              </span>,
+              ...cutSegments(segs, sym, block.text.length).map((x, i) => span(x.seg, `t${i}`, x.text))
+            ]
+          : segs.map((x, i) => span(x, i))}
     </div>
   )
 })

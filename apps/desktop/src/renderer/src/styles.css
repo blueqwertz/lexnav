@@ -197,6 +197,13 @@ body {
 .blk-li {
   text-align: left;
 }
+/* list symbol column ("1.", "a)"): inline-block of fixed width pulled into the padding, so
+   wrapped lines align with the text after the symbol (hanging indent independent of the font) */
+.blk-sym {
+  display: inline-block;
+  text-indent: 0;
+  white-space: pre;
+}
 .blk-meta,
 .blk-small {
   color: hsl(var(--muted-foreground));
