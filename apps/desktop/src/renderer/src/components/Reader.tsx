@@ -143,8 +143,14 @@ export function Reader({ pid }: { pid: number }) {
 
   useEffect(() => {
     if (!p?.scroll) return
-    pending.current = { ...p.scroll }
+    const req = { ...p.scroll }
+    pending.current = req
     doScroll()
+    // a target that never loads (error) must not block cursor-follow / anchoring for good
+    const t = setTimeout(() => {
+      if (pending.current?.seq === req.seq) pending.current = null
+    }, 5000)
+    return () => clearTimeout(t)
   }, [p?.scroll?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
