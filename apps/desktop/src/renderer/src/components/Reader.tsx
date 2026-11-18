@@ -122,7 +122,8 @@ export function Reader({ pid }: { pid: number }) {
     if (i === undefined) return
     const [off] = v.getOffsetForIndex(i, 'start') ?? [undefined]
     if (off === undefined) return
-    const want = off - a.delta
+    // getOffsetForIndex('start') already subtracts scrollPaddingStart; delta is relative to item.start
+    const want = off + v.options.scrollPaddingStart - a.delta
     if (Math.abs(el.scrollTop - want) > 1) el.scrollTop = want
   }, [rows]) // eslint-disable-line react-hooks/exhaustive-deps
 
