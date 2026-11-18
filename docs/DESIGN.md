@@ -1,7 +1,7 @@
 # ris-navigator – Design
 
 Schneller Laptop-Zugang zum österreichischen RIS (OGD-API v2.6): Gesetze, Entscheidungen,
-BGBl, Regierungsvorlagen. Native macOS-App und Terminal-App (TUI) mit gemeinsamem Kern.
+BGBl, Regierungsvorlagen. Terminal-App (TUI) auf einem Python-Kern.
 
 ## Repo-Layout (uv-Workspace)
 
@@ -26,17 +26,7 @@ apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Bina
   cmd/ris               # Start: Repo finden, Bridge starten, Programm laufen lassen
   internal/rpc          # Bridge-Client (Prozess, Requests, Events, Cancel) + Datentypen
   internal/ui           # Root-Model, Reader, Panels, Overlays, Theme, Abläufe
-apps/macos/             # SwiftUI-Fenster, AppKit-Textansicht, Python-Brücke zum Kern
 ```
-
-Die macOS-App startet einen mitgelieferten, dauerhaften Python-Prozess beim ersten Zugriff.
-Die Oberfläche sendet asynchrone JSON-Anfragen über Pipes. Suche und Dokumentzugriffe
-können abgebrochen werden. Beim Lesen lädt der Reader jeweils eine angrenzende Bestimmung,
-sobald sie sich dem sichtbaren Bereich nähert. Der Text wird in die bestehende AppKit-Ansicht
-eingefügt. Beim Einfügen oberhalb der Leseposition bleibt die sichtbare Zeile stehen.
-Treffervorschauen bei der Gesetzessuche erscheinen in Gruppen,
-während der Prozess weitere Bestimmungen durchsucht. Beide Oberflächen greifen direkt auf
-dieselbe SQLite-Datenbank zu. Der App-Build bündelt den Kern unabhängig von der TUI.
 
 ## Frontend ↔ Bridge ↔ ris_core
 
@@ -58,12 +48,8 @@ dieselbe SQLite-Datenbank zu. Der App-Build bündelt den Kern unabhängig von de
   (Bibliotheks-Ausgaben werden auf stderr umgeleitet, Go zeigt die letzte stderr-Zeile, wenn die
   Bridge stirbt).
 * **Einheiten:** Textoffsets (Markierungen, Suchtreffer, Diff-Marken) zählen je Block-Text in der
-  Einheit aus `hello {"units"}`: `utf16` (Standard, Swift/`NSString`) oder `codepoint`
+  Einheit aus `hello {"units"}`: `utf16` (Standard) oder `codepoint`
   (= Go-Runen = Python-`str`-Index; die Go-App nutzt das). Alle anderen Felder sind normales JSON.
-* **Kompatibilität:** Die Ops der macOS-App (`search`, `open_law`, `open_hit`, `open_entry`,
-  `toc`, `search_law`, `summary`, `library`, `add_marks`, …) behalten ihre Form;
-  `apps/macos/Backend/bridge.py` ist nur noch ein Einstieg in `ris_core.bridge`. Die Swift-App
-  schickt kein `hello`, bleibt also bei UTF-16 (auf der vps nicht baubar, nur so dokumentiert).
 * **Go-Seite:** ein Root-Model (`*ui.App`) mit Layout (Kopfzeile · Griffband · TOC · Reader ·
   Zusammenfassung · Fußzeile; Split-Ansicht: zwei Reader mit Titelzeile), Overlay-Stack (Esc schließt immer, Tasten gehen nie an den Reader
   durch) und Toasts; Overlays/Toasts werden mit dem Lip-Gloss-Compositor über den Hauptschirm

@@ -2,32 +2,8 @@
 
 Schneller Zugang zum österreichischen Rechtsinformationssystem (RIS, OGD-Schnittstelle v2.6)
 am Laptop: Gesetze, Entscheidungen, BGBl, Regierungsvorlagen, Findok, EU-Recht.
-Verfügbar als native macOS-App und als Terminal-App (TUI).
+Verfügbar als Terminal-App (TUI).
 Design: [docs/DESIGN.md](docs/DESIGN.md).
-
-## macOS-App
-
-Einmalig mit `uv`, Python 3.13 und den Xcode Command Line Tools bauen:
-
-```bash
-./apps/macos/build-app.sh
-open "apps/macos/.build/Quick RIS.app"
-```
-
-Die App lässt sich anschließend in den Programme-Ordner ziehen und im Finder öffnen.
-Sie enthält ihre eigene Python-Laufzeit und benötigt weder das Projektverzeichnis noch
-`uv`, Python oder die Terminal-App. Der lokale Build ist ad hoc signiert und für die
-Architektur des Build-Macs bestimmt. Er setzt macOS 14 oder neuer voraus.
-
-- `⌘K` fokussiert die Schnellsuche. Das Griffband bleibt links, daneben stehen Treffer und Inhaltsverzeichnis.
-- Gesetze lassen sich am Stück lesen. Der Reader lädt die Bestimmungen beim Scrollen einzeln nach.
-- `⌘F` sucht im offenen Gesetz oder im aktuellen Dokument. `⌘G` und `⇧⌘G` springen zwischen Treffern.
-- `⌥⌘↑` und `⌥⌘↓` wechseln zur vorigen oder nächsten Bestimmung.
-- Der Stern speichert das Dokument im aktiven Projekt. Über das Kontextmenü lässt sich ausgewählter Text markieren.
-- Im Menü neben dem Stern kannst du die Fundstelle oder den Quelllink kopieren und das Original öffnen.
-
-Die Option `./apps/macos/build-app.sh --ai` bündelt zusätzlich den optionalen Claude-Fallback.
-Dieser nutzt `ANTHROPIC_API_KEY` und optional `RIS_NAVIGATOR_MODEL` aus der Startumgebung.
 
 ## Terminal-App (`ris`, Go + Bubble Tea)
 
@@ -48,7 +24,7 @@ oder `RIS_NAVIGATOR_REPO=…`. Eigener Bridge-Befehl (z. B. venv ohne uv):
 `ris --bridge "/pfad/.venv/bin/python -m ris_core.bridge"` bzw. `RIS_BRIDGE=…`.
 
 Daten (Cache, Markierungen, Projekte, Watchlist): `~/.local/share/ris-navigator/ris.db`
-(anders: `RIS_NAVIGATOR_DB=/pfad/ris.db`) – dieselbe Datenbank wie die macOS-App.
+(anders: `RIS_NAVIGATOR_DB=/pfad/ris.db`).
 
 Tests: `uv run pytest -q` (Kern, Bridge) · `cd apps/tui && go test ./... && go vet ./...`.
 
@@ -211,6 +187,5 @@ werden sie im neuen Text wiedergefunden.
 packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI,
                     Historie/Watchlist, JSON-RPC-Bridge (python -m ris_core.bridge)
 apps/tui           Terminal-App in Go (Bubble Tea), Binary ris
-apps/macos          SwiftUI/AppKit-App mit gebündeltem ris_core-Prozess
 tests/              pytest (offline; Netz-Smoke-Tests: uv run pytest -m network)
 ```
