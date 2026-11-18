@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Doc } from '@shared/types'
 import { recentDocuments, rememberPublicDocument } from '../src/renderer/src/lib/offline'

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 // Store-level flows against the in-memory bridge (cf. apps/tui/internal/ui/*_test.go).
 import { beforeEach, describe, expect, it } from 'vitest'
 import { FakeBridge, settle } from './fake'
