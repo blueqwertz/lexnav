@@ -448,8 +448,7 @@ Phase 6 wiederholen, statt zu launchen.
   dem Launch einen eigenen Proxy-Server (Key serverseitig, Lizenzprüfung, Rate-Limit pro
   Lizenz) – fehlt bisher im Plan, gehört als eigener Schritt in Phase 3 (nach 3.2). Bis dahin
   Jev in der Beta abschalten oder Beta-Proxy. Folge aus E7: Quellenhinweise/Lizenz nur Desktop.
-- **1.2a (19.11.2026):** 5 Konzepte als SVG in `docs/marketing/icon/` (A Lupe, B Register,
-  C Fassungen, D Lesezeichen, E Ebenen), Vorschau `vorschau.html`/`vorschau.png` (gerendert mit
-  Chrome headless). Noch ohne Namen; bei 16 px braucht das gewählte Konzept eine vereinfachte
-  Variante. Wartet auf deine Wahl.
+- **1.2a (19.11.2026):** v1 (5 illustrative Entwürfe) verworfen: zu beliebig. v2 nach Analyse
+  guter App-Icons (`docs/marketing/icon/ANALYSE.md`): 3 minimalistische Konzepte, Vorschau
+  `vorschau.html`/`vorschau.png`. Empfehlung: 1 Schrägstrich. Wartet auf deine Wahl.
 - **Gate 0 offen:** E1 (Name), E2 (Domain), E3 (Rechtsform) fehlen – nur du (0.1, 0.2).
