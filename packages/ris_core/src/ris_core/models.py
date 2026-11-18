@@ -125,3 +125,4 @@ class Document:
     hit: Hit | None = None
     heading: str | None = None          # § title (Paragraphenüberschrift) if any
     meta: list[tuple[str, str]] = field(default_factory=list)   # extra info lines for UIs
+    pdf_url: str | None = None          # scanned original (BGBl 1945–2003): UIs may show it

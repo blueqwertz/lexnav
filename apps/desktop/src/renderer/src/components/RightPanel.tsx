@@ -52,36 +52,46 @@ export function RightPanel() {
 
 function Summary() {
   const p = useApp((s) => s.panes.find((x) => x.id === s.focus) ?? s.panes[0])
-  return (
-    <div className="space-y-3 px-4 pb-6 text-sm leading-relaxed">
-      <div className="flex items-baseline gap-2">
-        <span className="font-semibold">shrinkwrap.legal</span>
-        <span className="text-xs text-muted-foreground">KI-generiert · ohne Gewähr</span>
+  if (!p.single || p.single.kind !== 'decision')
+    return <div className="px-4 text-sm text-muted-foreground">Zusammenfassungen gibt es für Entscheidungen (Rechtssätze ohne).</div>
+  if (p.summaryLoading)
+    return (
+      <div className="flex items-center gap-2 px-4 text-sm text-muted-foreground">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Zusammenfassung wird geladen …
       </div>
-      {!p.single || p.single.kind !== 'decision' ? (
-        <div className="text-muted-foreground">Zusammenfassungen gibt es für Entscheidungen (Rechtssätze ohne).</div>
-      ) : p.summaryLoading ? (
-        <div className="flex items-center gap-2 italic text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Zusammenfassung wird geladen …
+    )
+  if (!p.summary) return null
+  if (!p.summary.available) return <div className="px-4 text-sm text-muted-foreground">{p.summary.message || 'Keine Zusammenfassung.'}</div>
+  const secs = p.summary.sections
+  const pick = (t: string) => secs.find((x) => x.title.toLowerCase() === t)
+  const titel = pick('titel')
+  const art = pick('art')
+  const kurz = pick('kurz')
+  const rest = secs.filter((x) => x !== titel && x !== art && x !== kurz)
+  return (
+    <div className="space-y-4 px-4 pb-6 text-sm">
+      {(titel || art) && (
+        <div className="space-y-1">
+          {titel?.text && <div className="font-semibold leading-snug">{titel.text}</div>}
+          {art?.text && <div className="text-xs leading-snug text-muted-foreground">{art.text}</div>}
         </div>
-      ) : !p.summary ? null : !p.summary.available ? (
-        <div className="italic">{p.summary.message || 'Keine Zusammenfassung.'}</div>
-      ) : (
-        p.summary.sections.map((s, i) => (
-          <div key={i}>
-            <div className="mb-1 font-semibold">{s.title}</div>
-            {s.items ? (
-              <ul className="list-disc space-y-1 pl-4">
-                {s.items.map((it, j) => (
-                  <li key={j}>{it}</li>
-                ))}
-              </ul>
-            ) : (
-              <div className="whitespace-pre-wrap">{s.text}</div>
-            )}
-          </div>
-        ))
       )}
+      {kurz?.text && <div className="rounded-md border bg-background p-3 leading-snug">{kurz.text}</div>}
+      {rest.map((x, i) => (
+        <section key={i} className="space-y-1">
+          <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{x.title}</h4>
+          {x.items ? (
+            <ul className="list-disc space-y-1 pl-4 leading-snug">
+              {x.items.map((it, j) => (
+                <li key={j}>{it}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="whitespace-pre-wrap leading-snug">{x.text}</p>
+          )}
+        </section>
+      ))}
+      <div className="text-xs text-muted-foreground">shrinkwrap.legal · KI-generiert, ohne Gewähr</div>
     </div>
   )
 }

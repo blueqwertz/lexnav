@@ -157,7 +157,8 @@
    "in_force": "01.04.2009",
    "text": "geändert durch BGBl. I Nr. 25/2009 (in Kraft 01.04.2009)"
   },
-  "citation": "§ 1 MRG idF BGBl I 2009/25"
+  "citation": "§ 1 MRG idF BGBl I 2009/25",
+  "pdf_url": null
  },
  "versions": [
   {
@@ -496,7 +497,8 @@
     "in_force": "01.03.1991",
     "text": "geändert durch BGBl. Nr. 68/1991 (in Kraft 01.03.1991)"
    },
-   "citation": "§ 1 MRG idF BGBl 1991/68"
+   "citation": "§ 1 MRG idF BGBl 1991/68",
+   "pdf_url": null
   },
   "NOR40105099": {
    "doc_id": "NOR40105099",
@@ -658,7 +660,8 @@
     "in_force": "01.04.2009",
     "text": "geändert durch BGBl. I Nr. 25/2009 (in Kraft 01.04.2009)"
    },
-   "citation": "§ 1 MRG idF BGBl I 2009/25"
+   "citation": "§ 1 MRG idF BGBl I 2009/25",
+   "pdf_url": null
   }
  },
  "compare": {
@@ -822,6 +825,7 @@
    "text": "geändert durch BGBl. I Nr. 25/2009 (in Kraft 01.04.2009)"
   },
   "citation": "§ 1 MRG idF BGBl I 2009/25",
+  "pdf_url": null,
   "diff": {
    "marks": [
     {
@@ -1272,7 +1276,8 @@
      "in_force": "01.04.2009",
      "text": "geändert durch BGBl. I Nr. 25/2009 (in Kraft 01.04.2009)"
     },
-    "citation": "§ 1 MRG idF BGBl I 2009/25"
+    "citation": "§ 1 MRG idF BGBl I 2009/25",
+    "pdf_url": null
    },
    "left": [
     {

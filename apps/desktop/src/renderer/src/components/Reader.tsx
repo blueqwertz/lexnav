@@ -53,8 +53,8 @@ function estimate(row: Row, charsPerLine: number, side: Pane['side']): number {
   const b = row.doc.blocks[row.block]
   const len = Math.max(b?.text.length ?? 0, row.kind === 'side' ? (side?.left[row.block]?.text.length ?? 0) : 0)
   const lines = Math.max(1, Math.ceil(len / charsPerLine))
-  const head = b && ['h1', 'h2', 'h3', 'ptitle'].includes(b.style) ? 24 : 8
-  return lines * 20 + head + (row.kind === 'block' && row.first ? 40 : 0)
+  const head = b && ['h1', 'h2', 'h3', 'ptitle'].includes(b.style) ? 14 : 1
+  return lines * 21 + head + (row.kind === 'block' && row.first ? 16 : 0)
 }
 
 /** Offset of (node, off) inside a block element = length of the text before it. */

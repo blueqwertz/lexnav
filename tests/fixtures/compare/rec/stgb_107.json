@@ -81,7 +81,8 @@
    "in_force": "01.01.2016",
    "text": "geändert durch BGBl. I Nr. 112/2015 (in Kraft 01.01.2016)"
   },
-  "citation": "§ 107 StGB idF BGBl I 2015/112"
+  "citation": "§ 107 StGB idF BGBl I 2015/112",
+  "pdf_url": null
  },
  "versions": [
   {
@@ -283,7 +284,8 @@
     "in_force": "01.01.1975",
     "text": "Stammfassung BGBl. Nr. 60/1974 (in Kraft 01.01.1975)"
    },
-   "citation": "§ 107 StGB"
+   "citation": "§ 107 StGB",
+   "pdf_url": null
   },
   "NOR40173629": {
    "doc_id": "NOR40173629",
@@ -369,7 +371,8 @@
     "in_force": "01.01.2016",
     "text": "geändert durch BGBl. I Nr. 112/2015 (in Kraft 01.01.2016)"
    },
-   "citation": "§ 107 StGB idF BGBl I 2015/112"
+   "citation": "§ 107 StGB idF BGBl I 2015/112",
+   "pdf_url": null
   }
  },
  "compare": {
@@ -457,6 +460,7 @@
    "text": "geändert durch BGBl. I Nr. 112/2015 (in Kraft 01.01.2016)"
   },
   "citation": "§ 107 StGB idF BGBl I 2015/112",
+  "pdf_url": null,
   "diff": {
    "marks": [
     {
@@ -645,7 +649,8 @@
      "in_force": "01.01.2016",
      "text": "geändert durch BGBl. I Nr. 112/2015 (in Kraft 01.01.2016)"
     },
-    "citation": "§ 107 StGB idF BGBl I 2015/112"
+    "citation": "§ 107 StGB idF BGBl I 2015/112",
+    "pdf_url": null
    },
    "left": [
     {

@@ -34,7 +34,6 @@ function IconBtn({ id, label, children, active }: { id: string; label: string; c
 export function TitleBar() {
   const p = useApp((s) => s.panes.find((x) => x.id === s.focus) ?? s.panes[0])
   const split = useApp((s) => s.panes.length > 1)
-  const paneIdx = useApp((s) => s.panes.findIndex((x) => x.id === s.focus))
   const sidebar = useApp((s) => s.sidebarOpen)
   const toc = useApp((s) => !s.tocHidden)
   const right = useApp((s) => s.rightOpen || !!s.panes.find((x) => x.id === s.focus)?.summaryVisible)
@@ -62,7 +61,6 @@ export function TitleBar() {
         <kbd className="rounded border bg-muted px-1 text-xs">{shortcutHint('quickSearch', platform)}</kbd>
       </button>
       <div className="mx-2 flex min-w-0 flex-1 items-center gap-1.5 text-sm">
-        {split && <Pill>Split · {paneIdx === 1 ? 'rechts' : 'links'}</Pill>}
         {p.fassung && <Pill variant="outline">Fassung vom {germanDate(p.fassung)}</Pill>}
         {p.viewBadge && <Pill variant="secondary">{p.viewBadge}</Pill>}
         {watchChanged > 0 && (
