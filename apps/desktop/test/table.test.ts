@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tableCells } from '../src/renderer/src/components/BlockText'
+import { tableCells } from '../src/renderer/src/lib/layout'
 
 describe('table rows', () => {
   it('splits cells and keeps the separators (text stays block.text)', () => {

@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Columns2, Copy, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tocHeading } from '@/lib/layout'
 import { tocJump } from '@/features/open'
 import { openInOther } from '@/features/split'
 import { focusPane } from '@/features/split'
@@ -120,12 +121,6 @@ function TocLabel({ section, heading }: { section: string; heading?: string | nu
       {h && <span className="truncate text-muted-foreground">{h}</span>}
     </span>
   )
-}
-
-export function tocHeading(section: string, heading?: string | null): string {
-  const norm = (x: string) => x.replace(/[\s.]+/g, '').toLowerCase()
-  const h = (heading ?? '').trim()
-  return !h || norm(h) === norm(section) ? '' : h
 }
 
 function outlineCurrent(outline: { block: number }[], block: number): number {
