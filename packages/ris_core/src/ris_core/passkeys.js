@@ -1,10 +1,22 @@
 const button = document.querySelector('#passkey');
 const status = document.querySelector('#status');
 const mode = button.dataset.mode;
-const [kind, token] = location.hash.slice(1).split('.');
 const consent = document.querySelector('#consent');
-if (location.hash) history.replaceState(null, '', location.pathname);
-if (kind === 'invite' && consent) document.querySelector('#consent-info').hidden = false;
+let token;
+
+function readLink() {
+  const [kind, nextToken] = location.hash.slice(1).split('.');
+  token = nextToken;
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  if (consent) {
+    consent.checked = false;
+    document.querySelector('#consent-info').hidden = kind !== 'invite';
+  }
+  status.textContent = '';
+}
+
+readLink();
+window.addEventListener('hashchange', readLink);
 
 function decode(value) {
   return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));

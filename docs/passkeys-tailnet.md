@@ -61,12 +61,17 @@ das gebaute Web-Frontend. Die Prüfungen laufen mit `uv run --locked pytest`,
 `pnpm typecheck` und `pnpm test:renderer` im Desktop-Verzeichnis sowie einem
 Browser-Smoke-Test an der Tailscale-Origin.
 
-Für den Rollback das Drop-in `release-lex15.conf` über
-`sudo systemctl edit --drop-in=release-lex15.conf lexnav-preview.service`
-deaktivieren oder die Datei gezielt aus dem Drop-in-Verzeichnis verschieben.
-Danach `sudo systemctl daemon-reload`,
-`sudo systemctl restart lexnav-preview.service` und die externe
-`/health`-Antwort prüfen. Die vorherige Release-Unit übernimmt wieder.
+Für den Rollback das Drop-in gezielt deaktivieren und die vorherige
+Release-Unit neu starten:
+
+```bash
+sudo mv /etc/systemd/system/lexnav-preview.service.d/release-lex15.conf \
+  /etc/systemd/system/lexnav-preview.service.d/release-lex15.conf.disabled
+sudo systemctl daemon-reload
+sudo systemctl restart lexnav-preview.service
+curl -fsS https://preview.example.ts.net:8443/health
+```
+
 Die SQLite-Erweiterungen sind additiv. Die Datenbank bleibt beim Rollback
 erhalten, damit neu erstellte Konten, Passkeys und Nutzerdaten bei einer
 erneuten Aktivierung verfügbar sind.
