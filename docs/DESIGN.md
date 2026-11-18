@@ -139,7 +139,10 @@ Zusammenfassung (`geom`), jede Seite hat eine eigene Titelzeile. Das TOC gibt es
 (`splitTOCW`: 30 oder 24 Spalten, nur wenn der Text daneben ≥ `splitTextMin` = 60 Spalten
 behält, sonst 0); es rendert den TOC-Zustand der jeweiligen `pane` und folgt deren Cursor.
 Tastaturfokus aufs TOC gibt es im Split nicht (Tab wechselt die Seiten), Maus ja. Der Fassungsvergleich prüft die
-Breite seiner Seite (`cmpWidth`, < 100 → Markup). Gespeichert wird `split` als JSON
+Breite seiner Seite (`cmpWidth`, < 100 → Markup). Esc schließt den Split wie `t`, aber nur als
+letzte Stufe in `readerKey`: Overlays (inkl. Strg+F-Leiste) bekommen Esc zuerst, dann Auswahl/
+Treffer-Markierung, dann Fassung/Vergleich → § (`backToLaw`). Overlays und die Strg+F-Leiste
+bleiben im Split bewusst über der ganzen Breite. Gespeichert wird `split` als JSON
 `{"focus":0|1,"panes":[{"law":…,"doc_id":…}|{"hit":…}|{}]}`, beim Öffnen/Schließen und beim
 Beenden; `hello` liefert es zurück.
 

@@ -159,7 +159,9 @@ Seite folgt (Klick springt in dieser Seite), sofern der Text daneben noch mindes
 hat (ab etwa 175 Spalten Terminalbreite); sonst wird es automatisch ausgeblendet und beim
 Breiterziehen wieder eingeblendet. `Strg+B` blendet es aus/ein. Ein Fassungsvergleich side-by-side ist in einer Hälfte zu schmal
 und erscheint als Markup (erst ab 201 Spalten bleibt side-by-side). `t` schließt den Split: die
-aktive Seite bleibt, alles andere ist wie vorher. Ab 60 Spalten verfügbar. Offener Split und die
+aktive Seite bleibt, alles andere ist wie vorher. **Esc** schließt ihn ebenso – aber nur, wenn
+Esc sonst nichts zu tun hat: ein offenes Overlay, die Strg+F-Leiste, eine Auswahl oder
+Treffer-Markierung und eine Fassung/ein Vergleich (Esc → zurück zum §) gehen vor. Ab 60 Spalten verfügbar. Offener Split und die
 Dokumente beider Seiten werden gemerkt (Setting `split`) und beim nächsten Start
 wiederhergestellt (Fassungen/Vergleiche als der § im Gesetz).
 

@@ -70,7 +70,7 @@ func TestSplitOpenCloseNoTOC(t *testing.T) {
 		strings.HasPrefix(a.PaneTitleText(0), "▶") {
 		t.Fatalf("focus marks: %q | %q | %q", headerLine(a), a.PaneTitleText(0), a.PaneTitleText(1))
 	}
-	if !strings.Contains(footer(a), "Tab andere Seite") || !strings.Contains(footer(a), "t Split zu") {
+	if !strings.Contains(footer(a), "Tab andere Seite") || !strings.Contains(footer(a), "t/Esc Split zu") {
 		t.Fatalf("footer %q", footer(a))
 	}
 	if a.geom().tocW != 0 || a.geom().griffW != 0 {
@@ -407,5 +407,128 @@ func TestSplitTOCPerSide(t *testing.T) {
 	drive(t, a, key("ctrl+b"), key("t"))
 	if a.split() || a.geom().tocW == 0 {
 		t.Fatal("after closing: TOC not back in the single view")
+	}
+}
+
+// Esc closes the split like t – but only when it has nothing else to do: an overlay, the
+// Strg+F bar, a selection, search highlights or a Fassung each take the Esc first.
+func TestSplitEscClosesOnlyWhenIdle(t *testing.T) {
+	f := newFake()
+	secs := f.withStPO()
+	findFixture(f, secs, indexer(secs))
+	a := newTestApp(f, 120, 36)
+	openStPO(t, f, a, "238")
+	drive(t, a, key("t"), key("n")) // right side (focused): § 239
+	if !strings.Contains(footer(a), "t/Esc Split zu") {
+		t.Fatalf("footer %q", footer(a))
+	}
+	stillSplit := func(what string) {
+		t.Helper()
+		if !a.split() || a.paneIdx(a.pane) != 1 {
+			t.Fatalf("%s: Esc closed the split (or moved the focus)", what)
+		}
+	}
+	for _, open := range []string{"?", "f2", "/", "ctrl+p", "ctrl+g", "ctrl+f"} {
+		drive(t, a, key(open))
+		if len(a.overlays) == 0 {
+			t.Fatalf("%s opened no overlay", open)
+		}
+		drive(t, a, key("esc"))
+		if len(a.overlays) != 0 {
+			t.Fatalf("%s: Esc did not close the overlay", open)
+		}
+		stillSplit(open)
+	}
+	// Strg+F with hits: Esc ends the bar, the next Esc removes the hit highlights
+	drive(t, a, key("ctrl+f"))
+	typeText(func(m tea.Msg) { drive(t, a, m) }, "absatz")
+	drive(t, a, key("enter"))
+	if !strings.Contains(a.PaneTitleText(1), "Treffer") {
+		t.Fatalf("no hits: %q", a.PaneTitleText(1))
+	}
+	drive(t, a, key("esc"))
+	stillSplit("find bar with hits")
+	// selection: Esc drops it, split stays
+	drive(t, a, key("v"), key("j"))
+	if a.reader.Anchor == nil {
+		t.Fatal("no selection")
+	}
+	drive(t, a, key("esc"))
+	stillSplit("selection")
+	if a.reader.Anchor != nil {
+		t.Fatal("Esc kept the selection")
+	}
+	at := paneSection(a, 1)
+	// now nothing else to do: Esc closes, the focused (right) side stays
+	drive(t, a, key("esc"))
+	if a.split() || curSection(a) != at {
+		t.Fatalf("Esc did not close the split: split %v, § %s want %s", a.split(), curSection(a), at)
+	}
+	if !strings.Contains(screen(a), "StPO · 524") {
+		t.Fatal("TOC not back after Esc")
+	}
+	// outside the split Esc does nothing to the view
+	drive(t, a, key("esc"))
+	if a.split() || curSection(a) != at {
+		t.Fatal("Esc outside the split changed the view")
+	}
+}
+
+// In a Fassung inside the split Esc goes back to the § first; only the next Esc closes.
+func TestSplitEscInFassungGoesToLawFirst(t *testing.T) {
+	f := newFake()
+	f.withStPO()
+	withHistory(f)
+	a := newTestApp(f, 120, 36)
+	openStPO(t, f, a, "238")
+	drive(t, a, key("t"), key("f"), key("enter")) // right side: current Fassung of § 238
+	if a.vview == nil || a.panes[0].vview != nil {
+		t.Fatal("no Fassung on the right side")
+	}
+	drive(t, a, key("esc"))
+	if !a.split() || a.vview != nil || paneSection(a, 1) != "§ 238" {
+		t.Fatalf("Esc in the Fassung: split %v vview %v § %s", a.split(), a.vview != nil, paneSection(a, 1))
+	}
+	drive(t, a, key("esc"))
+	if a.split() {
+		t.Fatal("second Esc did not close the split")
+	}
+}
+
+// Real program loop: Esc on overlays / Strg+F / selection keeps the split (n still moves the
+// focused side, whose title row only exists in the split), then Esc closes it.
+func TestTeaSplitEsc(t *testing.T) {
+	f := newFake()
+	f.withStPO()
+	a := New(Options{Backend: f, NoStartSearch: true, EnvTheme: "dark", OnRender: shots.set})
+	a.tick = func(time.Duration, func(time.Time) tea.Msg) tea.Cmd { return nil } // toasts stay: stable goldens
+	tm := teatest.NewTestModel(t, a, teatest.WithInitialTermSize(120, 34))
+	tm.Send(key("ctrl+k"))
+	waitFor(t, tm, "Quick Search")
+	sendText(tm, "240 stpo")
+	waitFor(t, tm, "§ 240 stpo")
+	tm.Send(key("enter"))
+	waitFor(t, tm, "Überschrift zu § 240")
+	tm.Send(key("t"))
+	waitFor(t, tm, "Split · rechts")
+	tm.Send(key("?"))
+	waitFor(t, tm, "Esc / q / ? schließen")
+	tm.Send(key("esc"))
+	tm.Send(key("ctrl+f"))
+	waitFor(t, tm, "Im ganzen Gesetz suchen")
+	tm.Send(key("esc"))
+	tm.Send(key("v"))
+	tm.Send(key("j"))
+	tm.Send(key("esc"))
+	tm.Send(key("n"))
+	waitFor(t, tm, "▶ § 241 StPO")
+	golden(t, "testdata/split-esc-kept-120x34.golden", shots.get())
+	tm.Send(key("esc"))
+	waitFor(t, tm, "StPO · 524")
+	golden(t, "testdata/split-esc-closed-120x34.golden", shots.get())
+	tm.Send(key("q"))
+	final := tm.FinalModel(t, teatest.WithFinalTimeout(5*time.Second)).(*App)
+	if final.split() || curSection(final) != "§ 241" {
+		t.Fatalf("after Esc: split %v %s", final.split(), curSection(final))
 	}
 }

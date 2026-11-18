@@ -559,6 +559,9 @@ func (a *App) readerKey(s string) tea.Cmd {
 		if !hadTemp && a.vview != nil {
 			return a.backToLaw()
 		}
+		if !hadTemp && a.split() { // nothing else to undo: Esc closes the split like t
+			return a.toggleSplit()
+		}
 	case "d":
 		return a.diffPrevious()
 	case "<":
@@ -979,7 +982,7 @@ func (a *App) renderFooter() string {
 		{"r", "Verweise"}, {"n/p", npLabel}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"t", "Split"},
 		{"F2", "Befehle"}, {"?", "Hilfe"}, {"q", "Ende"}}
 	if a.split() {
-		keys = [][2]string{{"Tab", "andere Seite"}, {"t", "Split zu"}, {"/", "Suche"}, {"n/p", npLabel},
+		keys = [][2]string{{"Tab", "andere Seite"}, {"t/Esc", "Split zu"}, {"/", "Suche"}, {"n/p", npLabel},
 			{"^F", "Suche"}, {"r", "Verweise"}, {"v", "Auswahl"}, {"1-4", "Marker"}, {"F2", "Befehle"},
 			{"?", "Hilfe"}, {"q", "Ende"}}
 	}
