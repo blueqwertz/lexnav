@@ -101,6 +101,24 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
   wenn der Datenpfad geändert wird, alten Pfad beim Start migrieren.
 - **Fertig, wenn:** im gebauten Paket taucht der alte Name nur noch in internen Pfaden auf.
 
+### [ ] 1.2a Neues App-Icon 🤖👤
+- Anlass: Das jetzige Icon (`apps/desktop/build/icon.png`, rotes Squircle mit weißem §, aus
+  `apps/desktop/scripts/make-icon.py`) wirkt beliebig und erinnert mit Rot-Weiß an
+  Rot-Weiß-Rot, also an ein offizielles Angebot (siehe E1, RIS-OGD-FAQ).
+- Anforderungen: passt zum Namen aus E1. Keine Staatssymbole, kein Bundesadler, kein
+  Rot-Weiß-Rot, kein Paragraphzeichen als einziges Motiv (das nutzen viele Rechts-Apps).
+  Bei 16 px (Windows-Taskleiste, Favicon) noch erkennbar, im hellen und dunklen Dock gut
+  sichtbar. macOS-Raster einhalten (1024×1024, Motiv im Squircle laut Apple-Vorlage).
+- 🤖 Agent entwirft 3–5 Konzepte als SVG in `docs/marketing/icon/` mit Vorschau-Blatt
+  (Dock hell/dunkel, Taskleiste, 16/32/128/512 px nebeneinander).
+- 👤 Du wählst ein Konzept, optional verfeinert es ein Designer (Richtwert 200–800 €).
+- 🤖 Gewähltes SVG ist die Vorlage im Repo. Ein Skript (ersetzt `make-icon.py`) erzeugt
+  daraus `icon.icns` (macOS), `icon.ico` (Windows, 16–256 px), `icon.png` sowie Favicon/Logo
+  für Landingpage (5.2) und Paddle-Checkout (3.1). Altes Icon und alter Skriptweg entfallen.
+- **Fertig, wenn:** neues Icon im gebauten Paket (Dock, Finder, Taskleiste, Installer, About),
+  am mac im hellen und dunklen Modus geprüft, Dateien für Website und Paddle in
+  `docs/marketing/assets/`.
+
 ### [ ] 1.3 Quellenhinweise und Haftungsausschluss in der App 🤖
 - About-Dialog („Über …“) und Einstellungen → „Datenquellen“:
   - RIS: „Datenquelle: RIS – Rechtsinformationssystem des Bundes, CC BY 4.0“ mit Link.
@@ -300,7 +318,7 @@ mit Umsatzsteuer.
   Hero mit Nutzenversprechen + kurzes Video/GIF (Quick Search), 3 Kernfunktionen
   (Quick Search, Fassungsvergleich/Watchlist, RIS+Findok+EU an einem Ort), Preise,
   FAQ, Download, Warteliste/Beta-Anmeldung (Mail), Impressum, Datenschutz, EULA,
-  Seite `/bot` (für User-Agent), Quellenhinweise.
+  Seite `/bot` (für User-Agent), Quellenhinweise. Logo/Favicon aus Schritt 1.2a.
 - Datenschutzfreundliche Statistik ohne Cookie-Banner (z. B. Plausible/Vercel Analytics).
 - SEO: Titel/Meta für „RIS schneller durchsuchen“, „Fassungsvergleich Gesetz“,
   „EStR Randzahl finden“, „Findok Suche“ usw.
