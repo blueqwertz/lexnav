@@ -21,6 +21,9 @@ import { readers, type ReaderHandle, type SelSpan } from '@/state/readers'
 import { get, pane as getPane, set, updatePane, useApp, type Pane } from '@/state/store'
 import type { Doc } from '@shared/types'
 
+/** below this reader width a side-by-side comparison falls back to markup (TUI: 100 columns) */
+const NARROW_PX = 760
+
 type Row =
   | { kind: 'block'; key: string; doc: Doc; block: number; part: number; first: boolean }
   | { kind: 'ph'; key: string; part: number; label: string }
@@ -194,11 +197,15 @@ export function Reader({ pid }: { pid: number }) {
   }, [pid, rowOf, rows, v])
 
   // ------------------------------------------------------------------ narrow → markup
+  // (the scroll element can be replaced – empty state, TOC panel added/removed – so the
+  // observer follows the element, not the component)
+  const observed = useRef<{ el: HTMLDivElement; ro: ResizeObserver } | null>(null)
   useEffect(() => {
     const el = scrollRef.current
-    if (!el) return
+    if (!el || observed.current?.el === el) return
+    observed.current?.ro.disconnect()
     const ro = new ResizeObserver(() => {
-      const narrow = el.clientWidth < 860
+      const narrow = el.clientWidth < NARROW_PX
       const q = getPane(pid)
       if (q && q.narrow !== narrow) {
         updatePane(pid, { narrow })
@@ -206,8 +213,9 @@ export function Reader({ pid }: { pid: number }) {
       }
     })
     ro.observe(el)
-    return () => ro.disconnect()
-  }, [pid])
+    observed.current = { el, ro }
+  })
+  useEffect(() => () => observed.current?.ro.disconnect(), [])
 
   // ------------------------------------------------------------------ selection
   const selection = useCallback((): SelSpan[] | null => {
