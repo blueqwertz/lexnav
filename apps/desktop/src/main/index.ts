@@ -12,6 +12,8 @@ import type { Platform } from '@shared/keymap'
 
 const platform: Platform = process.platform === 'darwin' ? 'mac' : 'other'
 app.setName('RIS Navigator')
+const SMOKE = process.env.RIS_DESKTOP_SMOKE ?? ''
+if (SMOKE) app.disableHardwareAcceleration() // headless check on the vps: software rendering offscreen
 
 // ---------------------------------------------------------------------- persisted app state
 interface AppState {
@@ -188,7 +190,8 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      spellcheck: false
+      spellcheck: false,
+      offscreen: !!SMOKE
     }
   })
   if (st?.maximized) win.maximize()
@@ -211,6 +214,8 @@ function createWindow(): void {
     }
   })
 
+  if (SMOKE) smoke(win)
+
   const devUrl = process.env.ELECTRON_RENDERER_URL
   if (!app.isPackaged && devUrl) void win.loadURL(devUrl)
   else void win.loadFile(join(__dirname, '../renderer/index.html'))
@@ -219,9 +224,39 @@ function createWindow(): void {
   })
 }
 
+/** RIS_DESKTOP_SMOKE=<dir>: headless check (vps) – log renderer console output, run a few
+ * steps (RIS_DESKTOP_SMOKE_JS: ';'-separated JS snippets, one per step), save screenshots,
+ * then quit. Not a GUI test: the real look is checked on the Mac. */
+function smoke(w: BrowserWindow): void {
+  const dir = SMOKE
+  mkdirSync(dir, { recursive: true })
+  w.webContents.on('console-message', (_e, level, message) => console.log(`[renderer:${level}] ${message}`))
+  w.webContents.on('render-process-gone', (_e, d) => console.log('[renderer gone]', d.reason))
+  w.webContents.once('did-finish-load', async () => {
+    const steps = (process.env.RIS_DESKTOP_SMOKE_JS ?? '').split(';;').filter(Boolean)
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    await wait(Number(process.env.RIS_DESKTOP_SMOKE_WAIT ?? 4000))
+    for (let i = 0; i <= steps.length; i++) {
+      const img = await w.webContents.capturePage()
+      writeFileSync(join(dir, `step-${i}.png`), img.toPNG())
+      const info = await w.webContents.executeJavaScript('document.title + " | " + document.body.innerText.slice(0, 400).replace(/\\s+/g, " ")')
+      console.log(`[smoke ${i}]`, info)
+      if (i < steps.length) {
+        try {
+          console.log('[smoke run]', steps[i].slice(0, 80), '→', await w.webContents.executeJavaScript(steps[i]))
+        } catch (e) {
+          console.log('[smoke error]', (e as Error).message)
+        }
+        await wait(Number(process.env.RIS_DESKTOP_SMOKE_WAIT ?? 4000))
+      }
+    }
+    app.quit()
+  })
+}
+
 app.whenReady().then(() => {
   startBridge()
-  setMenu()
+  if (!SMOKE) setMenu()
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

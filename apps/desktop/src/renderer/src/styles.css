@@ -44,6 +44,7 @@
     --add-bg: #d3f9d8;
     --hit-bg: #f08c00;
     --cursor-bar: hsl(15 63% 52% / 0.75);
+    color-scheme: light;
   }
 
   .dark {
@@ -80,6 +81,7 @@
     --add-fg: #b2f2bb;
     --add-bg: #1d3b26;
     --hit-bg: #ffa94d;
+    color-scheme: dark;
   }
 
   * {
@@ -112,6 +114,24 @@
   -webkit-app-region: no-drag;
 }
 
+/* thin, quiet scrollbars everywhere (TOC, lists) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--muted-foreground) / 0.5);
+}
+
 /* ------------------------------------------------------------------ reader */
 .reader-scroll {
   scrollbar-gutter: stable;
@@ -126,15 +146,6 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 15px;
   line-height: 1.62;
-}
-.reader-scroll ::-webkit-scrollbar,
-.reader-scroll::-webkit-scrollbar {
-  width: 10px;
-}
-.reader-scroll::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 6px;
-  border: 2px solid hsl(var(--background));
 }
 
 .blk {

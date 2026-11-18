@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { errText } from '@/lib/rpc'
 import { followReference, referencesData } from '@/features/open'
+import { openFassungen } from '@/features/versions'
 import { cursorDoc, rpc, set, updatePane, useApp } from '@/state/store'
 import type { Hit } from '@shared/types'
 import { Badge } from './Badge'
@@ -117,7 +118,7 @@ function Refs() {
       {state.err && <div className="px-2 text-[13px] text-destructive">{state.err}</div>}
       {state.hits?.length === 0 && !state.err && <div className="px-2 text-[13px] text-muted-foreground">Keine Verweise.</div>}
       {state.hits?.map((h, i) => (
-        <button key={i} className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-accent" onClick={() => followReference(p.id, h)}>
+        <button key={i} className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-accent" onClick={() => (h.meta?.history ? openFassungen(p.id) : followReference(p.id, h))}>
           <span className="flex items-center gap-1.5">
             <Badge label={h.badge_label} />
             <span className="truncate text-[13px] font-medium">{h.section ? `${h.section} ${h.abbr ?? ''}` : h.gz || h.title}</span>
