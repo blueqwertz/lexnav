@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"os"
 	"strings"
 	"unicode"
 
@@ -52,6 +53,19 @@ type Line struct {
 	// Full: an input field – the overlay frame draws it edge to edge (no inner padding).
 	Full bool
 }
+
+// strikeOverlay draws struck text with a combining long stroke (U+0336) after each rune,
+// for terminals that ignore SGR 9 (macOS Terminal.app). RIS_NAVIGATOR_STRIKE=overlay|sgr
+// forces either way.
+var strikeOverlay = func() bool {
+	switch os.Getenv("RIS_NAVIGATOR_STRIKE") {
+	case "overlay":
+		return true
+	case "sgr":
+		return false
+	}
+	return os.Getenv("TERM_PROGRAM") == "Apple_Terminal"
+}()
 
 func init() {
 	// Box drawing, "…", "·", arrows are one cell in every terminal we target; never let a
@@ -148,6 +162,9 @@ func (l Line) Render(base Attr) string {
 			r = ' '
 		}
 		b.WriteRune(r)
+		if strikeOverlay && a.Strike && runewidth.RuneWidth(r) == 1 {
+			b.WriteRune('\u0336')
+		}
 	}
 	if open {
 		b.WriteString("\x1b[0m")
