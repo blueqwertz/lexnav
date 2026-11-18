@@ -1,0 +1,263 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Calm, warm neutrals (in the spirit of the Claude desktop app); markers / diff / badges follow
+   the TUI theme (apps/tui/internal/ui/theme.go). */
+@layer base {
+  :root {
+    --background: 48 33% 97%;
+    --foreground: 60 3% 8%;
+    --sidebar: 48 20% 94%;
+    --sidebar-foreground: 60 3% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 60 3% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 60 3% 8%;
+    --primary: 15 63% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 15% 91%;
+    --secondary-foreground: 60 3% 10%;
+    --muted: 45 15% 91%;
+    --muted-foreground: 40 4% 38%;
+    --accent: 45 16% 89%;
+    --accent-foreground: 60 3% 8%;
+    --destructive: 0 65% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 45 13% 85%;
+    --input: 45 13% 82%;
+    --ring: 15 63% 52%;
+    --brand: 15 63% 52%;
+    --brand-foreground: 0 0% 100%;
+    --radius: 0.6rem;
+
+    --rz: #c2410c;
+    --note: #8a5300;
+    --hl-fg: #101010;
+    --hl-1: #ffe066;
+    --hl-2: #b2f2bb;
+    --hl-3: #a5d8ff;
+    --hl-4: #fcc2d7;
+    --del-fg: #a51d1d;
+    --del-bg: #ffe3e3;
+    --add-fg: #1e6b30;
+    --add-bg: #d3f9d8;
+    --hit-bg: #f08c00;
+    --cursor-bar: hsl(15 63% 52% / 0.75);
+  }
+
+  .dark {
+    --background: 60 3% 15%;
+    --foreground: 48 33% 95%;
+    --sidebar: 30 3% 12%;
+    --sidebar-foreground: 48 20% 90%;
+    --card: 40 3% 18%;
+    --card-foreground: 48 33% 95%;
+    --popover: 40 3% 18%;
+    --popover-foreground: 48 33% 95%;
+    --primary: 15 63% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 3% 22%;
+    --secondary-foreground: 48 33% 95%;
+    --muted: 40 3% 21%;
+    --muted-foreground: 45 6% 64%;
+    --accent: 40 3% 23%;
+    --accent-foreground: 48 33% 95%;
+    --destructive: 0 70% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 3% 25%;
+    --input: 40 3% 28%;
+    --ring: 15 63% 60%;
+
+    --rz: #ff922b;
+    --note: #ffd43b;
+    --hl-1: #ffd43b;
+    --hl-2: #69db7c;
+    --hl-3: #74c0fc;
+    --hl-4: #f783ac;
+    --del-fg: #ffa8a8;
+    --del-bg: #4a1f24;
+    --add-fg: #b2f2bb;
+    --add-bg: #1d3b26;
+    --hit-bg: #ffa94d;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-size: 14px;
+    user-select: none;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.28);
+  }
+}
+
+/* window dragging (macOS hiddenInset title bar) */
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag,
+.drag button,
+.drag input,
+.drag kbd {
+  -webkit-app-region: no-drag;
+}
+
+/* ------------------------------------------------------------------ reader */
+.reader-scroll {
+  scrollbar-gutter: stable;
+  user-select: text;
+}
+.reader-serif {
+  font-family: 'Iowan Old Style', 'Charter', 'Source Serif 4', 'Source Serif Pro', Georgia, Cambria, serif;
+  font-size: 16.5px;
+  line-height: 1.62;
+}
+.reader-sans {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.62;
+}
+.reader-scroll ::-webkit-scrollbar,
+.reader-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.reader-scroll::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 6px;
+  border: 2px solid hsl(var(--background));
+}
+
+.blk {
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-top: 0.2em;
+  padding-bottom: 0.2em;
+}
+.blk-first {
+  margin-top: 2.2em;
+  border-top: 1px solid hsl(var(--border) / 0.6);
+  padding-top: 1.4em;
+}
+.blk-h1 {
+  font-weight: 700;
+  text-align: center;
+  font-size: 1.12em;
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+  letter-spacing: 0.01em;
+}
+.blk-h2 {
+  font-weight: 650;
+  text-align: center;
+  margin-top: 1.1em;
+  margin-bottom: 0.4em;
+}
+.blk-ptitle {
+  font-weight: 650;
+  text-align: center;
+  margin-top: 0.9em;
+  margin-bottom: 0.25em;
+}
+.blk-first.blk-h1,
+.blk-first.blk-h2,
+.blk-first.blk-ptitle {
+  margin-top: 2.2em;
+}
+.blk-h3 {
+  font-weight: 650;
+  font-style: italic;
+  margin-top: 0.8em;
+}
+.blk-abs {
+  margin-bottom: 0.35em;
+}
+.blk-li {
+  margin-bottom: 0.15em;
+}
+.blk-meta,
+.blk-small {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.86em;
+}
+.blk-table {
+  color: hsl(var(--muted-foreground));
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8em;
+  line-height: 1.45;
+  overflow-x: auto;
+}
+.blk-quote {
+  font-style: italic;
+  border-left: 3px solid hsl(var(--border));
+  padding-left: 0.9em;
+}
+.blk-rz {
+  font-weight: 700;
+  color: var(--rz);
+  margin-top: 0.6em;
+}
+.blk-note {
+  font-style: italic;
+  color: var(--note);
+}
+.blk-gap {
+  min-height: 1em;
+}
+.blk-cursor::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 0.35em;
+  bottom: 0.35em;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cursor-bar);
+}
+
+.hl {
+  color: var(--hl-fg);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.hl-1 {
+  background: var(--hl-1);
+}
+.hl-2 {
+  background: var(--hl-2);
+}
+.hl-3 {
+  background: var(--hl-3);
+}
+.hl-4 {
+  background: var(--hl-4);
+}
+.diff-del {
+  color: var(--del-fg);
+  background: var(--del-bg);
+  text-decoration: line-through;
+}
+.diff-add {
+  color: var(--add-fg);
+  background: var(--add-bg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.find-hit {
+  color: #101010;
+  background: var(--hit-bg);
+  border-radius: 2px;
+  text-decoration: underline;
+  box-shadow: 0 0 0 2px var(--hit-bg);
+}

@@ -8,3 +8,6 @@ __pycache__/
 
 apps/tui/ris
 apps/tui/dist/
+apps/desktop/node_modules/
+apps/desktop/out/
+apps/desktop/dist/

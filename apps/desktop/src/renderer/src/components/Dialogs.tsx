@@ -1,0 +1,872 @@
+// All modal dialogs (the TUI's overlays). Only the top of the dialog stack is shown; Esc closes.
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, ExternalLink, GitCompare, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { COMMANDS, formatKey, keysFor, shortcutHint, type HelpGroup } from '@shared/keymap'
+import type { FindTarget, HighlightRow, HistoryRow, Opened, Outcome, Query, Watch } from '@shared/types'
+import { cn } from '@/lib/utils'
+import { platform } from '@/lib/platform'
+import { errText, isCancel, SEARCH_TIMEOUT, TimeoutError } from '@/lib/rpc'
+import { notify } from '@/lib/notify'
+import { HL_DARK, HL_NAMES } from '@/lib/theme'
+import { run, setMode } from '@/features/commands'
+import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchContext } from '@/features/open'
+import { hitVersion, lawAt } from '@/features/versions'
+import { watchCheck, watchOpen, watchRemove, watchSeen } from '@/features/watch'
+import { closeDialog, get, rpc, set, setting, topDialog, useApp, type Dialog as DialogT, type ResultItem, type ResultsDialog } from '@/state/store'
+import { Badge } from './Badge'
+import { Button } from './ui/button'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from './ui/command'
+import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
+import { Input } from './ui/input'
+import { Kbd } from './ui/kbd'
+import { ScrollArea } from './ui/scroll-area'
+import { Switch } from './ui/switch'
+
+export function Dialogs() {
+  const top = useApp((s) => s.dialogs[s.dialogs.length - 1])
+  if (!top) return null
+  switch (top.type) {
+    case 'quick':
+      return <QuickSearch key={top.id} d={top} />
+    case 'results':
+      return <Results key={top.id} d={top} />
+    case 'projects':
+      return <Projects key={top.id} id={top.id} />
+    case 'highlights':
+      return <Highlights key={top.id} id={top.id} rows={top.rows} />
+    case 'help':
+      return <Help key={top.id} id={top.id} />
+    case 'palette':
+      return <Palette key={top.id} id={top.id} />
+    case 'date':
+      return <DateDialog key={top.id} id={top.id} pane={top.pane} />
+    case 'jump':
+      return <Jump key={top.id} id={top.id} pane={top.pane} />
+    case 'watchlist':
+      return <Watchlist key={top.id} id={top.id} />
+    case 'settings':
+      return <Settings key={top.id} id={top.id} />
+  }
+}
+
+function Shell({
+  id,
+  title,
+  hints,
+  children,
+  className,
+  onClose
+}: {
+  id: number
+  title: ReactNode
+  hints?: ReactNode
+  children: ReactNode
+  className?: string
+  onClose?: () => void
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) {
+          onClose?.()
+          closeDialog(id)
+        }
+      }}
+    >
+      <DialogContent top className={cn('gap-0 overflow-hidden p-0', className)} hideClose aria-describedby={undefined}>
+        <DialogTitle className="sr-only">{typeof title === 'string' ? title : 'Dialog'}</DialogTitle>
+        {children}
+        {hints && <div className="border-t bg-muted/40 px-3 py-1.5 text-[11px] text-muted-foreground">{hints}</div>}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function Header({ children, right }: { children: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="flex h-9 items-center gap-2 border-b px-3 text-xs font-semibold text-muted-foreground">
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {right}
+    </div>
+  )
+}
+
+const words = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean)
+const matchAll = (hay: string, ws: string[]) => ws.every((w) => hay.includes(w))
+
+// ====================================================================== Quick Search
+
+function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
+  const [text, setText] = useState(d.initial ?? '')
+  const [understood, setUnderstood] = useState<Query[]>([])
+  const [history, setHistory] = useState<HistoryRow[]>([])
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [value, setValue] = useState('')
+  const ac = useRef<AbortController | null>(null)
+  const seq = useRef(0)
+  const ai = useApp((s) => s.hello?.ai)
+
+  useEffect(() => {
+    rpc()
+      .call<HistoryRow[]>('history', { limit: 30 })
+      .then(setHistory)
+      .catch(() => {})
+    return () => ac.current?.abort()
+  }, [])
+  useEffect(() => {
+    const n = ++seq.current
+    if (!text.trim()) {
+      setUnderstood([])
+      return
+    }
+    rpc()
+      .call<{ queries: Query[] }>('parse', { text })
+      .then((r) => n === seq.current && setUnderstood(r.queries))
+      .catch(() => {})
+  }, [text])
+
+  const low = text.trim().toLowerCase()
+  const shown = history.filter((h) => !low || h.query.toLowerCase().includes(low) || h.label.toLowerCase().includes(low)).slice(0, 12)
+
+  const start = (q: string) => {
+    const t = q.trim()
+    if (!t || busy) return
+    setText(t)
+    setBusy(true)
+    setErr('')
+    const c = new AbortController()
+    ac.current = c
+    rpc()
+      .call<Outcome>('search', { text: t, context: searchContext(d.pane) }, { signal: c.signal, timeoutMs: SEARCH_TIMEOUT })
+      .then((out) => {
+        if (topDialog()?.id !== d.id) return
+        if (!out.ok) {
+          setErr(out.message || 'Keine Treffer.')
+          return
+        }
+        closeDialog(d.id)
+        handleOutcome(d.pane, out)
+      })
+      .catch((e) => {
+        if (isCancel(e)) return
+        setErr(e instanceof TimeoutError ? e.message : `Fehler: ${errText(e)}`)
+      })
+      .finally(() => setBusy(false))
+  }
+
+  const u = understood[0]
+  const last = understood[understood.length - 1]
+  return (
+    <Shell
+      id={d.id}
+      title="Quick Search"
+      className="max-w-2xl"
+      onClose={() => ac.current?.abort()}
+      hints={busy ? 'sucht … · Esc abbrechen' : 'Enter suchen · ↑↓ Verlauf · Esc schließen'}
+    >
+      <Command shouldFilter={false} value={value} onValueChange={setValue} loop>
+        <CommandInput
+          autoFocus
+          value={text}
+          onValueChange={(t) => {
+            setText(t)
+            setErr('')
+            setValue('__search')
+          }}
+          placeholder="533 abgb · 4 Ob 8/25t · rv 951 xxvii · estr rz 102 · art 6 dsgvo · C-311/18"
+          right={busy ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
+        />
+        <div className="flex min-h-9 items-center gap-2 border-b px-3 py-1.5 text-xs">
+          {u ? (
+            <>
+              <span className="text-muted-foreground">→</span>
+              <Badge label={u.badge_label} />
+              <span className="font-semibold">{u.label}</span>
+              {u.note && <span className="text-muted-foreground">· {u.note}</span>}
+              {understood.length > 1 && <span className="text-muted-foreground">(sonst: {understood[1].badge_label})</span>}
+              {last.kind === 'search' && ai?.available && <span className="text-muted-foreground">· {ai.name} versucht es genauer</span>}
+            </>
+          ) : (
+            <span className="text-muted-foreground">Tippe ein Zitat, eine Geschäftszahl oder Stichworte.</span>
+          )}
+        </div>
+        {err && <div className="border-b px-3 py-2 text-xs font-semibold text-destructive">{err}</div>}
+        <CommandList className="max-h-[50vh]">
+          {text.trim() && (
+            <CommandGroup>
+              <CommandItem value="__search" onSelect={() => start(text)}>
+                <ArrowRight className="text-muted-foreground" /> Suchen: <span className="font-semibold">{text.trim()}</span>
+                <CommandShortcut>↩</CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
+          )}
+          {shown.length > 0 && (
+            <CommandGroup heading="Zuletzt gesucht">
+              {shown.map((h, i) => (
+                <CommandItem key={i} value={`h${i}`} onSelect={() => start(h.query)}>
+                  <span className="font-medium">{h.query}</span>
+                  {h.label && h.label.toLowerCase() !== h.query.toLowerCase() && <span className="truncate text-muted-foreground">{h.label}</span>}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+        </CommandList>
+      </Command>
+    </Shell>
+  )
+}
+
+// ====================================================================== results
+
+function haystack(it: ResultItem): string {
+  if (it.law) return `${it.law.abbr ?? ''} ${it.law.title ?? ''} ${it.law.typ ?? ''}`.toLowerCase()
+  const h = it.hit!
+  return [h.section, h.abbr, h.gz, h.title, h.subtitle, h.date].filter(Boolean).join(' ').toLowerCase()
+}
+
+function HitRow({ it }: { it: ResultItem }) {
+  if (it.law) {
+    return (
+      <span className="flex min-w-0 items-center gap-2">
+        <Badge label="Gesetz" />
+        <span className="w-20 shrink-0 truncate font-semibold">{it.law.abbr}</span>
+        <span className="truncate">{it.law.title}</span>
+        {it.law.typ && <span className="shrink-0 text-xs text-muted-foreground">[{it.law.typ}]</span>}
+      </span>
+    )
+  }
+  const h = it.hit!
+  const ver = !!h.meta?.version
+  return (
+    <span className={cn('flex min-w-0 items-center gap-2', ver && 'pl-4')}>
+      <Badge label={h.badge_label} />
+      {h.section ? (
+        <span className="shrink-0 font-semibold">
+          {h.section} {h.abbr}
+        </span>
+      ) : h.gz ? (
+        <span className="shrink-0 font-semibold">{h.gz}</span>
+      ) : null}
+      <span className="truncate">{h.title}</span>
+      {h.date && !h.section && <span className="shrink-0 text-xs text-muted-foreground">{h.date}</span>}
+      {h.subtitle && (h.kind === 'law' || h.kind === 'bgbl' || ver || h.meta?.history) && <span className="truncate text-xs text-muted-foreground">{h.subtitle}</span>}
+    </span>
+  )
+}
+
+function Preview({ it, d }: { it: ResultItem; d: ResultsDialog }) {
+  if (it.law) {
+    return (
+      <div className="space-y-1.5 text-[13px]">
+        <div className="flex items-center gap-2">
+          <Badge label="Gesetz" />
+          <span className="font-semibold">{it.law.abbr}</span>
+        </div>
+        <div>{it.law.title}</div>
+        {it.law.typ && <div className="text-muted-foreground">{it.law.typ}</div>}
+        <div className="text-xs text-muted-foreground">Gesetzesnummer {it.law.gesetzesnummer}</div>
+      </div>
+    )
+  }
+  const h = it.hit!
+  const head = `${h.section ?? ''} ${h.abbr ?? ''}`.trim() || h.gz || ''
+  const v = hitVersion(h)
+  const act = (key: string) => d.extra?.(it, key)
+  return (
+    <div className="space-y-1.5 text-[13px]">
+      <div className="flex items-center gap-2">
+        <Badge label={h.badge_label} />
+        {head && <span className="font-semibold">{head}</span>}
+      </div>
+      <div className="leading-snug">{h.title}</div>
+      {[h.subtitle, h.gz && h.gz !== head ? `GZ ${h.gz}` : '', h.date ? `Datum ${h.date}` : '', typeof h.meta?.snippet === 'string' ? h.meta.snippet : '']
+        .filter(Boolean)
+        .map((s, i) => (
+          <div key={i} className="text-xs leading-snug text-muted-foreground">
+            {s}
+          </div>
+        ))}
+      {h.web_url && (
+        <button className="flex items-center gap-1 text-xs text-muted-foreground underline" onClick={() => void window.ris.openExternal(h.web_url!)}>
+          <ExternalLink className="h-3 w-3" /> {h.web_url}
+        </button>
+      )}
+      <div className="flex flex-wrap gap-1.5 pt-2">
+        {(v || h.meta?.history) && d.extra && (
+          <>
+            {h.meta?.history && (
+              <Button size="xs" variant="outline" onClick={() => act('enter')}>
+                Aufklappen
+              </Button>
+            )}
+            {v && (
+              <Button size="xs" variant="outline" onClick={() => act('c')}>
+                <GitCompare /> Vergleich mit geltender <Kbd>c</Kbd>
+              </Button>
+            )}
+            <Button size="xs" variant="outline" onClick={() => act('d')}>
+              Diff zur vorigen <Kbd>d</Kbd>
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Results({ d }: { d: ResultsDialog }) {
+  const [filter, setFilter] = useState('')
+  const [value, setValue] = useState('')
+  const ws = words(filter)
+  const shown = useMemo(() => d.items.map((it, i) => ({ it, i })).filter(({ it }) => matchAll(haystack(it), ws)), [d.items, filter]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cur = shown.find((x) => `i${x.i}` === value) ?? shown[0]
+  const pick = (it: ResultItem) => {
+    if (d.extra?.(it, 'enter')) return
+    closeDialog(d.id)
+    if (d.onPick) d.onPick(it)
+    else pickResult(d, it)
+  }
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!cur || !d.extra) return
+    const key = e.key === 'ArrowRight' ? 'right' : e.key === ' ' ? 'space' : e.key
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey
+    // c / d act on versions while the filter is empty (otherwise they filter)
+    if (plain && (key === 'right' || ((key === 'c' || key === 'd' || key === 'space') && !filter))) {
+      if (d.extra(cur.it, key)) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+  }
+  return (
+    <Shell
+      id={d.id}
+      title={d.title}
+      className="max-w-5xl"
+      hints={
+        <span className="flex items-center gap-2">
+          {d.loading && <Loader2 className="h-3 w-3 animate-spin" />}
+          {d.loading ? 'lädt … · ' : ''}
+          {d.hints ?? 'Enter öffnen · ↑↓ wählen · tippen filtert · Esc schließen'}
+        </span>
+      }
+    >
+      <Command shouldFilter={false} value={cur ? `i${cur.i}` : ''} onValueChange={setValue} onKeyDown={onKeyDown} loop>
+        <Header>{d.title}</Header>
+        <CommandInput autoFocus value={filter} onValueChange={setFilter} placeholder="filtern …" />
+        <div className="grid h-[56vh] grid-cols-5">
+          <CommandList className="col-span-3 max-h-none border-r p-1">
+            <CommandEmpty>{d.loading ? 'lädt …' : filter ? 'Keine Treffer für den Filter' : 'Keine Treffer'}</CommandEmpty>
+            {shown.map(({ it, i }) => (
+              <CommandItem key={i} value={`i${i}`} onSelect={() => pick(it)} className="py-1">
+                <HitRow it={it} />
+              </CommandItem>
+            ))}
+          </CommandList>
+          <ScrollArea className="col-span-2 p-3">{cur && <Preview it={cur.it} d={d} />}</ScrollArea>
+        </div>
+      </Command>
+    </Shell>
+  )
+}
+
+// ====================================================================== projects
+
+function Projects({ id }: { id: number }) {
+  const lib = useApp((s) => s.lib)
+  const [name, setName] = useState('')
+  const [confirm, setConfirm] = useState(0)
+  const [value, setValue] = useState(`p${lib.active}`)
+  const del = (pid: number, pname: string) => {
+    if (confirm === pid) {
+      projectOp('delete', { id: pid })
+      setConfirm(0)
+    } else {
+      setConfirm(pid)
+      notify(`„${pname}“ löschen? Nochmal Entf drücken.`, 'warning')
+    }
+  }
+  return (
+    <Shell id={id} title="Projekte" className="max-w-lg" hints="Enter öffnen · Entf löschen (2×) · unten: neues Projekt · Esc schließen">
+      <Header>Projekte</Header>
+      <Command
+        value={value}
+        onValueChange={(v) => {
+          setValue(v)
+          setConfirm(0)
+        }}
+        onKeyDown={(e) => {
+          if ((e.key === 'Delete' || e.key === 'Backspace') && (e.target as HTMLElement).tagName !== 'INPUT') {
+            const p = lib.projects.find((x) => `p${x.id}` === value)
+            if (p) del(p.id, p.name)
+          }
+        }}
+        loop
+      >
+        <CommandList className="max-h-[40vh] p-1" tabIndex={0} autoFocus>
+          {lib.projects.map((p) => (
+            <CommandItem
+              key={p.id}
+              value={`p${p.id}`}
+              onSelect={() => {
+                closeDialog(id)
+                projectOp('open', { id: p.id })
+              }}
+            >
+              <span className={cn('h-2 w-2 rounded-full', p.id === lib.active ? 'bg-primary' : 'bg-transparent')} />
+              <span className={cn(p.id === lib.active && 'font-semibold')}>{p.name}</span>
+              <span className="text-xs text-muted-foreground">{p.count} Register</span>
+              <button
+                className={cn('ml-auto rounded p-1 hover:bg-background', confirm === p.id && 'text-destructive')}
+                title="Löschen (2× klicken)"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  del(p.id, p.name)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </CommandItem>
+          ))}
+        </CommandList>
+      </Command>
+      <form
+        className="flex gap-2 border-t p-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (name.trim()) {
+            closeDialog(id)
+            projectOp('new', { name: name.trim() })
+          }
+        }}
+      >
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Neues Projekt: Name + Enter" className="h-8" />
+        <Button size="sm" type="submit" disabled={!name.trim()}>
+          <Plus /> Anlegen
+        </Button>
+      </form>
+    </Shell>
+  )
+}
+
+// ====================================================================== highlights (m)
+
+function Highlights({ id, rows: initial }: { id: number; rows: HighlightRow[] }) {
+  const [rows, setRows] = useState(initial)
+  const [filter, setFilter] = useState('')
+  const [value, setValue] = useState('')
+  const ws = words(filter)
+  const shown = rows.filter((r) => matchAll(`${r.where} ${r.text}`.toLowerCase(), ws))
+  const cur = shown.find((r) => `m${r.id}` === value) ?? shown[0]
+  const remove = (r: HighlightRow) => {
+    setRows((x) => x.filter((y) => y.id !== r.id))
+    dropMark(r.id)
+    void rpc().call('marks_remove', { ids: [r.id] }).catch(() => {})
+  }
+  const open = (r: HighlightRow) => {
+    closeDialog(id)
+    const pid = get().focus
+    rpc()
+      .call<Opened>('highlight_open', { id: r.id })
+      .then((o) => applyOpened(pid, o))
+      .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+  }
+  return (
+    <Shell id={id} title="Markierungen" className="max-w-5xl" hints="Enter öffnen · Entf löschen · tippen filtert · Esc schließen">
+      <Command
+        shouldFilter={false}
+        value={cur ? `m${cur.id}` : ''}
+        onValueChange={setValue}
+        onKeyDown={(e) => {
+          if (e.key === 'Delete' && cur) {
+            e.preventDefault()
+            remove(cur)
+          }
+        }}
+        loop
+      >
+        <Header>Markierungen ({rows.length})</Header>
+        <CommandInput autoFocus value={filter} onValueChange={setFilter} placeholder="filtern …" />
+        <div className="grid h-[52vh] grid-cols-5">
+          <CommandList className="col-span-3 max-h-none border-r p-1">
+            <CommandEmpty>{rows.length ? 'Kein Treffer für den Filter' : 'Noch keine Markierungen. Im Text: Auswahl → 1-4 (oder Rechtsklick)'}</CommandEmpty>
+            {shown.map((r) => (
+              <CommandItem key={r.id} value={`m${r.id}`} onSelect={() => open(r)}>
+                <span className="h-3.5 w-3.5 shrink-0 rounded-sm" style={{ background: HL_DARK[Math.max(1, Math.min(4, r.color))] }} />
+                <span className="w-32 shrink-0 truncate font-semibold">{r.where}</span>
+                <span className="truncate">{r.text.replace(/\n/g, ' ')}</span>
+              </CommandItem>
+            ))}
+          </CommandList>
+          <ScrollArea className="col-span-2 p-3">
+            {cur && (
+              <div className="space-y-2 text-[13px]">
+                <div className="flex items-center gap-2">
+                  <span className="rounded px-1.5 text-xs font-semibold text-[#101010]" style={{ background: HL_DARK[Math.max(1, Math.min(4, cur.color))] }}>
+                    {HL_NAMES[Math.max(1, Math.min(4, cur.color))]}
+                  </span>
+                  <span className="font-semibold">{cur.where}</span>
+                </div>
+                <div className="whitespace-pre-wrap font-serif leading-relaxed">{cur.text}</div>
+                {cur.note && <div className="italic">{cur.note}</div>}
+                <div className="flex gap-1.5 pt-1">
+                  <Button size="xs" variant="outline" onClick={() => open(cur)}>
+                    Öffnen
+                  </Button>
+                  <Button size="xs" variant="outline" onClick={() => remove(cur)}>
+                    <Trash2 /> Löschen
+                  </Button>
+                </div>
+              </div>
+            )}
+          </ScrollArea>
+        </div>
+      </Command>
+    </Shell>
+  )
+}
+
+// ====================================================================== help (?)
+
+const QUICK_HELP: [string, string][] = [
+  ['RIS', '533 abgb · § 1295 ff ABGB · art 7 b-vg · abgb · 4 Ob 8/25t · Ra 2020/01/0001 · G 123/2020 · RS0014510 · ECLI:AT:… · bgbl i 87/2015 · jud zu 879 abgb'],
+  ['RV', 'rv 958 xxvii · 958 d.B. 27. GP · rv erbrechts-änderung'],
+  ['Findok', 'estr rz 102 · lstr · RV/3100783/2020 (BFG) · findok liebhaberei · bfg vermietung'],
+  ['EU', 'art 6 dsgvo · dsa · ai act · aeuv 267 · art 47 grc · vo 2016/679 · rl 2019/1937 · C-311/18 · sa C-311/18 · 32016R0679 · COM(2020) 825 · erwg 26 dsgvo · eu <Stichwort>'],
+  ['sonst', 'Jev (TypeSafe) wählt Art/Gesetz/§ aus, falls TYPESAFE_API_KEY gesetzt ist – sicher: öffnen, unsicher: Vorschläge, sonst Volltext']
+]
+
+function Help({ id }: { id: number }) {
+  const groups = useMemo(() => {
+    const m = new Map<HelpGroup, typeof COMMANDS>()
+    for (const c of COMMANDS) {
+      if (/^griff[2-9]$/.test(c.id) || c.id === 'focusCycleBack') continue
+      const keys = [...keysFor(c, platform), ...(c.display ?? [])]
+      if (!keys.length) continue
+      m.set(c.group, [...(m.get(c.group) ?? []), c])
+    }
+    return [...m.entries()]
+  }, [])
+  return (
+    <Shell id={id} title="Tastenkürzel" className="max-w-4xl" hints="Esc schließt · alles auch per Rechtsklick und Menü · F2 / Befehle listet alle Befehle">
+      <Header>Tastenkürzel</Header>
+      <ScrollArea className="h-[70vh]">
+        <div className="columns-2 gap-8 p-4 text-[13px]">
+          <div className="mb-4 break-inside-avoid">
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Quick Search ({shortcutHint('quickSearch', platform)})</div>
+            {QUICK_HELP.map(([k, v]) => (
+              <div key={k} className="flex gap-2 py-0.5">
+                <span className="w-12 shrink-0 font-semibold">{k}</span>
+                <span className="text-muted-foreground">{v}</span>
+              </div>
+            ))}
+          </div>
+          {groups.map(([g, cmds]) => (
+            <div key={g} className="mb-4 break-inside-avoid">
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">{g}</div>
+              {cmds.map((c) => (
+                <div key={c.id} className="flex items-start gap-2 py-0.5">
+                  <span className="flex w-36 shrink-0 flex-wrap gap-1">
+                    {(c.id === 'griff1' ? [platform === 'mac' ? 'cmd+1' : 'alt+1'] : [...keysFor(c, platform), ...(c.display ?? [])]).slice(0, 3).map((k) => (
+                      <Kbd key={k}>{c.id === 'griff1' ? formatKey(k, platform) + ' … 9' : formatKey(k, platform)}</Kbd>
+                    ))}
+                  </span>
+                  <span>
+                    {c.id === 'griff1' ? 'Register 1–9 öffnen' : c.title.replace(/ …$/, '')}
+                    {c.help && <span className="text-muted-foreground"> – {c.help}</span>}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className="mb-4 break-inside-avoid text-muted-foreground">
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Maus</div>
+            Klick setzt den Cursor (Absatz) · Ziehen markiert · Rechtsklick: Markieren, Verweise, Fassungen, Judikatur, Beobachten, Browser, Split ·
+            Inhaltsverzeichnis/Griffband: Klick öffnet, Rechtsklick für mehr
+          </div>
+        </div>
+      </ScrollArea>
+    </Shell>
+  )
+}
+
+// ====================================================================== palette (F2)
+
+function Palette({ id }: { id: number }) {
+  const [q, setQ] = useState('')
+  const ws = words(q)
+  const cmds = COMMANDS.filter((c) => !c.noPalette && matchAll(`${c.title} ${c.help ?? ''}`.toLowerCase(), ws))
+  return (
+    <Shell id={id} title="Befehle" className="max-w-xl" hints="Enter ausführen · tippen filtert · Esc schließen">
+      <Command shouldFilter={false} loop>
+        <CommandInput autoFocus value={q} onValueChange={setQ} placeholder="Befehl …" />
+        <CommandList className="max-h-[55vh] p-1">
+          <CommandEmpty>Kein Befehl</CommandEmpty>
+          {cmds.map((c) => (
+            <CommandItem
+              key={c.id}
+              value={c.id}
+              onSelect={() => {
+                closeDialog(id)
+                run(c.id)
+              }}
+            >
+              <span className="font-medium">{c.title}</span>
+              {c.help && <span className="truncate text-xs text-muted-foreground">{c.help}</span>}
+              <CommandShortcut>{shortcutHint(c.id, platform)}</CommandShortcut>
+            </CommandItem>
+          ))}
+        </CommandList>
+      </Command>
+    </Shell>
+  )
+}
+
+// ====================================================================== Stichtag (D)
+
+function DateDialog({ id, pane }: { id: number; pane: number }) {
+  const [text, setText] = useState('')
+  const [err, setErr] = useState('')
+  return (
+    <Shell id={id} title="Fassung zum Stichtag" className="max-w-md" hints="Enter öffnen · Esc schließen">
+      <Header>Fassung zum Stichtag</Header>
+      <form
+        className="space-y-2 p-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const m = lawAt(pane, text)
+          if (m) setErr(m)
+          else closeDialog(id)
+        }}
+      >
+        <Input autoFocus value={text} onChange={(e) => (setText(e.target.value), setErr(''))} placeholder="TT.MM.JJJJ, z. B. 01.01.2015" />
+        <div className="text-xs text-muted-foreground">Das Gesetz in der an diesem Tag geltenden Fassung, am selben §.</div>
+        {err && <div className="text-xs font-semibold text-destructive">{err}</div>}
+      </form>
+    </Shell>
+  )
+}
+
+// ====================================================================== Strg+G
+
+function Jump({ id, pane }: { id: number; pane: number }) {
+  const p = useApp((s) => s.panes.find((x) => x.id === pane))
+  const [text, setText] = useState('')
+  const [targets, setTargets] = useState<FindTarget[]>([])
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const ac = useRef<AbortController | null>(null)
+  const key = p?.session?.key
+  useEffect(() => {
+    ac.current?.abort()
+    if (!text.trim() || !key) {
+      setTargets([])
+      return
+    }
+    const c = new AbortController()
+    ac.current = c
+    setBusy(true)
+    rpc()
+      .call<FindTarget[]>('session_find', { key, text }, { signal: c.signal })
+      .then((ts) => !c.signal.aborted && setTargets(ts))
+      .catch((e) => !isCancel(e) && setStatus(errText(e)))
+      .finally(() => !c.signal.aborted && setBusy(false))
+    return () => c.abort()
+  }, [text, key])
+  return (
+    <Shell id={id} title="Springen" className="max-w-xl" hints="tippen filtert · ↑↓ wählen · Enter öffnen · Esc schließen" onClose={() => ac.current?.abort()}>
+      <Command shouldFilter={false} loop>
+        <Header>Springen · {p?.session?.law.label}</Header>
+        <CommandInput
+          autoFocus
+          value={text}
+          onValueChange={setText}
+          placeholder="1295 · § 5a · Art. 7 · Wort aus der Überschrift"
+          right={busy ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
+        />
+        {status && <div className="px-3 py-1 text-xs text-muted-foreground">{status}</div>}
+        <CommandList className="max-h-[50vh] p-1">
+          {text.trim() && !busy && <CommandEmpty>Keine Bestimmung gefunden</CommandEmpty>}
+          {targets.map((t) => (
+            <CommandItem
+              key={`${t.index}`}
+              value={`t${t.index}`}
+              onSelect={() => {
+                closeDialog(id)
+                jumpTo(pane, t.index, -1, 0, null)
+              }}
+            >
+              {t.label}
+            </CommandItem>
+          ))}
+        </CommandList>
+      </Command>
+    </Shell>
+  )
+}
+
+// ====================================================================== watchlist (Strg+W)
+
+function Watchlist({ id }: { id: number }) {
+  const watches = useApp((s) => s.watches)
+  const changed = useApp((s) => s.watchChanged)
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const cur: Watch | undefined = watches.find((w) => `w${w.id}` === value) ?? watches[0]
+  const check = () => {
+    setBusy(true)
+    void watchCheck(true).finally(() => setBusy(false))
+  }
+  return (
+    <Shell
+      id={id}
+      title="Watchlist"
+      className="max-w-3xl"
+      hints="Enter → Diff/öffnen · s gesehen · Entf entfernen · r jetzt prüfen · Esc schließen"
+    >
+      <Command
+        value={cur ? `w${cur.id}` : ''}
+        onValueChange={setValue}
+        onKeyDown={(e) => {
+          if (!cur) return
+          if (e.key === 'Delete' || e.key === 'Backspace') watchRemove(cur.id)
+          else if (e.key === 's') void watchSeen(cur.id)
+          else if (e.key === 'r') check()
+          else return
+          e.preventDefault()
+        }}
+        loop
+      >
+        <Header
+          right={
+            <Button size="xs" variant="ghost" onClick={check} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} jetzt prüfen
+            </Button>
+          }
+        >
+          {changed ? `Watchlist · ${changed} geändert seit letztem Besuch` : 'Watchlist'}
+        </Header>
+        <CommandList className="max-h-[55vh] p-1" tabIndex={0} autoFocus>
+          <CommandEmpty>Noch nichts beobachtet. Im Text: W (§) · Befehle → „Gesetz beobachten“</CommandEmpty>
+          {watches.map((w) => (
+            <CommandItem key={w.id} value={`w${w.id}`} onSelect={() => watchOpen(get().focus, w)}>
+              <span className="w-14 shrink-0">{w.changed && <Badge label="Watch" />}</span>
+              <span className="w-40 shrink-0 truncate font-semibold">{w.label}</span>
+              <span className="truncate text-muted-foreground">{w.detail || (w.kind === 'law' ? `ganzes Gesetz · ${w.current}` : 'unverändert')}</span>
+              <span className="ml-auto flex gap-1">
+                <button className="rounded px-1 text-xs hover:bg-background" title="gesehen (s)" onClick={(e) => (e.stopPropagation(), void watchSeen(w.id))}>
+                  gesehen
+                </button>
+                <button className="rounded p-1 hover:bg-background" title="entfernen (Entf)" onClick={(e) => (e.stopPropagation(), watchRemove(w.id))}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            </CommandItem>
+          ))}
+        </CommandList>
+      </Command>
+    </Shell>
+  )
+}
+
+// ====================================================================== settings
+
+function Settings({ id }: { id: number }) {
+  const theme = useApp((s) => s.theme)
+  const serif = useApp((s) => s.serif)
+  const width = useApp((s) => s.readerWidth)
+  const cmp = useApp((s) => s.cmpLayout)
+  const [start, setStart] = useState(setting('start_search') !== '0')
+  const [st, setSt] = useState<{ repo: string; repoFrom: string; command: string } | null>(null)
+  useEffect(() => {
+    void window.ris.status().then(setSt)
+  }, [])
+  const save = (key: string, value: string) => void rpc().call('set_setting', { key, value }).catch(() => {})
+  const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+    <div className="flex items-center justify-between gap-4 py-2">
+      <span className="text-[13px]">{label}</span>
+      <div className="flex items-center gap-1">{children}</div>
+    </div>
+  )
+  const Choice = ({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) => (
+    <Button size="xs" variant={on ? 'secondary' : 'ghost'} className={cn(on && 'ring-1 ring-ring/50')} onClick={onClick}>
+      {children}
+    </Button>
+  )
+  return (
+    <Shell id={id} title="Einstellungen" className="max-w-lg" hints="gespeichert in ris.db – gilt auch für die TUI (Theme, Vergleich, Start mit Suche)">
+      <Header>Einstellungen</Header>
+      <div className="divide-y px-4 py-1">
+        <Row label="Darstellung">
+          <Choice on={theme === 'light'} onClick={() => setMode('light', false)}>
+            hell
+          </Choice>
+          <Choice on={theme === 'dark'} onClick={() => setMode('dark', false)}>
+            dunkel
+          </Choice>
+          <Choice on={theme === 'auto'} onClick={() => setMode('auto', false)}>
+            automatisch
+          </Choice>
+        </Row>
+        <Row label="Leseschrift">
+          <Choice on={serif} onClick={() => (set({ serif: true }), save('desktop_font', 'serif'))}>
+            Serif
+          </Choice>
+          <Choice on={!serif} onClick={() => (set({ serif: false }), save('desktop_font', 'sans'))}>
+            Sans
+          </Choice>
+        </Row>
+        <Row label={`Textbreite (Zeichen, ris_width): ${width}`}>
+          <input
+            type="range"
+            min={60}
+            max={140}
+            step={4}
+            value={width}
+            onChange={(e) => set({ readerWidth: Number(e.target.value) })}
+            onMouseUp={(e) => save('ris_width', (e.target as HTMLInputElement).value)}
+            onKeyUp={(e) => save('ris_width', (e.target as HTMLInputElement).value)}
+          />
+        </Row>
+        <Row label="Fassungsvergleich">
+          <Choice on={cmp === 'side'} onClick={() => (set({ cmpLayout: 'side' }), save('compare_layout', 'side'))}>
+            side-by-side
+          </Choice>
+          <Choice on={cmp === 'markup'} onClick={() => (set({ cmpLayout: 'markup' }), save('compare_layout', 'markup'))}>
+            Markup
+          </Choice>
+        </Row>
+        <Row label="Beim Start Quick Search öffnen">
+          <Switch
+            checked={start}
+            onCheckedChange={(v) => {
+              setStart(v)
+              save('start_search', v ? '1' : '0')
+            }}
+          />
+        </Row>
+        <div className="space-y-1 py-2 text-xs text-muted-foreground">
+          <div>
+            Repo: <span className="font-mono">{st?.repo || '–'}</span> {st?.repoFrom && `(${st.repoFrom})`}
+          </div>
+          <div className="truncate">
+            Bridge: <span className="font-mono">{st?.command}</span>
+          </div>
+          <div className="truncate">Daten: <span className="font-mono">{get().hello?.db}</span></div>
+          <div className="flex gap-2 pt-1">
+            <Button size="xs" variant="outline" onClick={() => void window.ris.chooseRepo().then((s) => (setSt(s), s.alive && location.reload()))}>
+              Repo wählen …
+            </Button>
+            <Button size="xs" variant="outline" onClick={() => run('bridgeRestart')}>
+              <RefreshCw /> Bridge neu starten
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Shell>
+  )
+}
+
