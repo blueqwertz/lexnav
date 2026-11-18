@@ -181,7 +181,7 @@ class Bridge:
         "open_law_name", "references", "open_doc", "session_open", "session_docs", "session_toc",
         "session_headings", "session_prefetch", "session_find", "session_search",
         "doc_search", "marks_add", "marks_remove", "highlights_all", "highlight_open", "projects",
-        "project_add_current", "item_open", "item_move", "context", "remember_law",
+        "project_add_current", "item_open", "item_move", "item_copy", "context", "remember_law",
         "record_position",
         # BGBl / Fassungen / Judikatur / Watchlist
         "norm_info", "norm_history", "norm_version", "norm_diff", "law_at", "judikatur",
@@ -728,6 +728,20 @@ class Bridge:
     async def op_item_move(self, data, emit):
         self.store.project_move(int(data["id"]), int(data["delta"]))
         return self.library()
+
+    async def op_item_copy(self, data, emit):
+        """Griffband → another project (desktop context menu): copy the register, with
+        move=true also remove it here. The active project stays."""
+        r = self.store.db.execute("SELECT * FROM project_items WHERE id=?", (int(data["id"]),)).fetchone()
+        if r is None:
+            raise KeyError("Register nicht gefunden")
+        pid = int(data["project"])
+        if not self.store.db.execute("SELECT 1 FROM projects WHERE id=?", (pid,)).fetchone():
+            raise KeyError("Projekt nicht gefunden")
+        self.store.project_add(pid, r["kind"], r["ref"], r["label"], r["title"])
+        if data.get("move") and pid != r["project_id"]:
+            self.store.project_remove(r["id"])
+        return dict(self.library(), added=r["label"], ref=r["ref"])
 
     # ---- BGBl, Fassungen, Judikatur, Watchlist
     async def op_norm_info(self, data, emit):

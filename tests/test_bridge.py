@@ -232,6 +232,23 @@ async def test_projects_and_items(monkeypatch):
     assert all("count" in p for p in lib["projects"])
 
 
+async def test_item_copy_and_move_to_other_project():
+    b = make_bridge()
+    law = law_fixture(b, failing=())
+    res = await b.session_open(law)
+    lib = await b.dispatch("project_add_current", {"key": res["session"]["key"]}, None)
+    home, item = lib["active"], lib["items"][0]["id"]
+    other = (await b.dispatch("projects", {"op": "new", "name": "Steuer"}, None))["active"]
+    await b.dispatch("projects", {"op": "open", "id": home}, None)
+    lib = await b.dispatch("item_copy", {"id": item, "project": other}, None)
+    assert lib["active"] == home and [i["ref"] for i in lib["items"]] == ["1"]   # copy: stays here
+    assert [i.ref for i in b.store.project_items(other)] == ["1"]
+    lib = await b.dispatch("item_copy", {"id": item, "project": other, "move": True}, None)
+    assert lib["items"] == [] and len(b.store.project_items(other)) == 1         # no duplicate
+    with pytest.raises(KeyError):
+        await b.dispatch("item_copy", {"id": 999, "project": other}, None)
+
+
 # ---------------------------------------------------------------------- Strg+F: whole law
 def whole_law(bridge: Bridge):
     law = LawRef("9", "TG", "Testgesetz")
