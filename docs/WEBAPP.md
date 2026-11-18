@@ -277,7 +277,6 @@ die sichtbaren Dokumente erneut, damit der Reader wieder weitere Abschnitte lade
 ## Offen für spätere Schritte
 
 - W.3: genaue Allow-Liste der Ops, Messung Speicher je Verbindung, Werte der Lastgrenze.
-- W.8: OWASP-ASVS-Stufe-1-Prüfliste in diesem Dokument.
 - Sync Desktop ↔ Web (Anmeldung in der Desktop-App mit dem Konto): nach Phase 3, optional.
 
 ## W.4 mit lokalem Mail-Empfänger starten
@@ -341,3 +340,36 @@ HTTPS-Instanz mit diesem Build verwenden.
    während die bisherige App installiert ist. LexNav in den Vordergrund
    holen, bei Bedarf die Schnellsuche schließen und „Neue Version – neu laden“
    wählen. Nach dem Neuladen erneut offline starten und § 879 lesen.
+
+## W.8 Sicherheitsprüfung
+
+Prüfliste für den Umfang aus dem Launchplan, orientiert an [OWASP ASVS 5.0.0,
+Stufe 1](https://asvs.owasp.org/).
+
+| Bereich | Nachweis im Repository |
+| --- | --- |
+| Anmeldung und Sitzungen (V6/V7) | `test_accounts.py` prüft Zustimmung, einmalige Nutzung und Ablauf der Mail-Links, Cookie-Attribute, Abmeldung und Sitzungsablauf. Tokens liegen gehasht in SQLite. Der WebSocket prüft den Origin und beendet widerrufene Sitzungen. |
+| Berechtigungen und Datentrennung (V8) | `test_web.py` prüft die RPC-Freigaben und parallele Konten mit separaten SQLite-Dateien. `test_accounts.py` prüft kontogebundenen Export und Löschung. Neue Core-Operationen benötigen einen expliziten Eintrag in `WEB_OPS`. |
+| Eingaben und Quellen (V2/V4) | Kontoformulare begrenzen Typ, Origin, Größe und Felder. RPC begrenzt die Nachrichtengröße und prüft die Struktur. Der gemeinsame HTTP-Transport prüft jede Anfrage einschließlich Redirects auf den fest gelisteten HTTPS-Host und Port 443. `test_web.py` prüft den Transport und die RPC-Grenzen. |
+| Rate-Limits (V2) | Tests decken IP-, Konto-, Verbindungs- und Mail-Limits ab. `scripts/loadtest_web.py` misst Abrufrate und Parallelität je Rechtsquelle mit lokalen Transporten. |
+| Browser (V3) | HTTP-CSP für die App erlaubt Skripte und WebSocket-Verbindungen vom eigenen Origin. Inline-Stile bleiben für das Layout erlaubt. Kontoantworten tragen `no-store`; der Service Worker speichert nur die öffentliche App-Hülle. Der Offline-Speicher nutzt eine Projektion öffentlicher Dokumentdaten. |
+| Transport und Geheimnisse (V12/V13/V16) | Caddy terminiert TLS, setzt HSTS und sperrt öffentliche Metriken. Der Anwendungscontainer veröffentlicht keinen eigenen Port. STARTTLS prüft Zertifikat und Hostname des Relays. Konto- und Webserver-Tests prüfen den Umgang mit Sitzungen sowie die Ausgabe sanitierter Fehler und Metriken. |
+| Abhängigkeiten (V15) | Der Image-Workflow führt `pip-audit` für die gesperrten Python-Web-Abhängigkeiten und `pnpm audit --prod` für den Renderer aus. |
+
+Lokal bestanden 264 Python-Tests und je 59 Renderer-Tests im Web- und
+Electron-Modus. Chromium lud den Produktionsbuild mit Service Worker und
+erfolgreichem WebSocket-Aufruf ohne CSP-Verletzung. Im Lasttest mit 50 Nutzern
+wurden 150 von 150 Anfragen beantwortet. Jede Quelle blieb bei höchstens
+5 Abrufstarts pro Sekunde und 4 parallelen Abrufen. Beide Abhängigkeitsaudits
+meldeten keine bekannten Schwachstellen.
+
+### Ausstehende Nachweise für gehostetes Staging
+
+- Das bereitgestellte Image und die Caddy-Konfiguration am freigegebenen HTTPS-Ziel
+  prüfen. Dazu gehören vertrauenswürdiges Zertifikat, HSTS, Origin-Prüfung,
+  private Metriken und Quellabrufe einschließlich realer Redirects.
+- Magic-Link-Zustellung mit dem freigegebenen SMTP-Relay prüfen. Mit zwei Testkonten
+  Abmeldung, Datenisolierung und Offline-Verhalten unter Safari und Chrome bestätigen.
+- Ausgehende Firewall-Regeln sowie Zugriff und Ablage für Betriebsgeheimnisse,
+  Logs und Backups am Zielhost belegen. Die Voraussetzungen für den Zielhost stehen
+  in [WEB-OPERATIONS.md](WEB-OPERATIONS.md#abnahme-für-gehostetes-staging-und-produktion).
