@@ -1,7 +1,7 @@
 # ris-navigator – Design
 
 Schneller Laptop-Zugang zum österreichischen RIS (OGD-API v2.6): Gesetze, Entscheidungen,
-BGBl, Regierungsvorlagen. Terminal-App (TUI) auf einem Python-Kern.
+BGBl, Regierungsvorlagen. Terminal-App (TUI) und Desktop-App (Electron) auf einem Python-Kern.
 
 ## Repo-Layout (uv-Workspace)
 
@@ -22,6 +22,7 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   service.py            # Fassade: resolve(), open_law(), prefetch, …
   history.py            # Änderungs-BGBl je §, Fassungen, Diff, Stichtag, Judikatur zum §, Watchlist
   bridge.py             # JSON-RPC über stdin/stdout für die Frontends (python -m ris_core.bridge)
+apps/desktop/           # Desktop-App: Electron (main: Bridge-Prozess, IPC, Menü) + React/shadcn (renderer)
 apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Binary ris
   cmd/ris               # Start: Repo finden, Bridge starten, Programm laufen lassen
   internal/rpc          # Bridge-Client (Prozess, Requests, Events, Cancel) + Datentypen
@@ -56,6 +57,34 @@ apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Bina
   gelegt. Jeder Bridge-Aufruf ist ein `tea.Cmd`, Ergebnisse kommen als Nachricht zurück.
   Der **Cursor** bestimmt den aktuellen § (TOC-Zeile, Kopfzeile, gemerkte Leseposition);
   Scrollen zieht den Cursor in den sichtbaren Bereich nach.
+
+### Desktop-App (`apps/desktop`)
+
+```
+ renderer (React)  ──invoke/send──▶  preload (contextBridge)  ──IPC──▶  main  ──stdin──▶  bridge
+   Rpc: rid, Events, Abort/Timeout   ◀── bridge:event {rid, event} ──   BridgeClient  ◀─stdout──
+```
+
+* **Main** (`src/main`): `BridgeClient` (wie `rpc/client.go`: Request-IDs, Events, `{"cancel"}`,
+  letzte stderr-Zeile beim Absturz), Repo-Auflösung wie die TUI, natives Menü aus der Keymap,
+  externe Links nur im Browser. Kein eigener Kern: alles Fachliche bleibt in `ris_core`.
+* **Renderer** (`src/renderer/src`): ein zustand-Store mit 1–2 `Pane`s (wie `pane` in der TUI:
+  Sitzung/Einzeldokument, geladene Teile, Cursor, Fassungsansicht, Strg+F, Ladezähler). Jede
+  Aktion bekommt die Pane-ID; Antworten gehen an diese Pane (`updatePane` ist ein No-op für eine
+  geschlossene Seite). Die Abläufe sind Ports von `flows.go`/`features.go`/`find.go`
+  (`features/*.ts`), die Strg+F-Buchhaltung ist reine Logik (`lib/find.ts`).
+* **Reader:** virtualisierte Liste über *alle* Bestimmungen der Sitzung, Zeile = Block bzw.
+  Platzhalter je ungeladenem Teil; sichtbare Platzhalter laden per `session_docs` (≤ 8 je Aufruf,
+  keine Doppelanfragen); ändern sich Zeilen oberhalb, hält ein Scroll-Anker die Ansicht. Der
+  Cursor ist ein Absatz und folgt dem Scrollen; sein § ist der aktuelle (TOC, Titel, `pos:*`).
+  Jeder Block rendert genau seinen Text (Spans für fett/Marker/Diff/Treffer), DOM-Auswahl-Offsets
+  sind daher Block-Offsets in UTF-16 (`hello {"units": "utf16"}`). Side-by-side = Zeilenpaare
+  (zwei Spalten in einer Zeile → Absätze immer gleich hoch).
+* **Keymap** (`src/shared/keymap.ts`): einzige Quelle für Tasten (TUI + ⌘), Hilfe, Palette,
+  Menü-Accelerators. Auf dem Mac registriert das Menü nur ⌘-Kombinationen (Einzeltasten könnten
+  sonst beim Tippen auslösen); die Tasten verarbeitet der Renderer, ein Menüklick direkt nach
+  derselben Taste wird ignoriert.
+* Bridge-Ergänzung für die GUI: `item_copy` (Register in ein anderes Projekt kopieren/verschieben).
 
 ## Quick Search – Prinzip
 

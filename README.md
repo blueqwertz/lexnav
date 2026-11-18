@@ -2,7 +2,7 @@
 
 Schneller Zugang zum österreichischen Rechtsinformationssystem (RIS, OGD-Schnittstelle v2.6)
 am Laptop: Gesetze, Entscheidungen, BGBl, Regierungsvorlagen, Findok, EU-Recht.
-Verfügbar als Terminal-App (TUI).
+Verfügbar als Terminal-App (TUI) und als Desktop-App (Electron).
 Design: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Terminal-App (`ris`, Go + Bubble Tea)
@@ -27,6 +27,48 @@ Daten (Cache, Markierungen, Projekte, Watchlist): `~/.local/share/ris-navigator/
 (anders: `RIS_NAVIGATOR_DB=/pfad/ris.db`).
 
 Tests: `uv run pytest -q` (Kern, Bridge) · `cd apps/tui && go test ./... && go vet ./...`.
+
+## Desktop-App (`apps/desktop`, Electron + React + shadcn/ui)
+
+Gleicher Funktionsumfang wie die TUI (Abgleich: [docs/DESKTOP-PARITY.md](docs/DESKTOP-PARITY.md)),
+gleiche Bridge, gleiche Daten (`ris.db`, Theme, Split, Vergleichsansicht – beide Apps sehen denselben
+Stand). Voraussetzungen: [uv](https://docs.astral.sh/uv/) (Kern), Node ≥ 20 und pnpm.
+
+```bash
+uv sync                                   # Kern + Bridge (einmal, im Repo)
+cd apps/desktop && pnpm i && pnpm dev     # Entwicklung (Hot Reload)
+pnpm build && pnpm start                  # gebaute App starten
+pnpm package                              # entpackte App in dist/ (mac: dist/mac*/RIS Navigator.app)
+pnpm dist                                 # Installer: dmg/zip (mac), AppImage (Linux), nsis (Windows); unsigniert
+```
+
+Der Main-Prozess startet die Bridge wie die TUI (`uv run --project <repo> python -m ris_core.bridge`)
+und reicht Requests, Streaming-Events und Abbrüche per IPC an die Oberfläche durch
+(`contextIsolation`, Sandbox, kein `nodeIntegration`). Repo: `--repo DIR` > `RIS_NAVIGATOR_REPO` >
+gesucht ab dem App-Verzeichnis bzw. Arbeitsverzeichnis > zuletzt im Dialog gewählt (Einstellungen →
+„Repo wählen …“, nötig, wenn die gepackte App außerhalb des Repos liegt). Eigener Bridge-Befehl:
+`--bridge "…"` bzw. `RIS_BRIDGE=…`. Eine aus dem Finder gestartete App findet `uv` auch unter
+`~/.local/bin` und `/opt/homebrew/bin`.
+
+Bedienung: alle TUI-Tasten (siehe unten), wo sie in einer GUI Sinn ergeben – Einzeltasten nur,
+wenn kein Eingabefeld den Fokus hat –, auf dem Mac zusätzlich ⌘: `⌘K` Suche, `⌘F` im Dokument
+suchen (`⌘G`/`⇧⌘G` weiter/zurück), `⌘L` zu § springen, `⌘P` Projekte, `⌘1…9` Register,
+`⌘W` Register bzw. Split-Seite schließen (nie das Fenster), `⌘,` Einstellungen, `⇧⌘P`/`F2` Befehle,
+`⌘B` Inhaltsverzeichnis, `⇧⌘B` Seitenleiste, `⌥⌘B` rechte Leiste, `⇧⌘D` Split. `?` zeigt alle Tasten
+(aus derselben Keymap wie Menü und Palette). Alles geht auch per Maus: Rechtsklick im Text
+(markieren, Verweise, Fassungen, Judikatur, beobachten, Browser, in Split öffnen …), im
+Inhaltsverzeichnis und im Griffband, Menüleiste, Buttons mit Tooltips.
+
+Der Reader zeigt das **ganze Gesetz als einen Textstrom**: jede Bestimmung steht an ihrem Platz,
+noch nicht geladene erscheinen als Platzhalter und laden beim Hineinscrollen (vor- und rückwärts);
+das Inhaltsverzeichnis folgt dem Cursor-Absatz. Gleiches gilt für Findok-Richtlinien,
+Regierungsvorlagen und EU-Rechtsakte.
+
+Tests: `pnpm typecheck && pnpm lint && pnpm test` (vitest: Keymap, Bridge-Client gegen eine
+Fake-Bridge, RPC, Text-Rendering, Strg+F-Logik, Abläufe/Split mit Fake-Bridge) ·
+`RIS_SMOKE=1 pnpm smoke` (Client gegen die echte Bridge, Netz nötig) ·
+`test/smoke-electron.sh <dir>` (ganze App headless, offscreen, mit Screenshots; nur zur Kontrolle
+auf Rechnern ohne Bildschirm – `RIS_NAVIGATOR_DB` auf eine Kopie setzen).
 
 ## Quick Search (`/` oder `Strg+K`)
 
@@ -187,5 +229,6 @@ werden sie im neuen Text wiedergefunden.
 packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI,
                     Historie/Watchlist, JSON-RPC-Bridge (python -m ris_core.bridge)
 apps/tui           Terminal-App in Go (Bubble Tea), Binary ris
+apps/desktop       Desktop-App (Electron + React + shadcn/ui), pnpm
 tests/              pytest (offline; Netz-Smoke-Tests: uv run pytest -m network)
 ```
