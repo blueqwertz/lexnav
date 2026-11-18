@@ -28,8 +28,11 @@ setzt ein Relay voraus, das die Hostverbindung ohne SMTP-Login annimmt.
 
 ## CI, Auslieferung und Rücksprung
 
-GitHub Actions baut bei Push auf `main` und bei `v*`-Tags ein Image mit
-dem gemeinsamen Renderer, dem gelockten Python-Kern und den Lizenztexten.
+LexNav CI prüft jeden Push auf `main` und jeden Pull Request gegen `main`
+mit Python- und Renderer-Tests, Typprüfung und Web-Build.
+Der Workflow `LexNav web image` baut bei `v*`-Tags und bei manueller
+Ausführung ein Image mit dem gemeinsamen Renderer, dem gelockten
+Python-Kern und den Lizenztexten.
 Der ARM64-Runner baut für die Architektur des aktuellen Arbeitsservers.
 Der Job prüft `/health`, die Startseite und `/drittlizenzen`, exportiert
 das Image als sieben Tage verfügbares Workflow-Artefakt. Es heißt
