@@ -153,8 +153,11 @@ und ihr Dokument. Overlays (Suche, Verweise, F2, Hilfe) gehören zur aktiven Sei
 der Bridge landet immer auf der Seite, die gefragt hat, auch wenn der Fokus inzwischen
 gewechselt hat. Das Mausrad scrollt die Seite unter dem Zeiger.
 
-Im Split gibt es kein Inhaltsverzeichnis, kein Griffband und keine Zusammenfassung – beide
-Spalten brauchen den Platz. Ein Fassungsvergleich side-by-side ist in einer Hälfte zu schmal
+Im Split gibt es kein Griffband und keine Zusammenfassung – beide Spalten brauchen den Platz.
+**Jede Seite hat ihr eigenes Inhaltsverzeichnis** links neben ihrem Text, das dem Cursor dieser
+Seite folgt (Klick springt in dieser Seite), sofern der Text daneben noch mindestens 60 Spalten
+hat (ab etwa 175 Spalten Terminalbreite); sonst wird es automatisch ausgeblendet und beim
+Breiterziehen wieder eingeblendet. `Strg+B` blendet es aus/ein. Ein Fassungsvergleich side-by-side ist in einer Hälfte zu schmal
 und erscheint als Markup (erst ab 201 Spalten bleibt side-by-side). `t` schließt den Split: die
 aktive Seite bleibt, alles andere ist wie vorher. Ab 60 Spalten verfügbar. Offener Split und die
 Dokumente beider Seiten werden gemerkt (Setting `split`) und beim nächsten Start

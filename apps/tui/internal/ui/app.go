@@ -203,8 +203,9 @@ func (a *App) geom() geometry {
 		g.sumW = 0
 	}
 	if a.split() { // split view: two readers, no Griffband / TOC / summary
-		g.griffW, g.tocW, g.sumW = 0, 0, 0
-		g.readerW = a.paneWidth(a.paneIdx(a.pane))
+		i := a.paneIdx(a.pane)
+		g.griffW, g.tocW, g.sumW = 0, a.splitTOCW(i), 0 // per-side TOC only when there is room
+		g.readerW = a.paneWidth(i) - a.textX(i)
 		return g
 	}
 	if a.reader.Side != nil { // side-by-side: both columns need the room
@@ -419,10 +420,11 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 		return a.SetMode("dark")
 	case "ctrl+b":
-		if a.split() {
-			return a.toastCmd("", "Split-Ansicht ohne Inhaltsverzeichnis – t schließt den Split", "info")
-		}
 		a.tocHidden = !a.tocHidden
+		if a.split() && !a.tocHidden && a.splitTOCW(a.paneIdx(a.pane)) == 0 {
+			return a.toastCmd("", fmt.Sprintf("Split-Ansicht: Inhaltsverzeichnis erst ab %d Spalten (Text je Seite ≥ %d)",
+				2*(splitTOCMin+1+2+splitTextMin)+1, splitTextMin), "info")
+		}
 		if a.tocHidden && a.focus == "toc" {
 			a.focus = "reader"
 		}
@@ -614,6 +616,9 @@ func (a *App) afterMove() tea.Cmd {
 func (a *App) syncTOC(force bool) {
 	g := a.geom()
 	h := max(1, g.mainH-1)
+	if a.split() {
+		h = max(1, g.mainH-2) // below the side's title row
+	}
 	if a.session != nil {
 		a.toc.N = len(a.session.Entries)
 		p := a.reader.CursorPart()

@@ -76,9 +76,9 @@ func TestSplitOpenCloseNoTOC(t *testing.T) {
 	if a.geom().tocW != 0 || a.geom().griffW != 0 {
 		t.Fatal("TOC / Griffband in the split")
 	}
-	drive(t, a, key("ctrl+b"))
-	if !strings.Contains(a_toasts(a), "ohne Inhaltsverzeichnis") {
-		t.Fatal("Strg+B in the split: no hint")
+	drive(t, a, key("ctrl+b"), key("ctrl+b")) // off, on again: too narrow at 120 → hint
+	if a.tocHidden || !strings.Contains(a_toasts(a), "Inhaltsverzeichnis erst ab 175 Spalten") {
+		t.Fatalf("Strg+B in the narrow split: %v %s", a.tocHidden, a_toasts(a))
 	}
 	assertFits(t, a)
 
@@ -350,5 +350,62 @@ func TestTeaSplit(t *testing.T) {
 	final := tm.FinalModel(t, teatest.WithFinalTimeout(5*time.Second)).(*App)
 	if final.split() || curSection(final) != "§ 239" {
 		t.Fatalf("after close: split %v %s", final.split(), curSection(final))
+	}
+}
+
+// Wide enough (text per side ≥ 60 columns beside a TOC): each side has its own TOC left of its
+// text, following that side's cursor; narrower → hidden, wider again → back. Strg+B hides both.
+func TestSplitTOCPerSide(t *testing.T) {
+	f := newFake()
+	f.withStPO()
+	a := newTestApp(f, 180, 40)
+	openStPO(t, f, a, "238")
+	drive(t, a, key("t"), key("n"), key("n")) // right: § 240, left stays at § 238
+	for i := 0; i < 2; i++ {
+		if a.splitTOCW(i) == 0 || a.panes[i].reader.W < splitTextMin {
+			t.Fatalf("side %d: TOC %d text %d", i, a.splitTOCW(i), a.panes[i].reader.W)
+		}
+	}
+	if a.panes[0].toc.Cursor != a.entryIndex("238") || a.panes[1].toc.Cursor != a.entryIndex("240") {
+		t.Fatalf("TOCs do not follow their side: %d %d", a.panes[0].toc.Cursor, a.panes[1].toc.Cursor)
+	}
+	s := screen(a)
+	if strings.Count(s, "StPO · 524") != 2 || strings.Contains(s, "Allgemein") {
+		t.Fatalf("expected two TOCs, no Griffband:\n%s", s)
+	}
+	assertFits(t, a)
+	a.toasts = nil
+	golden(t, "testdata/split-toc-180x40.golden", s)
+
+	// a click into the left TOC jumps there in the left side and focuses it
+	row := a.panes[0].toc.Cursor - a.panes[0].toc.Offset + 1 + 2 + 2 // TOC title, header, side title; two rows down
+	drive(t, a, tea.MouseClickMsg{Button: tea.MouseLeft, X: 3, Y: row})
+	if a.paneIdx(a.pane) != 0 || paneSection(a, 0) != "§ 240" || paneSection(a, 1) != "§ 240" {
+		t.Fatalf("TOC click: focus %d %s | %s", a.paneIdx(a.pane), paneSection(a, 0), paneSection(a, 1))
+	}
+	drive(t, a, key("n"))
+	if paneSection(a, 0) != "§ 241" || a.panes[0].toc.Cursor != a.entryIndex("241") || a.panes[1].toc.Cursor != a.entryIndex("240") {
+		t.Fatal("left TOC did not follow / right TOC moved")
+	}
+
+	// narrower: text would fall below 60 → TOCs hidden; wider again → back
+	drive(t, a, tea.WindowSizeMsg{Width: 160, Height: 40})
+	if a.splitTOCW(0) != 0 || a.splitTOCW(1) != 0 || strings.Contains(screen(a), "StPO · 524") {
+		t.Fatal("TOC still shown at 160")
+	}
+	assertFits(t, a)
+	a.toasts = nil
+	golden(t, "testdata/split-notoc-160x40.golden", screen(a))
+	drive(t, a, tea.WindowSizeMsg{Width: 180, Height: 40})
+	if strings.Count(screen(a), "StPO · 524") != 2 {
+		t.Fatal("TOC not back at 180")
+	}
+	drive(t, a, key("ctrl+b"))
+	if strings.Contains(screen(a), "StPO · 524") || a.panes[0].reader.W <= 62 {
+		t.Fatal("Strg+B did not hide the TOCs / text did not widen")
+	}
+	drive(t, a, key("ctrl+b"), key("t"))
+	if a.split() || a.geom().tocW == 0 {
+		t.Fatal("after closing: TOC not back in the single view")
 	}
 }

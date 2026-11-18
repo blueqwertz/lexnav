@@ -17,8 +17,10 @@ import (
 // split. Bridge answers carry the pane that asked (resultMsg.pane) and are applied with that
 // pane in front (inPane) – an answer never lands on the other side.
 //
-// In the split there is no TOC, Griffband or summary (both columns need the room); closing
-// the split keeps the focused side and brings everything back.
+// In the split there is no Griffband or summary (both columns need the room). Each side gets
+// its own TOC/outline left of its text when there is room for it (text ≥ splitTextMin columns),
+// otherwise it is hidden and comes back when the window gets wider. Closing the split keeps
+// the focused side and brings everything back.
 
 // pane is the state of one reader: document, TOC/outline, version view, search, loading.
 type pane struct {
@@ -55,6 +57,35 @@ func newPane() *pane {
 
 // splitMinWidth: narrower terminals cannot show two readers.
 const splitMinWidth = 60
+
+// Per-side TOC in the split: shown only if the text beside it keeps splitTextMin columns.
+const (
+	splitTextMin = 60
+	splitTOCMin  = 24
+	splitTOCMax  = 30
+)
+
+// splitTOCW: width of side i's TOC (0: hidden – Strg+B, or too narrow).
+func (a *App) splitTOCW(i int) int {
+	if a.tocHidden || !a.split() {
+		return 0
+	}
+	w := a.paneWidth(i)
+	for _, tw := range []int{splitTOCMax, splitTOCMin} {
+		if w-tw-1-2 >= splitTextMin { // TOC · separator · text with 1 column padding each side
+			return tw
+		}
+	}
+	return 0
+}
+
+// textX: offset of side i's text area (after its TOC + separator) inside the side.
+func (a *App) textX(i int) int {
+	if tw := a.splitTOCW(i); tw > 0 {
+		return tw + 1
+	}
+	return 0
+}
 
 // clone: the new side shows the same document at the same place; from then on it is
 // independent (own parts, cursor, search; no selection, no search state).
@@ -153,7 +184,8 @@ func (a *App) inPane(p *pane, f func() tea.Cmd) tea.Cmd {
 
 func (a *App) layoutSplit(g geometry) {
 	for i, p := range a.panes {
-		p.reader.SetSize(max(1, a.paneWidth(i)-2), max(1, g.mainH-1)) // row 1: the side's title
+		p.reader.SetSize(max(1, a.paneWidth(i)-a.textX(i)-2), max(1, g.mainH-1)) // row 1: the side's title
+		p.toc.Clamp(max(1, g.mainH-2))
 		p.reader.Focused = p == a.pane && (len(a.overlays) == 0 || a.find() != nil)
 	}
 	a.griff.Clamp(g.mainH - 1)
@@ -229,7 +261,12 @@ func (a *App) renderSplit(g geometry) string {
 		w := a.paneWidth(i)
 		a.pane = p
 		title := a.paneTitle(w, p == prev)
-		body := padLeft(a.reader.View(t, a.loadingText()), 1, Attr{Bg: t.Bg}, w)
+		tx := a.textX(i)
+		body := padLeft(a.reader.View(t, a.loadingText()), 1, Attr{Bg: t.Bg}, w-tx)
+		if tw := a.splitTOCW(i); tw > 0 {
+			body = lipgloss.JoinHorizontal(lipgloss.Top,
+				a.renderTOC(geometry{tocW: tw, mainH: g.mainH - 1}), a.sep(false, g.mainH-1), body)
+		}
 		a.pane = prev
 		cols = append(cols, title+"\n"+body)
 	}
@@ -304,10 +341,21 @@ func (a *App) mouseSplit(m tea.MouseMsg) tea.Cmd {
 		idx, px = 1, l+1
 	}
 	p := a.panes[idx]
-	x, y := ms.X-px-1, ms.Y-2 // header row + the side's title row
-	inReader := y >= 0 && y < g.mainH-1
+	tw := a.splitTOCW(idx)
+	x, y := ms.X-px-a.textX(idx)-1, ms.Y-2 // header row + the side's title row
+	inBody := y >= 0 && y < g.mainH-1
+	inTOC := tw > 0 && inBody && ms.X-px < tw
+	inReader := inBody && !inTOC && x >= -1
 	switch ev := m.(type) {
 	case tea.MouseWheelMsg:
+		if inTOC {
+			d := 3
+			if ev.Button == tea.MouseWheelUp {
+				d = -3
+			}
+			p.toc.Offset = max(0, min(p.toc.Offset+d, max(0, p.toc.N-(g.mainH-2))))
+			return nil
+		}
 		if !inReader {
 			return nil
 		}
@@ -323,8 +371,15 @@ func (a *App) mouseSplit(m tea.MouseMsg) tea.Cmd {
 		if ms.Y == 0 && ms.X < 12 {
 			return a.openQuickSearch("")
 		}
-		if ms.Y == 1 || inReader {
+		if ms.Y == 1 || inBody {
 			a.focusPane(idx)
+		}
+		if inTOC && ev.Button == tea.MouseLeft && y >= 1 { // row 0: the TOC title
+			if i := a.toc.Offset + y - 1; i < a.toc.N {
+				a.toc.Cursor = i
+				return a.tocJump(i)
+			}
+			return nil
 		}
 		if inReader && ev.Button == tea.MouseLeft {
 			if pos, ok := a.reader.PosAt(x, y); ok {

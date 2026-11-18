@@ -12,6 +12,7 @@ Terminal und merged.
 | b778ee6 | Bridge: **Bugfix** – `session_search` legte jeden durchsuchten § in den Dok-Cache (600); nach Strg+F im ABGB (1380 §§) war der § am Bildschirm verdrängt → `r` „Keine Verweise“, Fassungen/Markieren scheiterten (auch auf `main`, unabhängig vom Split; beim Headless-Test gefunden). `hello` liefert Setting `split`, `mode`/`col_width` entfallen. Bridge 0.3.1 |
 | 0fd8b36 | TUI: Kodex-Ansicht komplett raus; `t` = Split-Ansicht; `pane`-Refactor; Wiederherstellung beim Neustart; Tests + Goldens |
 | 6176901 | README (Tasten + Abschnitt „Split-Ansicht“), DESIGN (Abschnitt „Split-Ansicht“), TUI-PARITY |
+| (folgt) | **Änderung vom User:** TOC im Split doch zulassen – je Seite eigenes TOC links neben dem Text, folgt dem Cursor dieser Seite; nur wenn der Text ≥ 60 Spalten behält, sonst automatisch aus (Breiterziehen → wieder da); Goldens beider Fälle; Doku/Brief angepasst |
 
 ### Umsetzung / Entscheidungen
 
@@ -32,7 +33,14 @@ Terminal und merged.
   `Strg+B` im Split → nur Hinweis. F2: „Split-Ansicht ein/aus“, „Split: andere Seite“.
 - **Anzeige:** je Seite eine Titelzeile (aktive: Akzentfarbe + `▶`, Dokument – Überschrift,
   Badge Fassung/Vergleich, „Treffer x/y“, „S. x/y“), Kopfzeile „Split · links/rechts“ + Dokument der
-  aktiven Seite, Fußzeile „Tab andere Seite · t Split zu …“. Kein TOC, Griffband, Zusammenfassung.
+  aktiven Seite, Fußzeile „Tab andere Seite · t Split zu …“. Kein Griffband, keine Zusammenfassung.
+- **TOC im Split (Änderung vom User, nach dem ersten Stand):** je Seite eigenes TOC/Gliederung links
+  neben dem Text (`splitTOCW`: 30 Spalten, sonst 24), nur wenn der Text daneben ≥ 60 Spalten behält
+  → ab 175 Spalten Terminalbreite (24er TOC), ab 187 das 30er; darunter automatisch ausgeblendet,
+  beim Breiterziehen wieder da (rein aus der Breite berechnet, kein Zustand). Folgt dem Cursor seiner
+  Seite; Mausklick springt in dieser Seite (und fokussiert sie), Rad scrollt das TOC. `Strg+B` blendet
+  im Split beide aus/ein (zu schmal → Hinweis „erst ab 175 Spalten“). Kein Tastaturfokus aufs TOC
+  im Split (Tab = Seitenwechsel).
 - **Vergleich:** `compareLayout` prüft die Breite der eigenen Seite (`cmpWidth`) → im Split
   Markup + Toast „Split-Ansicht: zu schmal für side-by-side – Markup“; ab 201 Spalten bleibt
   side-by-side. Nach dem Schließen wieder side-by-side.
@@ -55,7 +63,8 @@ Terminal und merged.
 - `cd apps/tui && go vet ./... && go test ./...` → grün, auch `-race -count=3`. Neu in
   `split_test.go`: `TestSplitOpenCloseNoTOC`, `TestSplitIndependentNavigationAndSearch`,
   `TestSplitAnswerGoesToAskingSide`, `TestSplitCompareFallsBackToMarkup`, `TestSplitNarrowTerminal`,
-  `TestSplitRestoredAfterRestart`, teatest `TestTeaSplit`; `TestTOCFollowsCursor` läuft jetzt
+  `TestSplitRestoredAfterRestart`, `TestSplitTOCPerSide` (Goldens `split-toc-180x40` mit TOC,
+  `split-notoc-160x40` ohne), teatest `TestTeaSplit`; `TestTOCFollowsCursor` läuft jetzt
   „single“ + „split“ statt „kodex“ + „ris“. Goldens `split-80x24`, `split-120x36` neu,
   `reader-ris-*` gelöscht, übrige neu geschrieben (Kodex weg, Status „S. x/y“).
   `TestTeaSearchReaderOverlayTheme` war nach dem Wegfall des Kodex-Speicherns flaky (Quit vor dem
@@ -64,7 +73,9 @@ Terminal und merged.
   `879 abgb` → `t` → `n` rechts (§ 879a), Tab, `/1 mrg` links (rechts bleibt § 879a);
   Strg+F in einer Seite; `r` (Overlay „Verweise · § 1 MRG“) → Fassungen → älteste → `c` in der
   rechten Hälfte = Markup (ANSI-Durchstreichung vorhanden) → `t` = side-by-side mit Griffband;
-  Resize 80×24 im Split; `q` → Neustart stellt den Split wieder her (ohne Quick Search).
+  Resize 80×24 im Split; `q` → Neustart stellt den Split wieder her (ohne Quick Search);
+  180×36: zwei TOCs (`ABGB · 1380`), rechts `n` `n` → rechtes TOC folgt, Resize 150 → TOCs weg,
+  180 → wieder da.
   **Kein Test im echten Terminal** – Farben, Maus, Clipboard nicht gesehen.
 
 ## Am Mac prüfen
@@ -74,7 +85,10 @@ cd ~/projects/ris-navigator && git fetch && git switch tui-split   # bzw. eigene
 uv sync && cd apps/tui && go build -o ris ./cmd/ris && go test ./... && ./ris
 ```
 
-- [ ] `879 abgb` → `t`: zwei Hälften, dünner Trenner, kein TOC/Griffband; rechte Titelzeile
+- [ ] Breites Fenster (≥ 175 Spalten): `879 abgb` → `t` → je Seite ein Inhaltsverzeichnis, markierte
+      Zeile folgt dem Cursor der Seite (`n` rechts → nur rechtes TOC wandert); Klick ins linke TOC →
+      links springt; Fenster schmaler ziehen → TOCs verschwinden, breiter → wieder da; `Strg+B`
+- [ ] `879 abgb` → `t` (bei 120 Spalten): zwei Hälften, dünner Trenner, kein TOC/Griffband; rechte Titelzeile
       hervorgehoben (`▶`, Akzentfarbe) – **hell und dunkel** (Strg+T) gut erkennbar? Kopfzeile
       „Split · rechts“
 - [ ] `Tab` wechselt (Titelzeile + Kopfzeile + Cursor wandern mit); Cursor nur in der aktiven Seite
