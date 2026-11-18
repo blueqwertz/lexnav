@@ -112,9 +112,9 @@ uv sync && cd apps/tui && go build -o ris ./cmd/ris && go test ./... && ./ris
 
 ## Bekannt / offen
 
-- Esc schließt den Split bewusst nicht (s. o.); falls gewünscht, leicht nachzurüsten in `readerKey`
-  „esc“ (nur wenn nichts anderes zu tun ist).
-- Strg+F-Leiste und Overlays nehmen die ganze Breite ein (nicht nur die aktive Hälfte).
+- ~~Esc schließt den Split bewusst nicht~~ – erledigt in `tui-split-polish` (Esc schließt, wenn
+  es sonst nichts zu tun hat).
+- Strg+F-Leiste und Overlays nehmen die ganze Breite ein – so gewollt (User, `tui-split-polish`).
 - Im Split hat das Griffband keinen Platz – `Alt+1…9` öffnet trotzdem in der aktiven Seite.
 - Wiederherstellung öffnet Fassungen/Vergleiche/D-Stichtag als geltenden § im Gesetz; leere Seite
   bleibt leer.
