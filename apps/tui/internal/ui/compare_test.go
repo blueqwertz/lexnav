@@ -121,7 +121,7 @@ func TestCompareSideBySideAndMarkup(t *testing.T) {
 		t.Fatalf("no side-by-side\n%s", screen(a))
 	}
 	h := headerLine(a)
-	for _, want := range []string{"Fassung 01.03.1991 ↔ geltend", "+283 −23", "side-by-side"} {
+	for _, want := range []string{"Fassung 01.03.1991 ↔ geltend", "+249 −29", "side-by-side"} {
 		if !strings.Contains(h, want) {
 			t.Fatalf("header %q lacks %q", h, want)
 		}
@@ -372,10 +372,10 @@ func TestTeaCompareToggle(t *testing.T) {
 	tm.Send(key("enter"))
 	wait("Fassung 01.03.1991 – 28.02.1994")
 	tm.Send(key("c"))
-	wait("↔ geltend · +283 −23 · side-by-side")
+	wait("↔ geltend · +249 −29 · side-by-side")
 	wait("geltende Fassung 01.04.2009 – heute")
 	tm.Send(key("s"))
-	wait("↔ geltend · +283 −23 · Markup")
+	wait("↔ geltend · +249 −29 · Markup")
 	tm.Send(key("c"))
 	wait("c Vergleich  <> Fassung")
 	tm.Send(key("q"))

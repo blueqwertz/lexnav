@@ -27,11 +27,13 @@ def load_doc(d: dict) -> Document:
                     d.get("heading"))
 
 
-def case(name: str):
+def case(name: str, prev: bool = False):
+    """Oldest (or, with prev, the previous) Fassung and the geltende one."""
     data = json.loads((FIX / f"{name}.json").read_text())
     vs = data["versions"]
-    cur = next(v for v in vs if v["current"])
-    old = load_doc(data["docs"][vs[0]["doc_id"]])
+    ci = next(i for i, v in enumerate(vs) if v["current"])
+    cur = vs[ci]
+    old = load_doc(data["docs"][vs[max(0, ci - 1) if prev else 0]["doc_id"]])
     new = load_doc(data["docs"][cur["doc_id"]])
     return data, old, new
 
@@ -103,6 +105,38 @@ def test_real_stgb_107_repealed_paragraph():
     removed = [r for r in rows if r["op"] == "-"]
     assert removed and removed[0]["old"].text.startswith("(4)")
     assert any(r["op"] == "+" and r["new"].text.startswith("(Anm.: Abs. 4 aufgehoben") for r in rows)
+
+
+def test_real_stpo_108_merged_paragraphs_share_a_row():
+    # 2015 → 2025: Abs. 3 and 4 became Abs. 4 (with new sentences), a new Abs. 1 shifts the rest
+    _, old, new = case("stpo_108", prev=True)
+    assert hist.align_blocks(old.blocks, new.blocks)[6] == ((5, 6), 6)
+    rows = hist.side_by_side(old, new)["rows"]
+    merged = next(r for r in rows if r["new"] is not None and r["new"].text.startswith("(4)"))
+    assert merged["op"] == "~" and merged["old"].text.split("\n")[1].startswith("(4) Die Beschwerde")
+    gone = [merged["old"].text[m["start"]:m["end"]] for m in merged["old_marks"]]
+    assert "Die Beschwerde" not in " ".join(gone)  # the moved sentence is kept, not struck
+
+
+def test_markup_groups_a_rewritten_phrase():
+    _, old, new = case("stpo_108", prev=True)
+    d = hist.diff_docs(old, new)
+    abs3 = next(b for b in d["blocks"] if any(s["text"] == "(3)" and s["op"] == "+" for s in b["segs"]))
+    segs = [(s["op"], s["text"]) for s in abs3["segs"]]
+    assert ("-", "(2)") in segs                    # renumbered as a whole, not "(" "2" ")"
+    assert ("+", " und kann sich auch") in segs    # one new phrase, not word by word
+    assert ("+", "wegen einzelner Straftaten beziehen") in segs
+    # markup and side-by-side align the paragraphs alike: a new block per new paragraph
+    assert [b["style"] for b in d["blocks"] if any(s["op"] != "-" for s in b["segs"])] == [b.style for b in new.blocks]
+
+
+def test_markup_never_splits_across_paragraphs():
+    a = doc("§ 1. (1) Alt eins.", "(2) Bleibt gleich.")
+    b = doc("§ 1. (1) Ganz neuer Absatz über etwas anderes.", "(2) Alt eins.", "(3) Bleibt gleich.")
+    d = hist.diff_docs(a, b)
+    for blk in d["blocks"]:
+        assert "\x00" not in "".join(s["text"] for s in blk["segs"])
+    assert "".join(s["text"] for s in d["blocks"][-1]["segs"] if s["op"] != "-") == "(3) Bleibt gleich."
 
 
 def test_counts_agree_with_markup():
