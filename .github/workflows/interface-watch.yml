@@ -24,15 +24,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --frozen
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.13.8'
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - name: Network tests
         id: tests
         env:
           LEXNAV_CANARY_URL: ${{ inputs.canary_url }}
         run: |
           set -o pipefail
-          uv run pytest -m network -q -rf 2>&1 | tee pytest.log
+          uv run --locked pytest -m network -q -rf 2>&1 | tee pytest.log
       - name: Report failure as issue
         if: failure() && steps.tests.outcome == 'failure'
         env:
