@@ -84,6 +84,10 @@ func TestTeaSearchReaderOverlayTheme(t *testing.T) {
 	sendText(tm, "hell")
 	tm.Send(key("enter"))
 	waitFor(t, tm, "Darstellung: hell")
+	// the theme is saved by its own command; quitting right away could drop it
+	for deadline := time.Now().Add(2 * time.Second); f.last("set_setting") == nil && time.Now().Before(deadline); {
+		time.Sleep(5 * time.Millisecond)
+	}
 	tm.Send(key("q"))
 
 	final := tm.FinalModel(t, teatest.WithFinalTimeout(5*time.Second)).(*App)
@@ -96,16 +100,18 @@ func TestTeaSearchReaderOverlayTheme(t *testing.T) {
 	if got := final.TOCCurrent(); got != final.entryIndex("241") || final.toc.Cursor != got {
 		t.Fatalf("TOC not on § 241: current %d cursor %d", got, final.toc.Cursor)
 	}
-	if v := f.last("set_setting"); v == nil {
-		t.Fatal("settings not saved")
-	}
 	saved := map[string]bool{}
+	f.mu.Lock()
 	for _, d := range f.data["set_setting"] {
 		saved[d["key"].(string)] = true
 	}
-	for _, k := range []string{"theme", "mode", "col_width", "ris_width"} {
-		if !saved[k] {
-			t.Fatalf("%s not saved (%v)", k, saved)
+	f.mu.Unlock()
+	if !saved["theme"] {
+		t.Fatalf("theme not saved (%v)", saved)
+	}
+	for _, k := range []string{"mode", "col_width", "split"} { // Kodex view gone; split never opened
+		if saved[k] {
+			t.Fatalf("%s saved although unused (%v)", k, saved)
 		}
 	}
 }
@@ -148,10 +154,11 @@ func TestGoldenScreens(t *testing.T) {
 		drive(t, a, key("enter"))
 		a.toasts = nil
 		shots["reader"] = a.Render()
-		drive(t, a, key("t"))
-		shots["reader-ris"] = a.Render()
 		drive(t, a, key("?"))
 		shots["help"] = a.Render()
+		drive(t, a, key("esc"), key("t"))
+		a.toasts = nil
+		shots["split"] = a.Render()
 		for name, s := range shots {
 			golden(t, filepath.Join("testdata", name+"-"+itoa(sz[0])+"x"+itoa(sz[1])+".golden"), ansi.Strip(s))
 		}

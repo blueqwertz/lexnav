@@ -46,16 +46,14 @@ var (
 
 var centered = map[string]bool{"h1": true, "h2": true, "ptitle": true}
 
-// Reader renders a stream of documents in Kodex (multi-column, paged) or RIS (one column,
-// scrolling) style with a text cursor, selection and highlights. The part under the cursor
-// is "the current part": TOC, header and position memory all follow the cursor.
+// Reader renders a stream of documents in one scrolling column (RIS style) with a text
+// cursor, selection and highlights. The part under the cursor is "the current part": TOC,
+// header and position memory all follow the cursor.
 type Reader struct {
 	Parts       []*Part
 	flat        []flatBlock
 	lines       []rline
-	Mode        string // "kodex" | "ris"
-	ColWidth    int
-	RisWidth    int
+	RisWidth    int // maximum text width
 	W, H        int
 	Top         int
 	Cursor      Pos
@@ -123,7 +121,7 @@ func (r *Reader) bodyH() int {
 }
 
 func NewReader() *Reader {
-	return &Reader{Mode: "kodex", ColWidth: 46, RisWidth: 96, wantCol: -1, W: 80, H: 20,
+	return &Reader{RisWidth: 96, wantCol: -1, W: 80, H: 20,
 		Placeholder: "Strg+K / '/' → Quick Search  (z.B. 533 abgb · 4 Ob 8/25t · bgbl i 87/2015)"}
 }
 
@@ -287,28 +285,15 @@ func (r *Reader) topToSpacer() {
 
 // ------------------------------------------------------------------ geometry
 
-func (r *Reader) effColWidth() int {
-	return max(20, min(r.ColWidth, max(1, r.W)))
-}
-
 func (r *Reader) TextWidth() int {
 	if r.Side != nil {
 		return r.sideW()
 	}
-	if r.Mode == "kodex" {
-		return r.effColWidth()
-	}
 	return max(20, min(r.RisWidth, max(1, r.W)))
 }
 
-func (r *Reader) NCols() int {
-	if r.Mode != "kodex" || r.Side != nil {
-		return 1
-	}
-	return max(1, (r.W+gap)/(r.effColWidth()+gap))
-}
-
-func (r *Reader) PageLines() int { return r.bodyH() * r.NCols() }
+// PageLines: text rows on screen (one page for the page count in the status).
+func (r *Reader) PageLines() int { return r.bodyH() }
 
 func wrapOffsets(text []rune, width, firstPad, restPad int) [][3]int {
 	var out [][3]int
@@ -439,9 +424,24 @@ func (r *Reader) SetSize(w, h int) {
 	if w == r.W && h == r.H {
 		return
 	}
+	// keep the first visible text where it is (a narrower column wraps into more lines)
+	var first *Pos
+	spacer := false
+	for i := r.Top; i < len(r.lines); i++ {
+		if ln := r.lines[i]; ln.fb >= 0 {
+			first, spacer = &Pos{ln.fb, ln.start}, i > r.Top
+			break
+		}
+	}
 	r.W, r.H = max(1, w), max(1, h)
 	r.layoutOK = false
 	r.relayout()
+	if first != nil {
+		r.Top = r.lineOf(*first)
+		if spacer {
+			r.topToSpacer()
+		}
+	}
 	r.snapTop()
 }
 
@@ -464,21 +464,11 @@ func (r *Reader) lineOf(p Pos) int {
 func (r *Reader) snapTop() {
 	n := len(r.lines)
 	cl := r.lineOf(r.Cursor)
-	if r.Mode == "kodex" {
-		pl := r.PageLines()
-		for cl < r.Top {
-			r.Top = max(0, r.Top-pl)
-		}
-		for cl >= r.Top+pl {
-			r.Top += pl
-		}
-	} else {
-		h := r.bodyH()
-		if cl < r.Top {
-			r.Top = max(0, cl-2)
-		} else if cl >= r.Top+h {
-			r.Top = cl - h + 3
-		}
+	h := r.bodyH()
+	if cl < r.Top {
+		r.Top = max(0, cl-2)
+	} else if cl >= r.Top+h {
+		r.Top = cl - h + 3
 	}
 	r.Top = max(0, min(r.Top, max(0, n-1)))
 }
@@ -622,15 +612,12 @@ func (r *Reader) Word(d int) {
 	r.setCursor(Pos{fb, off})
 }
 
-// Page flips a page (Kodex) or a screen (RIS). Returns false at the edge of the stream.
+// Page scrolls a screen (two lines overlap). Returns false at the edge of the stream.
 func (r *Reader) Page(d int) bool {
 	if len(r.lines) == 0 {
 		return false
 	}
-	step := r.PageLines()
-	if r.Mode != "kodex" {
-		step = max(1, r.bodyH()-2)
-	}
+	step := max(1, r.bodyH()-2)
 	n := len(r.lines)
 	nt := max(0, min(r.Top+d*step, max(0, n-1)))
 	if nt == r.Top {
@@ -760,37 +747,12 @@ func (r *Reader) MarksAtCursor() (*Part, []int64) {
 	return p, all
 }
 
-func (r *Reader) ToggleMode() {
-	if r.Mode == "kodex" {
-		r.Mode = "ris"
-	} else {
-		r.Mode = "kodex"
-	}
-	r.layoutOK = false
-	r.relayout()
-	r.Top = r.lineOf(r.Cursor)
-	r.snapTop()
-}
-
-func (r *Reader) ChangeWidth(d int) {
-	if r.Mode == "kodex" {
-		r.ColWidth = max(28, min(90, r.ColWidth+d))
-	} else {
-		r.RisWidth = max(40, min(160, r.RisWidth+2*d))
-	}
-	r.layoutOK = false
-	r.relayout()
-	r.Top = r.lineOf(r.Cursor)
-	r.snapTop()
-}
-
 // PosAt maps a click inside the text area (x, y relative to it) to a position.
 func (r *Reader) PosAt(x, y int) (Pos, bool) {
 	if len(r.lines) == 0 {
 		return Pos{}, false
 	}
-	h := r.bodyH()
-	c, xin := 0, x
+	xin := x
 	if r.Side != nil {
 		y-- // column titles
 		if xin >= r.sideW()+gap {
@@ -798,12 +760,11 @@ func (r *Reader) PosAt(x, y int) (Pos, bool) {
 		} else {
 			xin = 0 // a click on the old version puts the cursor at the start of the row
 		}
-	} else if r.Mode == "kodex" {
-		cw := r.effColWidth() + gap
-		c = max(0, min(r.NCols()-1, x/cw))
-		xin = x - c*cw
 	}
-	i := r.Top + c*h + y
+	if y < 0 || y >= r.bodyH() {
+		return Pos{}, false
+	}
+	i := r.Top + y
 	if i < 0 || i >= len(r.lines) {
 		return Pos{}, false
 	}
@@ -942,25 +903,14 @@ func (r *Reader) View(t Theme, loading string) string {
 	h := max(1, r.H)
 	sa, sz, sel := r.selRange()
 	cl := r.lineOf(r.Cursor)
-	ncols := r.NCols()
-	cw := r.TextWidth()
-	if ncols == 1 {
-		cw = r.W
-	}
 	rows := make([]Line, h)
-	for c := 0; c < ncols; c++ {
-		for y := 0; y < h; y++ {
-			i := r.Top + c*h + y
-			var l Line
-			if i < len(r.lines) {
-				l = r.lineText(t, r.lines[i], r.Focused && i == cl, sa, sz, sel)
-			}
-			l = l.Fit(cw, Attr{})
-			if c > 0 {
-				rows[y].Add(" │ ", Attr{Fg: t.Muted})
-			}
-			rows[y].AddLine(l)
+	for y := 0; y < h; y++ {
+		i := r.Top + y
+		var l Line
+		if i < len(r.lines) {
+			l = r.lineText(t, r.lines[i], r.Focused && i == cl, sa, sz, sel)
 		}
+		rows[y] = l.Fit(r.W, Attr{})
 	}
 	if loading != "" && h > 0 {
 		rows[h-1] = Text(" "+loading+" ", Attr{Fg: t.Muted, Italic: true}).Fit(r.W, Attr{})
@@ -968,7 +918,7 @@ func (r *Reader) View(t Theme, loading string) string {
 	return Box(rows, r.W, r.H, base)
 }
 
-// Status: "Kodex 2×46 · S. 3/9 (geladen)" or "RIS · S. …", plus selection hint.
+// Status: "S. 3/9" (pages of the loaded stream), plus selection hint.
 func (r *Reader) Status() string {
 	if len(r.lines) == 0 {
 		return ""
@@ -976,14 +926,7 @@ func (r *Reader) Status() string {
 	pl := r.PageLines()
 	page := r.Top/pl + 1
 	pages := max(1, (len(r.lines)+pl-1)/pl)
-	var s string
-	if r.Side != nil {
-		s = fmt.Sprintf("S. %d/%d", page, pages)
-	} else if r.Mode == "kodex" {
-		s = fmt.Sprintf("Kodex %d×%d · S. %d/%d (geladen)", r.NCols(), r.effColWidth(), page, pages)
-	} else {
-		s = fmt.Sprintf("RIS · S. %d/%d", page, pages)
-	}
+	s := fmt.Sprintf("S. %d/%d", page, pages)
 	if r.Anchor != nil {
 		s += " · Auswahl aktiv (1-4 färben)"
 	}

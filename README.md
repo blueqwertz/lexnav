@@ -116,10 +116,10 @@ Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis ob
 | `Leertaste` `Bild↓` / `Bild↑` (`Shift+Leertaste`) | Seite vor / zurück |
 | `n` / `p` | nächster / voriger § (Artikel, Abschnitt, RV-Dokument); während einer Strg+F-Suche: Treffer |
 | `j k h l` Pfeile · `w` `b` · `g` `G` | Cursor · Wort · Anfang/Ende |
-| `t` · `[` `]` | Kodex-Spalten ↔ RIS-Ansicht · Breite |
+| `t` · `Tab` | **Split-Ansicht** ein/aus (zwei Dokumente nebeneinander) · andere Seite (auch Mausklick) |
 | `Strg+G` | zu einer Bestimmung springen (`1295`, `§ 5a`, `Art. 7`, Wort aus der Überschrift) |
 | `Strg+F` | Suchleiste fürs **ganze Dokument** – Gesetz, Entscheidung, Rechtssatz, BGBl, RV (alle Teile), Findok, EU-Rechtsakt, EuGH-Urteil: Bezeichnungen (`879a`, `Art. 7`, `Rz 102`, `Rn 45`), Überschriften, Text, auch noch nicht geladene Teile. Enter springt zum nächsten Treffer hinter dem Cursor, dann `n`/↓/Enter bzw. `p`/↑/Shift+Enter (Zähler 3/17); Esc beendet, `n`/`p` sind wieder normal |
-| `Strg+B` · `Tab` | Inhaltsverzeichnis ein/aus · Fokus Griffband → Inhalt → Text |
+| `Strg+B` · `Tab` | Inhaltsverzeichnis ein/aus · Fokus Griffband → Inhalt → Text (im Split: andere Seite) |
 | `v`, dann `1`–`4` · `x` · `c` · `m` | markieren (ohne Auswahl: Absatz) · entfernen · kopieren (in einer Fassung: `v` … `c`) · Übersicht |
 | `Strg+P` · `+` · `Alt+1…9` | Projekte · ins Griffband · Register öffnen (Griffband: Entf entfernt) |
 | `r` | Verweise: § → **geändert durch BGBl …** (→ BGBl → RV) + Fassungen + Judikatur · RV → Gesetze/BGBl · EU → Fassungen + EuGH |
@@ -138,6 +138,31 @@ nach Sprüngen. Lange Titel werden mit „…“ gekürzt, die volle Überschrif
 
 Markierungen und Griffband funktionieren für RIS, Findok, Regierungsvorlagen und EU-Recht.
 
+Der Reader zeigt eine Spalte (RIS-Ansicht, höchstens 96 Zeichen breit) und scrollt zeilenweise;
+die frühere mehrspaltige Kodex-Ansicht gibt es nicht mehr (ein gespeichertes `mode=kodex` wird
+ignoriert).
+
+### Split-Ansicht (`t`)
+
+`t` teilt den Reader in zwei Hälften. Beide zeigen zuerst dasselbe Dokument an derselben Stelle,
+danach sind sie **völlig unabhängig**: eigenes Dokument, Cursor, Scrollen, Strg+F-Suche, `/`
+(öffnet in der aktiven Seite), Verweise `r`, `n`/`p`, Markieren, Fassungen/Vergleich, Auswahl
+und Kopieren, Esc zurück zum §. `Tab` (oder ein Mausklick in die Seite) wechselt die aktive
+Seite; sie hat die hervorgehobene Titelzeile (`▶`), die Kopfzeile zeigt „Split · links/rechts“
+und ihr Dokument. Overlays (Suche, Verweise, F2, Hilfe) gehören zur aktiven Seite; eine Antwort
+der Bridge landet immer auf der Seite, die gefragt hat, auch wenn der Fokus inzwischen
+gewechselt hat. Das Mausrad scrollt die Seite unter dem Zeiger.
+
+Im Split gibt es kein Griffband und keine Zusammenfassung – beide Spalten brauchen den Platz.
+**Jede Seite hat ihr eigenes Inhaltsverzeichnis** links neben ihrem Text, das dem Cursor dieser
+Seite folgt (Klick springt in dieser Seite), sofern der Text daneben noch mindestens 60 Spalten
+hat (ab etwa 175 Spalten Terminalbreite); sonst wird es automatisch ausgeblendet und beim
+Breiterziehen wieder eingeblendet. `Strg+B` blendet es aus/ein. Ein Fassungsvergleich side-by-side ist in einer Hälfte zu schmal
+und erscheint als Markup (erst ab 201 Spalten bleibt side-by-side). `t` schließt den Split: die
+aktive Seite bleibt, alles andere ist wie vorher. Ab 60 Spalten verfügbar. Offener Split und die
+Dokumente beider Seiten werden gemerkt (Setting `split`) und beim nächsten Start
+wiederhergestellt (Fassungen/Vergleiche als der § im Gesetz).
+
 ### Änderungen, Fassungen, Watchlist
 
 Jede Bestimmung kennt ihre letzte Änderung („geändert durch BGBl. I Nr. 110/2025 (in Kraft
@@ -154,7 +179,8 @@ Vergleich mit der geltenden Fassung, `s` wechselt zwischen zwei Ansichten:
   Cursor, Auswahl und Kopieren arbeiten auf der rechten Seite; **Strg+F sucht in beiden
   Fassungen** (Trefferliste „links ·“/„rechts ·“, der Cursor steht auf der Zeile des Treffers).
   Inhaltsverzeichnis und Zusammenfassung weichen den zwei Spalten (Inhaltsverzeichnis ab 160
-  Spalten). Unter 100 Spalten automatisch Markup mit Hinweis.
+  Spalten). Unter 100 Spalten (auch in einer Hälfte der Split-Ansicht) automatisch Markup mit
+  Hinweis.
 * **Markup** – ein Text wie beim Diff.
 
 Die Wahl wird gemerkt (Setting `compare_layout`). `<` `>` blättern im Vergleich durch die

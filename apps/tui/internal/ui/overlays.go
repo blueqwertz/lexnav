@@ -966,6 +966,14 @@ func (a *App) paletteCommands() []paletteCmd {
 		{"Watchlist jetzt prüfen", "neue BGBl seit dem letzten Besuch?", func(a *App) tea.Cmd { return a.watchCheck(true) }},
 		{"Zitat kopieren", "y – z. B. § 879 ABGB idF BGBl I 2018/32 (OSC 52)", func(a *App) tea.Cmd { return a.copyCitation() }},
 		{"Inhaltsverzeichnis ein/aus", "Strg+B", func(a *App) tea.Cmd { a.tocHidden = !a.tocHidden; return nil }},
+		{"Split-Ansicht ein/aus", "t – zwei Dokumente nebeneinander, getrennt bedienbar", func(a *App) tea.Cmd { return a.toggleSplit() }},
+		{"Split: andere Seite", "Tab – Fokus auf die andere Seite", func(a *App) tea.Cmd {
+			if !a.split() {
+				return a.toastCmd("", "Keine Split-Ansicht offen – t öffnet sie", "info")
+			}
+			a.otherPane()
+			return nil
+		}},
 		{"Hilfe", "alle Tasten", func(a *App) tea.Cmd { a.push(newHelp()); return nil }},
 		{"Beenden", "ris-navigator schließen", func(a *App) tea.Cmd { return a.quit() }},
 	}

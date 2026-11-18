@@ -153,7 +153,22 @@ async def test_hello_lists_compare_layout_setting():
     b = Bridge(Navigator(Store(":memory:")))
     await b.dispatch("set_setting", {"key": "compare_layout", "value": "markup"}, None)
     h = await b.dispatch("hello", {"units": "codepoint"}, None)
-    assert h["settings"]["compare_layout"] == "markup" and h["version"] == "0.3.0"
+    assert h["settings"]["compare_layout"] == "markup" and h["version"] == "0.3.1"
+    await b.nav.aclose()
+
+
+async def test_hello_lists_split_setting_not_kodex():
+    """The TUI restores its split view from ``split``; the Kodex settings are gone."""
+    b = Bridge(Navigator(Store(":memory:")))
+    state = '{"focus":0,"panes":[{"law":{"gesetzesnummer":"10002326"},"doc_id":"NOR238"},{}]}'
+    await b.dispatch("set_setting", {"key": "split", "value": state}, None)
+    await b.dispatch("set_setting", {"key": "mode", "value": "kodex"}, None)
+    h = await b.dispatch("hello", {"units": "codepoint"}, None)
+    assert h["settings"]["split"] == state
+    assert "mode" not in h["settings"] and "col_width" not in h["settings"]
+    await b.dispatch("set_setting", {"key": "split", "value": ""}, None)
+    h = await b.dispatch("hello", {"units": "codepoint"}, None)
+    assert not h["settings"]["split"]
     await b.nav.aclose()
 
 

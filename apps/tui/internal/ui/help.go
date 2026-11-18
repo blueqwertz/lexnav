@@ -21,7 +21,6 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
                   (während einer Strg+F-Suche: nächster / voriger Treffer)
  g / G            Anfang / Ende
  j k h l Pfeile   Cursor        w / b  Wort vor / zurück
- t                Kodex-Spalten ↔ RIS-Ansicht   [ ]  Breite
  o                im Browser öffnen (über SSH: Link kopieren)
  r                Verweise: § → geändert durch BGBl + Judikatur,
                   RV → betroffene Gesetze + BGBl, EU → Fassungen
@@ -32,6 +31,19 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
                   n ↓ Enter / p ↑ Shift+Enter nächster / voriger Treffer,
                   Zähler 3/17, Esc beendet (Cursor bleibt beim Treffer)
  Strg+B           Inhaltsverzeichnis ein/aus
+
+# Split-Ansicht
+ t                zwei Dokumente nebeneinander ein/aus (beide zuerst am selben
+                  Ort, danach unabhängig: Dokument, Cursor, Suche, Fassungen …)
+ Tab              andere Seite (oder Mausklick in die Seite); die aktive Seite
+                  hat die hervorgehobene Titelzeile, Kopfzeile zeigt sie
+                  / Strg+F r f n/p … wirken auf die aktive Seite
+                  ohne Griffband/Zusammenfassung; je Seite eigenes
+                  Inhaltsverzeichnis, wenn der Text daneben ≥ 60 Spalten
+                  behält (ab ~175 Spalten), sonst ausgeblendet (Strg+B);
+                  Vergleich side-by-side → Markup (zu schmal);
+                  t schließt: die aktive Seite bleibt, alles wie vorher;
+                  der Split wird beim Neustart wiederhergestellt
 
 # Fassungen · Judikatur · Watchlist
  r                beim §: „geändert durch BGBl …“ (→ BGBl → RV),
@@ -68,7 +80,7 @@ const HelpText = `# Quick Search   /  oder  Strg+K     Enter sucht · ↑↓ Ver
  Alt+1 … Alt+9    Register öffnen (Griffband: Entf entfernt)
 
 # Sonst
- Tab              Fokus: Griffband → Inhalt → Text
+ Tab              Fokus: Griffband → Inhalt → Text (Split: andere Seite)
  s                Zusammenfassung ein/aus (Entscheidungen)
                   (im Vergleich: side-by-side ↔ Markup)
  Strg+T           hell ↔ dunkel   F2  Befehle (Theme …)

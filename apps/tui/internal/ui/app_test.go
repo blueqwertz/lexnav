@@ -64,16 +64,21 @@ func assertSynced(t *testing.T, a *App, want string) {
 // Whatever moves the cursor – line moves, scrolling, n/p, page flips, jumps from the search –
 // the § under the cursor decides the TOC row, the header and the TOC scroll position.
 func TestTOCFollowsCursor(t *testing.T) {
-	for _, mode := range []string{"kodex", "ris"} {
+	for _, mode := range []string{"single", "split"} {
 		t.Run(mode, func(t *testing.T) {
 			f := newFake()
 			f.withStPO()
 			a := newTestApp(f, 120, 36)
-			a.reader.Mode = mode
 			drive(t, a, key("/"))
 			typeText(func(m tea.Msg) { drive(t, a, m) }, "238 stpo")
 			drive(t, a, key("enter"))
 			assertSynced(t, a, "238") // jump from the search
+			if mode == "split" {      // the focused side of the split follows the cursor the same way
+				drive(t, a, key("t"))
+				if !a.split() {
+					t.Fatal("split not open")
+				}
+			}
 
 			// cursor moves line by line from § 238 into § 240 – the top of the view may still
 			// show § 238, the TOC must follow the cursor
@@ -81,13 +86,8 @@ func TestTOCFollowsCursor(t *testing.T) {
 				drive(t, a, key("j"))
 			}
 			assertSynced(t, a, "240")
-			if mode == "ris" {
-				drive(t, a, key("j"), key("j"))
-				if top := a.reader.lines[a.reader.Top]; a.reader.Parts[a.reader.flat[max(0, top.fb)].part].Doc.Title == "§ 240 StPO" {
-					// fine either way – what matters is the cursor
-				}
-				assertSynced(t, a, "240")
-			}
+			drive(t, a, key("j"), key("j"))
+			assertSynced(t, a, "240")
 
 			drive(t, a, key("n"))
 			assertSynced(t, a, "241")
