@@ -11,8 +11,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - uses: astral-sh/setup-uv@v7
@@ -40,7 +40,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:18080/drittlizenzen -o /tmp/lexnav-notices
           test -s /tmp/lexnav-notices
       - run: docker save "lexnav-web:$GITHUB_SHA" | gzip > lexnav-web.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: lexnav-web-arm64-${{ github.sha }}
           path: lexnav-web.tar.gz
