@@ -20,11 +20,59 @@ Such- und Leseoperationen vom Tageslimit aus. Andere RPC-Operationen und die
 Lastgrenzen für Datenquellen behalten ihre Limits. Die Nutzerdaten liegen in
 `/var/lib/lexnav-preview`.
 
-Der Befehl prüft den Neustart über beide `/health`-Adressen (Loopback und
-Tailnet) und aktiviert bei Fehlern automatisch die vorige Konfiguration.
-Er bewahrt bis zu drei Releases auf. Für einen gezielten Rücksprung
+Der Befehl prüft den Neustart über Loopback und Tailnet. `egress.conf`
+erlaubt über systemd die IP-Adressen der im Web-Kern freigegebenen Quellhosts,
+die Loopback-Verbindung zu Tailscale Serve und den lokalen DNS-Stub. Die
+HTTPS- und Host-Allowlist des Kerns gilt weiterhin für jeden Abruf. Die
+IP-Liste stammt aus der DNS-Auflösung beim Deployment. Bei einer Änderung
+der Quelladressen erneut `scripts/deploy-preview.sh` ausführen. Der Befehl
+prüft TLS zu allen Quellen mit der neuen IP-Liste in einer temporären Unit.
+Nach dem Umschalten verlangt er Treffer für RIS, Findok, EUR-Lex und Parlament
+über WebSocket sowie `sources_down: []`. Ein Fehler beim Umschalten stellt
+das vorige Release samt Netzfilter wieder her.
+
+Der Befehl bewahrt das aktive und das vorige Release sowie ein weiteres
+Release auf. Das letzte für Backups verwendete Release bleibt bei einem
+Rücksprung auf ältere Commits verfügbar. Für einen gezielten Rücksprung
 `scripts/deploy-preview.sh <sha>` mit dem gewünschten Git-Commit ausführen.
 [Passkey-Einladung und Geräteabnahme](passkeys-tailnet.md).
+
+Der gemeinsam verwendete Tailnet-Hostname bleibt gemäß Betreiberentscheidung
+ohne HSTS. HSTS ist für den Betrieb mit eigener Domain vorgesehen.
+
+### Sicherung und Restore der Tailnet-Vorschau
+
+`lexnav-preview-backup.timer` läuft täglich um 03:30 UTC. Die SQLite-Backup-API
+sichert `accounts.db`, vorhandene Nutzerdatenbanken und den gemeinsamen
+Cache bei laufendem Dienst. Die Unit prüft jede Kopie und veröffentlicht
+das fertige Archiv unter `/var/backups/lexnav-preview` (root:root, 0700).
+Archivdateien haben Modus 0600. Nach einer erfolgreichen Sicherung werden
+Archive ab 14 Tagen gelöscht. Ablage bleibt auf dem Host. Die Entscheidung
+über eine externe Kopie fällt vor dem öffentlichen Betrieb.
+
+```bash
+sudo -n systemctl start lexnav-preview-backup.service
+systemctl list-timers lexnav-preview-backup.timer --all
+sudo -n journalctl -u lexnav-preview-backup.service -n 10 --no-pager
+```
+
+Als Dienstbenutzer ein Archiv in ein neues, nur für ihn zugängliches
+Verzeichnis wiederherstellen. Das Skript meldet die Zahl der Datenbanken,
+für die `PRAGMA integrity_check` erfolgreich war. Den Archivnamen durch den
+Namen aus dem geprüften Sicherungslauf ersetzen. Das temporäre Verzeichnis
+wird nach dem Test entfernt.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  restore_dir=$(mktemp -d)
+  trap 'rm -rf -- "$restore_dir"' EXIT
+  sudo -n cat -- /var/backups/lexnav-preview/lexnav-YYYYMMDDTHHMMSSZ.tar.gz |
+    /usr/bin/python3 -I /home/ubuntu/.local/share/lexnav-preview/backup-release/scripts/preview-backup.py \
+      restore - "$restore_dir"
+)
+```
 
 ## Docker/Caddy für späteres Staging und Produktion
 
@@ -82,7 +130,7 @@ Datenformatänderung das Volume. Ein Imagewechsel behält die Daten und setzt
 kompatible SQLite-Schemata voraus. Teste jede Wiederherstellung in einem
 separaten Compose-Projekt.
 
-## Tägliche Sicherung und Wiederherstellung
+## Tägliche Sicherung und Wiederherstellung mit Docker
 
 Plane auf dem Zielhost täglich ein Wartungsfenster ein. Führe `ops/data.sh backup`
 mit dem aktiven Projektnamen, dem aktiven Profil und einem neuen Archivpfad aus.

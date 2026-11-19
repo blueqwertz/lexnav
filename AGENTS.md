@@ -23,7 +23,7 @@ Im Repo-Root mit Python 3.12, uv 0.13.8 und Node 24 ausführen.
 ```bash
 uv sync --locked --extra web
 npm install --global pnpm@11.25.0
-(cd apps/desktop && ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts)
+(cd apps/desktop && CI=true ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts)
 
 uv run --locked --extra web pytest -q -m 'not network'
 (cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
@@ -57,7 +57,9 @@ npx --yes playwright@1.59.1 screenshot -b chromium --viewport-size='1440,900' ht
 Auf dem Vorschauserver als Dienstbenutzer `ubuntu` mit eingerichtetem GitHub-Zugang
 (`gh auth setup-git` für HTTPS, falls nötig) und `sudo -n` für systemd und die
 Drop-ins ausführen. Der Befehl lädt `origin/main` und prüft `/health` lokal
-und über Tailnet. Alternativ einen Commit als Argument angeben.
+und über Tailnet. Alternativ einen Commit als Argument angeben. Der Befehl erneuert die
+systemd-IP-Allowlist aus DNS, prüft die Live-Quellen und richtet den täglichen
+Backup-Timer ein. [Backup und Restore der Vorschau](docs/WEB-OPERATIONS.md#sicherung-und-restore-der-tailnet-vorschau).
 
 ```bash
 scripts/deploy-preview.sh
