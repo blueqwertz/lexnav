@@ -20,6 +20,7 @@
     "notices": "cd ../.. && uv run python scripts/third_party_notices.py",
     "dev:web": "pnpm build:web && vite --config vite.web.config.ts",
     "build:web": "vite build --config vite.web.config.ts && cd ../.. && uv run --locked --extra web python scripts/third_party_notices.py --web",
+    "test:mobile": "node scripts/mobile-acceptance.mjs",
     "test:renderer": "LEXNAV_TEST_HOST=electron vitest run && LEXNAV_TEST_HOST=web vitest run"
   },
   "devDependencies": {
@@ -55,6 +56,7 @@
     "globals": "15.15.0",
     "jsdom": "25.0.1",
     "lucide-react": "0.577.0",
+    "playwright": "1.59.1",
     "postcss": "8.5.33",
     "react": "18.3.1",
     "react-dom": "18.3.1",
