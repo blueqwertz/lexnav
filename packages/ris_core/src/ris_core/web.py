@@ -85,6 +85,15 @@ ACCOUNT_PROJECT_OPS = {"new", "open", "delete"}
 # Ops that do not count against the daily limit.
 FREE_OPS = {"hello", "ping"}
 
+# Legal search and reading can be exempted from the daily limit in the private preview.
+READ_OPS = frozenset({
+    "parse", "search", "run_query", "choose_norm", "choose_law", "open_law_name",
+    "references", "open_doc", "session_open", "session_docs", "session_toc",
+    "session_headings", "session_prefetch", "session_find", "session_search",
+    "doc_search", "norm_info", "norm_history", "norm_version", "norm_diff",
+    "law_at", "judikatur", "citation",
+})
+
 MSG_ACCOUNT = "Dafür braucht es ein kostenloses Konto."
 MSG_DAY_ANON = "Tageslimit ohne Konto erreicht – mit kostenlosem Konto weiterarbeiten."
 MSG_DAY_ACCOUNT = "Tageslimit erreicht – bitte morgen wieder versuchen."
@@ -120,6 +129,7 @@ class Config:
     proxy_hops: int = 0                        # trusted reverse proxies in front (X-Forwarded-For)
     limit_anon_day: int = 200                  # requests per day and IP without account
     limit_account_day: int = 2000              # requests per day and account
+    limit_exempt_read_ops: bool = False
     max_connections: int = 500
     max_connections_per_ip: int = 10
     max_message: int = 256 * 1024
@@ -149,6 +159,7 @@ class Config:
             proxy_hops=_int("LEXNAV_PROXY_HOPS", 0),
             limit_anon_day=_int("LEXNAV_LIMIT_ANON_DAY", 200),
             limit_account_day=_int("LEXNAV_LIMIT_ACCOUNT_DAY", 2000),
+            limit_exempt_read_ops=os.environ.get("LEXNAV_LIMIT_EXEMPT_READ_OPS") == "1",
             max_connections=_int("LEXNAV_MAX_CONNECTIONS", 500),
             max_connections_per_ip=_int("LEXNAV_MAX_CONNECTIONS_PER_IP", 10),
             max_message=_int("LEXNAV_MAX_MESSAGE", 256 * 1024),
@@ -461,8 +472,10 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                         write_line(json.dumps(dict(id=None, error="Ungültige RPC-Anfrage",
                                                    error_type="ProtocolError")))
                         continue
-                    if "cancel" not in req and req.get("op") not in FREE_OPS:
-                        if not daily.hit(key, limit):
+                    op = req.get("op")
+                    if "cancel" not in req and op not in FREE_OPS:
+                        exempt = cfg.limit_exempt_read_ops and op in READ_OPS
+                        if not exempt and not daily.hit(key, limit):
                             write_line(json.dumps(dict(id=req.get("id"), error=msg,
                                                        error_type="RateLimited"), ensure_ascii=False))
                             continue

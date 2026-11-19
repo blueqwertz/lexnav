@@ -199,6 +199,26 @@ def test_daily_limits_per_ip_and_account(tmp_path):
             assert r.call("parse", text="x")["error_type"] == "RateLimited"
 
 
+@pytest.mark.parametrize("cookie", [None, "a"])
+@pytest.mark.parametrize("enabled", ["0", "1"])
+def test_read_ops_daily_limit_from_env(tmp_path, monkeypatch, cookie, enabled):
+    monkeypatch.setenv("LEXNAV_LIMIT_EXEMPT_READ_OPS", enabled)
+    monkeypatch.setenv("LEXNAV_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LEXNAV_LIMIT_ANON_DAY", "1")
+    monkeypatch.setenv("LEXNAV_LIMIT_ACCOUNT_DAY", "1")
+    config = Config.from_env()
+    app = create_app(config, resolve_account=lambda conn: "acct-aaaa1111" if conn.cookies.get("acc") else None)
+    with TestClient(app) as client, connect(client, cookie) as ws:
+        rpc = Rpc(ws)
+        assert "result" in rpc.call("parse", text="§ 1 ABGB")
+        if enabled == "1":
+            assert "result" in rpc.call("projects")
+            assert rpc.call("projects")["error_type"] == "RateLimited"
+            assert "result" in rpc.call("parse", text="§ 1 ABGB")
+        else:
+            assert rpc.call("parse", text="§ 1 ABGB")["error_type"] == "RateLimited"
+
+
 def test_connection_limit_per_ip(tmp_path):
     with TestClient(app_for(tmp_path, max_connections_per_ip=1)) as c:
         with connect(c):
