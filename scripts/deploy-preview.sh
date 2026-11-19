@@ -8,7 +8,9 @@ fi
 
 repo=$(git -C "$(dirname -- "$0")" rev-parse --show-toplevel)
 service=lexnav-preview.service
-dropins="/etc/systemd/system/$service.d"
+system_units=/etc/systemd/system
+unit_path="$system_units/$service"
+dropins="$unit_path.d"
 legacy_patch=/etc/lexnav-preview/search-read
 origin=https://preview.example.ts.net:8443
 rp_id=preview.example.ts.net
@@ -36,7 +38,6 @@ obsolete=(logging.conf release-lex15.conf zz-lex17-search-read.conf)
 egress_tool="$release/scripts/preview-egress.py"
 backup_unit=lexnav-preview-backup.service
 backup_timer=lexnav-preview-backup.timer
-system_units=/etc/systemd/system
 scratch=$(mktemp -d "$preview/.deploy.XXXXXXXX")
 changing_unit=0
 created_release=0
@@ -83,14 +84,20 @@ configure_backup() {
     sudo -n systemctl enable --now "$backup_timer"
 }
 
+restore_config() {
+    local target=$1 snapshot="$scratch/previous/${1##*/}"
+    if [[ -f $snapshot ]]; then
+        write_config "$snapshot" "$target"
+    else
+        sudo -n rm -f -- "$target" "$target.next"
+    fi
+}
+
 restore_unit() {
     local name
+    restore_config "$unit_path" || return 1
     for name in "${managed[@]}"; do
-        if [[ -f "$scratch/previous/$name" ]]; then
-            write_config "$scratch/previous/$name" "$dropins/$name" || return 1
-        else
-            sudo -n rm -f -- "$dropins/$name" "$dropins/$name.next" || return 1
-        fi
+        restore_config "$dropins/$name" || return 1
     done
     sudo -n systemctl daemon-reload &&
         sudo -n systemctl restart "$service" &&
@@ -104,7 +111,7 @@ cleanup() {
         if restore_unit; then
             echo "Previous preview passed both health checks." >&2
         else
-            echo "Rollback failed. Drop-in backups are in $scratch/previous." >&2
+            echo "Rollback failed. Systemd configuration backups are in $scratch/previous." >&2
             return "$status"
         fi
     fi
@@ -142,10 +149,16 @@ if [[ ! -f "$release/.build-complete" || ! -x "$release/.venv/bin/python" ||
     touch "$release/.build-complete"
 fi
 
+unit_template="$release/ops/preview/$service"
+if [[ ! -f $unit_template ]]; then
+    # Commits before the unit was versioned can use the deploy checkout's unit.
+    unit_template="$repo/ops/preview/$service"
+fi
+cp -- "$unit_template" "$scratch/$service"
+
 cat > "$scratch/release.conf" <<CONFIG
 [Service]
 WorkingDirectory=$release
-ExecStart=
 ExecStart="$release/.venv/bin/python" -m ris_core.web
 Environment="LEXNAV_WEB_DIR=$release/apps/desktop/dist/web"
 CONFIG
@@ -162,6 +175,8 @@ Environment=LEXNAV_LOG=WARNING
 Environment=LEXNAV_LIMIT_ANON_DAY=200
 Environment=LEXNAV_LIMIT_ACCOUNT_DAY=2000
 Environment=LEXNAV_LIMIT_EXEMPT_READ_OPS=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
 CONFIG
 
 if [[ -f $egress_tool ]]; then
@@ -186,6 +201,7 @@ fi
 if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
       -e "$dropins/release-lex15.conf" || -e "$dropins/zz-lex17-search-read.conf" ]] ||
     (( egress_changed )) ||
+    ! cmp -s "$scratch/$service" "$unit_path" ||
     ! cmp -s "$scratch/release.conf" "$dropins/release.conf" ||
     ! cmp -s "$scratch/preview.conf" "$dropins/preview.conf" ||
     ! wait_for_health; then
@@ -199,6 +215,9 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
             "$release/.venv/bin/python" "$egress_tool" tls
     fi
     mkdir -- "$scratch/previous"
+    if [[ -f $unit_path ]]; then
+        cp -p -- "$unit_path" "$scratch/previous/$service"
+    fi
     for name in "${managed[@]}"; do
         if [[ -f "$dropins/$name" ]]; then
             cp -p -- "$dropins/$name" "$scratch/previous/$name"
@@ -206,6 +225,7 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
     done
     sudo -n install -d -m 0755 -- "$dropins"
     changing_unit=1
+    write_config "$scratch/$service" "$unit_path"
     for name in release.conf preview.conf egress.conf; do
         if [[ -f "$scratch/$name" ]]; then
             write_config "$scratch/$name" "$dropins/$name"
