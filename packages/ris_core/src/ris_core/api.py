@@ -18,6 +18,10 @@ DOC_BASE = "https://ogd.ris.bka.gv.at/Dokumente"
 PAGE_SIZES = {10: "Ten", 20: "Twenty", 50: "Fifty", 100: "OneHundred"}
 
 
+def norm_xml_url(doc_id: str) -> str:
+    return f"{DOC_BASE}/Bundesnormen/{doc_id}/{doc_id}.xml"
+
+
 def _as_list(x: Any) -> list:
     if x is None:
         return []
