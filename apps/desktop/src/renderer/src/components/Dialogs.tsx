@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { platform } from '@/lib/platform'
 import { errText, isCancel, SEARCH_TIMEOUT, TimeoutError } from '@/lib/rpc'
 import { notify } from '@/lib/notify'
+import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { HL_DARK, HL_NAMES } from '@/lib/theme'
 import { commandAvailable, run, setMode } from '@/features/commands'
 import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchContext } from '@/features/open'
@@ -216,6 +217,10 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
   const start = (q: string) => {
     const t = q.trim()
     if (!t || busy) return
+    if (isOfflineWeb()) {
+      setErr(OFFLINE_SEARCH)
+      return
+    }
     setText(t)
     setBusy(true)
     setErr('')
@@ -234,7 +239,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
       })
       .catch((e) => {
         if (isCancel(e)) return
-        setErr(e instanceof TimeoutError ? e.message : `Fehler: ${errText(e)}`)
+        setErr(isOfflineWeb() ? OFFLINE_SEARCH : e instanceof TimeoutError ? e.message : `Fehler: ${errText(e)}`)
       })
       .finally(() => setBusy(false))
   }
@@ -340,7 +345,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
           {u && <span className="text-muted-foreground">→</span>}
           {summary}
         </div>
-        {err && <div className="border-b px-3 py-2 text-xs font-semibold text-destructive">{err}</div>}
+        {err && <div role="alert" className="border-b px-3 py-2 text-xs font-semibold text-destructive">{err}</div>}
         <CommandList className="max-h-[50vh]">
           {text.trim() && (
             <CommandGroup>

@@ -257,7 +257,7 @@ export function App() {
           )}
         </div>
         <StatusBar shortcuts={!compact && !touch} />
-        {compact ? <MobileNavigation ready={ready} offline={!online || connection === 'disconnected'} /> : !desktop && <WebFooter ready={ready} touch={touch} />}
+        {compact ? <MobileNavigation ready={ready} offline={!online || connection === 'disconnected'} /> : !desktop && <WebFooter ready={ready} offline={!online} touch={touch} />}
         <Dialogs />
         <Toaster
           theme={dark ? 'dark' : 'light'}

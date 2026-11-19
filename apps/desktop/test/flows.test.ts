@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
 // Store-level flows against the in-memory bridge (cf. apps/tui/internal/ui/*_test.go).
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 import { FakeBridge, settle } from './fake'
 import { get, initialState, newPane, set, setTransport, useApp } from '../src/renderer/src/state/store'
 import { applyOpened, ensureLoaded, handleOutcome, openLaw, pickResult } from '../src/renderer/src/features/open'
 import { restoreSplit, splitValue, toggleSplit } from '../src/renderer/src/features/split'
 import { openFind, runFind, setFindQuery, stepFind } from '../src/renderer/src/features/find'
 import { run } from '../src/renderer/src/features/commands'
+import { OFFLINE_SEARCH } from '../src/renderer/src/lib/offline'
 import { compareLayout, openCompare } from '../src/renderer/src/features/versions'
 import type { ResultsDialog } from '../src/renderer/src/state/store'
 import type { Doc, Law, Opened, Session, Version } from '../src/shared/types'
@@ -104,6 +106,24 @@ describe('opening a law', () => {
 })
 
 describe('search outcome', () => {
+  it('reports offline search in the browser and still opens Electron search', () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const warning = vi.spyOn(toast, 'warning')
+    try {
+      run('quickSearch')
+      if (window.ris) {
+        expect(get().dialogs).toMatchObject([{ type: 'quick', pane: get().focus }])
+        expect(warning).not.toHaveBeenCalled()
+      } else {
+        expect(get().dialogs).toEqual([])
+        expect(warning).toHaveBeenCalledWith(OFFLINE_SEARCH, expect.any(Object))
+      }
+    } finally {
+      online.mockRestore()
+      warning.mockRestore()
+    }
+  })
+
   it('several laws → results list for the asking side; norm query → choose_law', async () => {
     const pid = get().focus
     f.on('choose_law', () => ({ query: {}, label: '', note: '§ 1 ABGB', ok: true, message: '', open_hit: doc('D0', '§ 1').hit, law, laws: [], hits: [] }))

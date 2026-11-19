@@ -5,6 +5,7 @@ import { host } from '@/lib/host'
 import { commandForKey, eventToSpec, type Ctx } from '@shared/keymap'
 import { platform } from '@/lib/platform'
 import { notify } from '@/lib/notify'
+import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { errText } from '@/lib/rpc'
 import { readers } from '@/state/readers'
 import { cursorIndex, focused, get, isDark, pushDialog, rpc, set, updatePane, type Pane } from '@/state/store'
@@ -113,6 +114,7 @@ export function run(id: string): void {
   const r = readers.get(pid)
   switch (id) {
     case 'quickSearch':
+      if (isOfflineWeb()) return notify(OFFLINE_SEARCH, 'warning')
       if (!s.dialogs.some((d) => d.type === 'quick')) pushDialog({ type: 'quick', pane: pid })
       return
     case 'find':

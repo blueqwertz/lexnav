@@ -8,14 +8,14 @@ export const legalTitles = {
   terms: 'Nutzungsbedingungen'
 } as const
 
-export function WebFooter({ ready, touch = false }: { ready: boolean; touch?: boolean }) {
+export function WebFooter({ ready, offline, touch = false }: { ready: boolean; offline: boolean; touch?: boolean }) {
   const sidebar = useApp((s) => s.sidebarOpen)
   const toc = useApp((s) => !s.tocHidden)
   const right = useApp((s) => s.rightOpen)
   return (
     <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t bg-sidebar px-2">
       <div className="flex flex-wrap">
-        <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('quickSearch')}>Quick Search</Button>
+        <Button size="sm" variant="ghost" disabled={!ready && !offline} onClick={() => run('quickSearch')}>Quick Search</Button>
         {!touch && <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('palette')}>Befehle</Button>}
         <div className="hidden flex-wrap min-[768px]:max-[1024px]:flex">
           <Button size="sm" variant="ghost" aria-pressed={sidebar} onClick={() => run('sidebarToggle')}>Bibliothek</Button>

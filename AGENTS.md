@@ -54,6 +54,9 @@ npx --yes playwright@1.59.1 screenshot -b chromium --viewport-size='1440,900' ht
 
 ## Vorschau und CI
 
+Wenn Git im Agenten-Checkout keine Autorenidentität hat, beim Commit
+`git -c user.name='LexNav Web' -c user.email=noreply@paperclip.ing commit` verwenden.
+
 Auf dem Vorschauserver als Dienstbenutzer `ubuntu` mit eingerichtetem GitHub-Zugang
 (`gh auth setup-git` für HTTPS, falls nötig) und `sudo -n` für systemd und die
 Drop-ins ausführen. Der Befehl lädt `origin/main` und prüft `/health` lokal

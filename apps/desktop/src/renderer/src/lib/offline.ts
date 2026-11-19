@@ -1,4 +1,5 @@
 import type { Doc } from '@shared/types'
+import { host } from './host'
 
 // Increment the key when changing the snapshot format. App-shell updates keep compatible texts.
 const KEY = 'lexnav:public-reading:v1'
@@ -7,6 +8,10 @@ const MAX_BYTES = 1_000_000
 const PUBLIC_SOURCES = new Set(['www.ris.bka.gv.at', 'ris.bka.gv.at', 'eur-lex.europa.eu', 'findok.bmf.gv.at'])
 
 export const OFFLINE_SEARCH = 'Offline – neue Suchen benötigen eine Internetverbindung.'
+
+export function isOfflineWeb(): boolean {
+  return !host().desktop && !navigator.onLine
+}
 
 export function recentDocuments(): Doc[] {
   try {
