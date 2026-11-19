@@ -13,9 +13,10 @@ curl -fsS https://preview.example.ts.net:8443/health
 ```
 
 Der Befehl lädt `origin/main` und baut den Commit mit gelockten Abhängigkeiten
-unter `~/.local/share/lexnav-preview/releases/<sha>`. `release.conf` setzt den
-Release-Pfad und den Startbefehl. `preview.conf` setzt die Umgebung für Passkeys,
-Logging und Limits. `LEXNAV_LIMIT_EXEMPT_READ_OPS=1` nimmt in der Vorschau
+unter `~/.local/share/lexnav-preview/releases/<sha>` und installiert
+`ops/preview/lexnav-preview.service` als Basis-Unit. `release.conf` setzt den
+Release-Pfad und den Startbefehl. `preview.conf` setzt die Umgebung für den
+Webdienst. `LEXNAV_LIMIT_EXEMPT_READ_OPS=1` nimmt in der Vorschau
 Such- und Leseoperationen vom Tageslimit aus. Andere RPC-Operationen und die
 Lastgrenzen für Datenquellen behalten ihre Limits. Die Nutzerdaten liegen in
 `/var/lib/lexnav-preview`.
@@ -29,12 +30,15 @@ der Quelladressen erneut `scripts/deploy-preview.sh` ausführen. Der Befehl
 prüft TLS zu allen Quellen mit der neuen IP-Liste in einer temporären Unit.
 Nach dem Umschalten verlangt er Treffer für RIS, Findok, EUR-Lex und Parlament
 über WebSocket sowie `sources_down: []`. Ein Fehler beim Umschalten stellt
-das vorige Release samt Netzfilter wieder her.
+die vorige Basis-Unit und ihre Drop-ins wieder her, startet das vorige Release
+und prüft erneut beide Health-Endpunkte.
 
 Der Befehl bewahrt das aktive und das vorige Release sowie ein weiteres
 Release auf. Das letzte für Backups verwendete Release bleibt bei einem
 Rücksprung auf ältere Commits verfügbar. Für einen gezielten Rücksprung
 `scripts/deploy-preview.sh <sha>` mit dem gewünschten Git-Commit ausführen.
+Für Commits ohne versionierte Basis-Unit verwendet das Skript die Unit aus
+dem Checkout, aus dem es gestartet wurde.
 [Passkey-Einladung und Geräteabnahme](passkeys-tailnet.md).
 
 Der gemeinsam verwendete Tailnet-Hostname bleibt gemäß Betreiberentscheidung
