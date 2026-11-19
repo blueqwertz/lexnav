@@ -52,6 +52,28 @@ npx --yes playwright@1.59.1 screenshot -b chromium --viewport-size='390,844' htt
 npx --yes playwright@1.59.1 screenshot -b chromium --viewport-size='1440,900' http://127.0.0.1:8080/ lexnav-1440x900.png
 ```
 
+## Mobile Abnahme in der Vorschau
+
+Der gelockte Playwright-Lauf prüft die fünf Suchbeispiele aus 2.2 auf iPhone,
+Android und iPad jeweils in Hell und Dunkel. Er verwendet den Live-Reader und
+legt die Belegbilder in einem Ausgabeverzeichnis ab. Für die Markierungen
+einen [Passkey-Einladungslink](docs/passkeys-tailnet.md#einladung-und-wiederherstellung)
+für eine neue Testadresse (z. B. `lexnav-mobile-<kennung>@example.invalid`) in
+eine private Datei schreiben. Der Lauf meldet sich mit einem virtuellen
+Authenticator an und löscht das angelegte Wegwerfkonto am Ende.
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+LEXNAV_TEST_INVITE_FILE=/pfad/zur/privaten/einladungsdatei \
+  LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:mobile
+```
+
+`LEXNAV_TEST_URL` überschreibt die Tailnet-URL für eine lokale Instanz
+mit Passkeys. Die Einladungsdatei nach dem Lauf entfernen. Die temporären
+Bilder nach dem Anhängen an das Issue entfernen. Für die
+Geräte- und Mac-Abnahme gilt [LEX-21](/LEX/issues/LEX-21).
+
 ## Vorschau und CI
 
 Wenn Git im Agenten-Checkout keine Autorenidentität hat, beim Commit
