@@ -1,0 +1,24 @@
+[Unit]
+Description=Back up LexNav Tailnet preview SQLite data
+
+[Service]
+Type=oneshot
+TimeoutStartSec=10min
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/var/lib/lexnav-preview /var/backups/lexnav-preview
+Environment="LEXNAV_BACKUP_SCRIPT=@SCRIPT@"
+ExecStart=/bin/bash -ec ' \
+    target=/var/backups/lexnav-preview; \
+    pending=$$(mktemp "$$target/.pending.XXXXXXXX"); \
+    trap "rm -f -- \"$$pending\"" EXIT; \
+    /usr/bin/setpriv --reuid=ubuntu --regid=ubuntu --init-groups \
+        /usr/bin/python3 -I "$$LEXNAV_BACKUP_SCRIPT" backup /var/lib/lexnav-preview > "$$pending"; \
+    tar -tzf "$$pending" >/dev/null; \
+    ln -- "$$pending" "$$target/lexnav-$$(date -u +%%Y%%m%%dT%%H%%M%%SZ).tar.gz"; \
+    find "$$target" -maxdepth 1 -type f -name "lexnav-*.tar.gz" -mmin +20159 -delete; \
+    echo "LexNav snapshot verified and published"'

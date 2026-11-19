@@ -31,10 +31,19 @@ fi
 sha=$(git -C "$repo" rev-parse --verify --end-of-options "${1:-origin/main}^{commit}")
 release="$releases/$sha"
 previous=$(systemctl show "$service" -p WorkingDirectory --value)
-managed=(release.conf preview.conf logging.conf release-lex15.conf zz-lex17-search-read.conf)
+managed=(release.conf preview.conf egress.conf logging.conf release-lex15.conf zz-lex17-search-read.conf)
+obsolete=(logging.conf release-lex15.conf zz-lex17-search-read.conf)
+egress_tool="$release/scripts/preview-egress.py"
+backup_unit=lexnav-preview-backup.service
+backup_timer=lexnav-preview-backup.timer
+system_units=/etc/systemd/system
 scratch=$(mktemp -d "$preview/.deploy.XXXXXXXX")
 changing_unit=0
 created_release=0
+
+sources_healthy() {
+    curl -fsS --max-time 5 "$origin/health" | jq -e '.ok == true and .sources_down == []' >/dev/null
+}
 
 wait_for_health() {
     local attempt
@@ -49,19 +58,38 @@ wait_for_health() {
     return 1
 }
 
-write_dropin() {
-    local source=$1 name=$2
-    sudo -n install -m 0644 -- "$source" "$dropins/.$name.next" &&
-        sudo -n mv -fT -- "$dropins/.$name.next" "$dropins/$name"
+write_config() {
+    local source=$1 target=$2
+    sudo -n install -m 0644 -- "$source" "$target.next" &&
+        sudo -n mv -fT -- "$target.next" "$target"
+}
+
+configure_backup() {
+    local template="$release/ops/preview/$backup_unit.in"
+    local link="$preview/backup-release"
+    [[ -f $template ]] || return 0
+    sed "s|@SCRIPT@|$link/scripts/preview-backup.py|g" "$template" > "$scratch/$backup_unit"
+    cp -- "$release/ops/preview/$backup_timer" "$scratch/$backup_timer"
+    sudo -n install -d -o root -g root -m 0700 /var/backups/lexnav-preview
+    ln -s -- "$release" "$scratch/backup-release"
+    mv -fT -- "$scratch/backup-release" "$link"
+    if ! cmp -s "$scratch/$backup_unit" "$system_units/$backup_unit" ||
+        ! cmp -s "$scratch/$backup_timer" "$system_units/$backup_timer"; then
+        systemd-analyze verify "$scratch/$backup_unit" "$scratch/$backup_timer"
+        write_config "$scratch/$backup_unit" "$system_units/$backup_unit"
+        write_config "$scratch/$backup_timer" "$system_units/$backup_timer"
+        sudo -n systemctl daemon-reload
+    fi
+    sudo -n systemctl enable --now "$backup_timer"
 }
 
 restore_unit() {
     local name
     for name in "${managed[@]}"; do
         if [[ -f "$scratch/previous/$name" ]]; then
-            write_dropin "$scratch/previous/$name" "$name" || return 1
+            write_config "$scratch/previous/$name" "$dropins/$name" || return 1
         else
-            sudo -n rm -f -- "$dropins/$name" "$dropins/.$name.next" || return 1
+            sudo -n rm -f -- "$dropins/$name" "$dropins/$name.next" || return 1
         fi
     done
     sudo -n systemctl daemon-reload &&
@@ -136,11 +164,40 @@ Environment=LEXNAV_LIMIT_ACCOUNT_DAY=2000
 Environment=LEXNAV_LIMIT_EXEMPT_READ_OPS=1
 CONFIG
 
+if [[ -f $egress_tool ]]; then
+    addresses=$("$release/.venv/bin/python" "$egress_tool" addresses)
+    # Tailscale Serve reaches the backend via loopback. The host uses resolved's DNS stub.
+    allowed="127.0.0.1 127.0.0.53 $addresses"
+    cat > "$scratch/egress.conf" <<CONFIG
+[Service]
+IPAddressAllow=
+IPAddressAllow=$allowed
+IPAddressDeny=any
+CONFIG
+fi
+
+egress_changed=0
+if [[ -f $scratch/egress.conf ]]; then
+    cmp -s "$scratch/egress.conf" "$dropins/egress.conf" || egress_changed=1
+elif [[ -e $dropins/egress.conf ]]; then
+    egress_changed=1
+fi
+
 if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
       -e "$dropins/release-lex15.conf" || -e "$dropins/zz-lex17-search-read.conf" ]] ||
+    (( egress_changed )) ||
     ! cmp -s "$scratch/release.conf" "$dropins/release.conf" ||
     ! cmp -s "$scratch/preview.conf" "$dropins/preview.conf" ||
     ! wait_for_health; then
+    if [[ -f $egress_tool ]]; then
+        # Exercise the candidate policy in its own cgroup before touching the running unit.
+        if [[ ! -e $dropins/egress.conf ]]; then
+            sources_healthy
+        fi
+        sudo -n systemd-run --quiet --wait --pipe --collect -p "User=$service_user" \
+            -p "IPAddressAllow=$allowed" -p IPAddressDeny=any \
+            "$release/.venv/bin/python" "$egress_tool" tls
+    fi
     mkdir -- "$scratch/previous"
     for name in "${managed[@]}"; do
         if [[ -f "$dropins/$name" ]]; then
@@ -149,9 +206,16 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
     done
     sudo -n install -d -m 0755 -- "$dropins"
     changing_unit=1
-    write_dropin "$scratch/release.conf" release.conf
-    write_dropin "$scratch/preview.conf" preview.conf
-    sudo -n rm -f -- "$dropins/logging.conf" "$dropins/release-lex15.conf" "$dropins/zz-lex17-search-read.conf"
+    for name in release.conf preview.conf egress.conf; do
+        if [[ -f "$scratch/$name" ]]; then
+            write_config "$scratch/$name" "$dropins/$name"
+        else
+            sudo -n rm -f -- "$dropins/$name"
+        fi
+    done
+    for name in "${obsolete[@]}"; do
+        sudo -n rm -f -- "$dropins/$name"
+    done
     sudo -n systemctl daemon-reload
     if [[ $(systemctl show "$service" -p WorkingDirectory --value) != "$release" ]]; then
         echo "The effective WorkingDirectory does not point to $release." >&2
@@ -159,9 +223,14 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
     fi
     sudo -n systemctl restart "$service"
     wait_for_health
+    if [[ -f $egress_tool ]]; then
+        "$release/.venv/bin/python" "$egress_tool" rpc "$origin"
+        sources_healthy
+    fi
     changing_unit=0
 fi
 created_release=0
+configure_backup
 
 # The legacy rollback still needs this package until the first healthy cutover.
 if [[ -e "$legacy_patch" ]]; then
@@ -170,6 +239,7 @@ fi
 
 # Retain the live release, the one we replaced, and one more by recency.
 touch -- "$release"
+backup_release=$(readlink "$preview/backup-release" || true)
 kept=1
 if [[ $previous != "$release" && $previous == "$releases/"* && -d "$previous" ]]; then
     kept=2
@@ -177,7 +247,7 @@ fi
 while IFS=' ' read -r _ name; do
     [[ $name =~ ^[0-9a-f]{40}$ ]] || continue
     candidate="$releases/$name"
-    if [[ $candidate == "$release" || $candidate == "$previous" ]]; then
+    if [[ $candidate == "$release" || $candidate == "$previous" || $candidate == "$backup_release" ]]; then
         continue
     fi
     if (( kept < 3 )); then
