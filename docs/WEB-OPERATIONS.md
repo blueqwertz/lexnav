@@ -1,12 +1,39 @@
 # LexNav-Webbetrieb
 
-## Lokales Staging
+## Aktive Vorschau im Tailnet
 
-Auf dem Arbeitsserver läuft das Compose-Projekt `lexnav-staging` an
-`https://localhost:18443`. Docker veröffentlicht nur diesen Loopback-Port.
-Caddy stellt ein Zertifikat seiner lokalen CA aus und leitet HTTP sowie WebSocket
-an den Python-Kern weiter. Im Repository liegen getrennte Profile für Staging
-und Produktion. Jedes Compose-Projekt erhält eigene Volumes für SQLite und TLS.
+`lexnav-preview.service` läuft auf `127.0.0.1:18711`. Tailscale Serve stellt
+die Vorschau im Tailnet unter `https://preview.example.ts.net:8443` bereit.
+Vom Repo-Root auf dem Vorschauserver als `ubuntu` ausführen.
+
+```bash
+scripts/deploy-preview.sh
+systemctl cat lexnav-preview.service
+curl -fsS https://preview.example.ts.net:8443/health
+```
+
+Der Befehl lädt `origin/main` und baut den Commit mit gelockten Abhängigkeiten
+unter `~/.local/share/lexnav-preview/releases/<sha>`. `release.conf` setzt den
+Release-Pfad und den Startbefehl. `preview.conf` setzt die Umgebung für Passkeys,
+Logging und Limits. `LEXNAV_LIMIT_EXEMPT_READ_OPS=1` nimmt in der Vorschau
+Such- und Leseoperationen vom Tageslimit aus. Andere RPC-Operationen und die
+Lastgrenzen für Datenquellen behalten ihre Limits. Die Nutzerdaten liegen in
+`/var/lib/lexnav-preview`.
+
+Der Befehl prüft den Neustart über beide `/health`-Adressen (Loopback und
+Tailnet) und aktiviert bei Fehlern automatisch die vorige Konfiguration.
+Er bewahrt bis zu drei Releases auf. Für einen gezielten Rücksprung
+`scripts/deploy-preview.sh <sha>` mit dem gewünschten Git-Commit ausführen.
+[Passkey-Einladung und Geräteabnahme](passkeys-tailnet.md).
+
+## Docker/Caddy für späteres Staging und Produktion
+
+Das Compose-Staging auf dem Arbeitsserver ist außer Betrieb. Die Container
+wurden entfernt. Die Profile unter `ops/` bleiben für den späteren öffentlichen
+Betrieb erhalten. Das Staging-Profil veröffentlicht den Loopback-Port
+`18443`. Caddy stellt dort ein Zertifikat seiner lokalen CA aus und leitet HTTP
+sowie WebSocket an den Python-Kern weiter. Jedes Compose-Projekt erhält eigene
+Volumes für SQLite und TLS.
 
 ```bash
 cp ops/staging.env.example ops/staging.env
@@ -26,7 +53,7 @@ Anmeldemails braucht der Kern ein vom Server erreichbares, freigegebenes
 SMTP-Relay mit passender Absenderadresse. Der Kern unterstützt STARTTLS und
 setzt ein Relay voraus, das die Hostverbindung ohne SMTP-Login annimmt.
 
-## CI, Auslieferung und Rücksprung
+## CI, Container-Auslieferung und Rücksprung
 
 LexNav CI prüft jeden Push auf `main` und jeden Pull Request gegen `main`
 mit Python- und Renderer-Tests, Typprüfung und Web-Build.
@@ -112,7 +139,7 @@ Vorschau nehmen.
 
 ## Abnahme für gehostetes Staging und Produktion
 
-Die Loopback-Vorschau nutzt den vorhandenen Arbeitsserver. Für ihn liegt in
+Für den vorhandenen Arbeitsserver liegt in
 LEX-9 kein Nachweis zu Anbieter, EU-Standort, AV-Vertrag, Kostenrahmen oder
 betrieblich zuständigem Alarmziel vor. Die lokale Alarmprüfung verwendet einen
 Test-Webhook auf Loopback. Vor der Freigabe echter Konten oder einer von außen

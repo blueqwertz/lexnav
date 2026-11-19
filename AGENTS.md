@@ -1,6 +1,69 @@
 # LexNav
 
-## CI
+## Architektur
+
+- Der Python-Kern liegt in `packages/ris_core/src/ris_core`.
+- `service.py` bündelt die Abfragen an RIS, Findok, EUR-Lex und das Parlament.
+- `store.py` speichert Rechtsdaten und Nutzerdaten in SQLite.
+- `bridge.py` stellt den Kern über zeilenweises JSON-RPC bereit.
+- `web.py` liefert den Web-Build und WebSocket-RPC unter `/rpc` aus.
+- `accounts.py` und `passkeys.py` verwalten Konten, Sitzungen und Passkeys.
+- `apps/desktop` enthält Electron und den gemeinsamen React-Renderer.
+- Electron spricht per IPC und Bridge mit Python, der Browser per WebSocket.
+- Der Web-Build liegt in `apps/desktop/dist/web`.
+- `apps/tui` enthält die Go/Bubble-Tea-App und startet dieselbe Bridge.
+- `docs/DESIGN.md` und `docs/WEBAPP.md` beschreiben Architektur und Abläufe.
+- `docs/DESKTOP-PARITY.md` und `docs/TUI-PARITY.md` halten den Funktionsabgleich fest.
+- `docs/WEB-OPERATIONS.md` und `docs/passkeys-tailnet.md` beschreiben Vorschau und Passkeys.
+
+## Setup, Prüfungen und Web-Build
+
+Im Repo-Root mit Python 3.12, uv 0.13.8 und Node 24 ausführen.
+
+```bash
+uv sync --locked --extra web
+npm install --global pnpm@11.25.0
+(cd apps/desktop && ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts)
+
+uv run --locked --extra web pytest -q -m 'not network'
+(cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
+(cd apps/tui && go test ./... && go vet ./...)  # bei TUI-Änderungen
+```
+
+## Lokaler Browserstart und Screenshots
+
+Nach dem Web-Build im Repo-Root starten. Nach dem Stoppen das temporäre
+Datenverzeichnis entfernen.
+
+```bash
+local_data=$(mktemp -d)
+trap 'rm -rf -- "$local_data"' EXIT
+LEXNAV_DATA_DIR="$local_data" LEXNAV_WEB_DIR="$PWD/apps/desktop/dist/web" \
+  LEXNAV_HOST=127.0.0.1 LEXNAV_PORT=8080 \
+  uv run --locked --extra web python -m ris_core.web
+```
+
+Im zweiten Terminal. Bei UI-Änderungen die betroffene Ansicht erfassen und
+beide Bilder am Issue verlinken. Die CLI-Beispiele erfassen die Startseite.
+
+```bash
+npx --yes playwright@1.59.1 install chromium
+npx --yes playwright@1.59.1 screenshot -b chromium --viewport-size='390,844' http://127.0.0.1:8080/ lexnav-390x844.png
+npx --yes playwright@1.59.1 screenshot -b chromium --viewport-size='1440,900' http://127.0.0.1:8080/ lexnav-1440x900.png
+```
+
+## Vorschau und CI
+
+Auf dem Vorschauserver als Dienstbenutzer `ubuntu` mit eingerichtetem GitHub-Zugang
+(`gh auth setup-git` für HTTPS, falls nötig) und `sudo -n` für systemd und die
+Drop-ins ausführen. Der Befehl lädt `origin/main` und prüft `/health` lokal
+und über Tailnet. Alternativ einen Commit als Argument angeben.
+
+```bash
+scripts/deploy-preview.sh
+systemctl cat lexnav-preview.service
+curl -fsS https://preview.example.ts.net:8443/health
+```
 
 Prüfe nach jedem Push auf `main` den CI-Lauf für den gepushten Commit.
 
@@ -11,3 +74,24 @@ gh run watch "$run_id" --exit-status
 
 Wenn GitHub noch keine Lauf-ID liefert, wiederhole die Abfrage nach kurzer Zeit.
 Ein fehlgeschlagener Lauf hat Vorrang vor neuer Arbeit. Behebe den Fehler und prüfe den Lauf für den Korrektur-Commit.
+
+## Definition von fertig
+
+- Die zutreffenden Tests, Typprüfung und der Web-Build sind grün.
+- Der Commit beginnt mit der Issue-Kennung und ist direkt auf `main` gepusht.
+- Der Commit ist in der Vorschau ausgeliefert und `/health` ist erfolgreich.
+- Das Issue verlinkt den geprüften Commit, die Testergebnisse, den Vorschau-Healthcheck
+  und bei UI-Änderungen Screenshots für Mobil (390 × 844) und Desktop (1440 × 900).
+- Übergabe im Status `in_review` mit Prüfreihenfolge LexNav QA → Chief.
+  LexNav QA muss freigeben. Chief schließt anschließend das Issue.
+  Bei Mängeln geht das Issue zur Korrektur zurück und durchläuft die QA erneut.
+- Abnahmen am echten iPhone oder Mac stehen in [LEX-21](/LEX/issues/LEX-21)
+  „Geräte- und Mac-Abnahme (Tim)“ und blockieren die Übergabe nicht.
+
+## Regeln
+
+- Der Server ist headless. Nur tatsächlich ausgeführte Prüfungen melden und
+  Headless-Browser- sowie Renderer-Tests als solche kennzeichnen.
+- Quellcode bleibt im Repo. Die versionierten Releases baut das Deployment aus
+  Git-Commits. Konfiguration erfolgt über Umgebungsvariablen.
+- Temporäre Dateien und Verzeichnisse unter `/tmp` nach der Arbeit entfernen.
