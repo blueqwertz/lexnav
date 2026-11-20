@@ -27,7 +27,7 @@ npm install --global pnpm@11.25.0
 (cd apps/desktop && pnpm install --frozen-lockfile --ignore-scripts)
 
 uv run --locked --extra web pytest -q -m 'not network'
-(cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
+(cd apps/desktop && export CI=true && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
 (cd apps/tui && go test ./... && go vet ./...)  # bei TUI-Änderungen
 ```
 
@@ -65,6 +65,7 @@ Authenticator an und löscht das angelegte Wegwerfkonto am Ende.
 
 ```bash
 cd apps/desktop
+export CI=true
 pnpm exec playwright install chromium
 LEXNAV_TEST_INVITE_FILE=/pfad/zur/privaten/einladungsdatei \
   LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:mobile
@@ -74,6 +75,26 @@ LEXNAV_TEST_INVITE_FILE=/pfad/zur/privaten/einladungsdatei \
 mit Passkeys. Die Einladungsdatei nach dem Lauf entfernen. Die temporären
 Bilder nach dem Anhängen an das Issue entfernen. Für die
 Geräte- und Mac-Abnahme gilt [LEX-21](/LEX/issues/LEX-21).
+
+## Kontoabnahme in der Vorschau
+
+Die [Einladung für ein neues Wegwerfkonto](docs/passkeys-tailnet.md#einladung-und-wiederherstellung)
+mit einer Adresse der Form `lexnav-account-<kennung>@example.invalid` auf dem
+Vorschauserver erstellen und vertraulich in einer privaten Datei speichern.
+Im Web-Checkout mit installiertem Playwright-Chromium ausführen:
+
+```bash
+cd apps/desktop
+CI=true LEXNAV_TEST_EMAIL=lexnav-account-beispiel@example.invalid \
+  LEXNAV_TEST_INVITE_FILE=/pfad/zur/privaten/einladungsdatei pnpm test:account
+```
+
+Der Lauf prüft Login und Logout mit virtuellem Passkey, die Markierung in zwei
+separaten Browser-Kontexten, den JSON-Download mit dem Desktop-Importer und die
+Ungültigkeit der Sitzungen und des Passkeys nach der Kontolöschung. Die
+Einladungsdatei nach dem Lauf entfernen. Der Python-Test
+`tests/test_passkeys.py::test_passkey_account_lifecycle` prüft die Inaktivitätsfrist
+mit kontrollierter Uhr.
 
 ## Vorschau und CI
 
