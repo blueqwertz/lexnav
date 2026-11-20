@@ -451,4 +451,11 @@ Phase 6 wiederholen, statt zu launchen.
 - **1.2a (19.11.2026):** v1 (5 illustrative Entwürfe) verworfen: zu beliebig. v2 nach Analyse
   guter App-Icons (`docs/marketing/icon/ANALYSE.md`): 3 minimalistische Konzepte, Vorschau
   `vorschau.html`/`vorschau.png`. Empfehlung: 1 Schrägstrich. Wartet auf deine Wahl.
+- **1.2a (20.11.2026):** Gewählt: **v4 – geometrisches § mit Bernstein-Schrägstrich** (bewusste
+  Abweichung von „kein § als einziges Motiv“: Logo soll sofort „Recht“ sagen; das § ist eigen
+  gebaut, der `/` macht es unverwechselbar). Alle Formate in `docs/marketing/assets/`
+  (Übersicht dort im README), Generator `docs/marketing/icon/export_assets.py`;
+  `apps/desktop/build/icon.png|.icns|.ico` ersetzt, `make-icon.py` entfernt.
+  Offen: im gebauten Paket am mac prüfen (Dock hell/dunkel, Finder, Installer), Markencheck
+  zusammen mit E1, Platzhalter-Name „RIS Navigator“ in `site.webmanifest` ersetzen.
 - **Gate 0 offen:** E1 (Name), E2 (Domain), E3 (Rechtsform) fehlen – nur du (0.1, 0.2).

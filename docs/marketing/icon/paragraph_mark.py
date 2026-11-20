@@ -23,3 +23,42 @@ def group(spec,ink,cut,accent=None,tf=""):
     s+=f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{cut}" stroke-width="{gw}"/>'
     if accent: s+=f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{accent}" stroke-width="{gw*0.6:.1f}"/>'
     return s+'</g>'
+
+
+# --- Version mit echtem Ausschnitt (Maske) – für transparente/farbige Untergründe ---------
+SPEC = dict(rx=180, ry=108, w=88, skew=18, spacing=1.9, gap_ang=60, gap_w=50)
+SPEC_SMALL = dict(SPEC, gap_w=64)  # ≤ 32 px: breiterer Schnitt, sonst läuft er zu
+
+
+def bbox(spec=None, samples=360):
+    """Umriss der Bildmarke im 1080er-Ursprungsraster (inkl. halber Strichstärke)."""
+    spec = spec or SPEC
+    rx, ry, w = spec["rx"], spec["ry"], spec["w"]
+    T = math.tan(math.radians(-spec["skew"]))
+    d = spec["spacing"] * ry
+    xs, ys = [], []
+    for oy in (540 - d, 540, 540 + d):
+        for i in range(samples):
+            a = 2 * math.pi * i / samples
+            for rr in (1.0,):
+                x = 540 + (rx + w / 2) * math.cos(a)
+                y = oy + (ry + w / 2) * math.sin(a)
+                xs.append(x + T * (y - 540)); ys.append(y)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def mark_svg(ink, accent=None, tf="", spec=None, uid="m"):
+    """§-Bildmarke als SVG-Gruppe. Der Schrägstrich ist ein echter Ausschnitt (Maske);
+    accent färbt einen schmaleren Strich in die Lücke (None = einfarbig)."""
+    spec = spec or SPEC
+    paths, w, (x1, y1, x2, y2), gw = make(**spec)
+    line = f'x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"'
+    s = (f'<g transform="{tf}"><defs><mask id="{uid}" maskUnits="userSpaceOnUse" '
+         f'x="-1000" y="-1000" width="3080" height="3080">'
+         f'<rect x="-1000" y="-1000" width="3080" height="3080" fill="#fff"/>'
+         f'<line {line} stroke="#000" stroke-width="{gw}"/></mask></defs>'
+         f'<g mask="url(#{uid})" fill="none" stroke="{ink}" stroke-width="{w}">'
+         + "".join(f'<path d="{p}"/>' for p in paths) + '</g>')
+    if accent:
+        s += f'<line {line} stroke="{accent}" stroke-width="{gw * 0.6:.1f}"/>'
+    return s + '</g>'
