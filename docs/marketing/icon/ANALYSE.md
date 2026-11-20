@@ -56,3 +56,18 @@ Day One), § / Waage / Hammer (Regel 8).
   zwei Striche. Helle Fläche verschwindet im hellen Dock etwas.
 - **4 Daumenregister:** schönste Bedeutung (Kodex), aber bei 16 px nur ein helles Rechteck.
   Ginge mit vereinfachter Kleinvariante (nur Blatt + gelbe Mulde).
+
+## v3: § + Tempo (`logo-v3-paragraph.svg`)
+
+Entscheidung des Nutzers (20.11.2026): Das Logo soll sofort „Recht“ sagen, deshalb doch ein §
+(Abweichung von Regel 8). Damit es nicht das übliche Schrift-§ ist, wird es geometrisch gebaut:
+
+- drei gleich große Kreise (r 118) übereinander, Strichstärke 78, offene Enden gerade
+  abgeschnitten; oben/unten je ein Bogen, Mitte ein Ring
+- 14° kursiv gestellt → Bewegung/Tempo
+- ein Schrägstrich (70°) schneidet den Ring → `/`, die Taste, mit der jede Suche beginnt
+- einfarbig (Graphit auf Papier); Silhouette und 16 px getestet: bleibt als § lesbar
+
+Offen: Der Schnitt ist im SVG noch eine Linie in Hintergrundfarbe. Für das endgültige Logo
+in VectorCraft Konturen umwandeln und mit Pathfinder „Minus Front“ echt ausschneiden.
+Danach Markencheck (§-Bildmarken im Rechtsbereich sind häufig).

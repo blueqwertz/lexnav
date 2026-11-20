@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <!-- Logo v3: geometrisches § (drei gleiche Kreise r=118, Strich 78, 14° kursiv) + Schrägstrich-Schnitt -->
+  <rect id="hintergrund" width="1080" height="1080" fill="#ECE9E3"/>
+  <g id="paragraph" fill="none" stroke="#1C1C1E" stroke-width="78">
+    <path id="bogen-oben" d="M699.7 344.4 C729.3 296.0 727.1 241.7 694.0 210.4 C661.0 179.0 604.8 177.8 555.3 207.3 C505.7 236.9 474.2 290.4 477.5 339.5 C480.7 388.6 517.9 422.0 569.4 422.0"/>
+    <path id="ring" d="M569.4 422.0 C634.6 422.0 674.2 474.8 658.0 540.0 C641.8 605.2 575.7 658.0 510.6 658.0 C445.4 658.0 405.8 605.2 422.0 540.0 C438.2 474.8 504.3 422.0 569.4 422.0 Z"/>
+    <path id="bogen-unten" d="M510.6 658.0 C562.1 658.0 599.3 691.4 602.5 740.5 C605.8 789.6 574.3 843.1 524.7 872.7 C475.2 902.2 419.0 901.0 386.0 869.6 C352.9 838.3 350.7 784.0 380.3 735.6"/>
+  </g>
+  <!-- Schnitt in Hintergrundfarbe; in VectorCraft: Kontur umwandeln + Pathfinder „Minus Front“ für echten Ausschnitt -->
+  <line id="schraegstrich" x1="479.5" y1="706.3" x2="600.5" y2="373.7" stroke="#ECE9E3" stroke-width="36"/>
+</svg>
