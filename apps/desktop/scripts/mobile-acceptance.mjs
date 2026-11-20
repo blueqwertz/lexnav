@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium, devices } from 'playwright'
+import { enroll, longPress, readInvite, virtualAuthenticator } from './preview-acceptance.mjs'
 
 const base = new URL(process.env.LEXNAV_TEST_URL ?? 'https://preview.example.ts.net:8443')
 const output = resolve(process.env.LEXNAV_TEST_SCREENSHOTS ?? 'mobile-acceptance')
-const inviteFile = process.env.LEXNAV_TEST_INVITE_FILE
-assert.ok(inviteFile, 'LEXNAV_TEST_INVITE_FILE muss auf eine frische Einladung für ein Wegwerfkonto zeigen.')
-const invite = URL.parse((await readFile(inviteFile, 'utf8')).trim())
-assert.ok(invite?.origin === base.origin && invite.pathname === '/account/passkey/enroll' && invite.hash.startsWith('#invite.'),
-  'Die Passkey-Einladung muss für die konfigurierte Vorschau ausgestellt sein.')
+const invite = await readInvite(base)
 
 const profiles = [
   { name: 'iphone', device: 'iPhone 13', viewport: { width: 390, height: 844 }, phone: true },
@@ -37,23 +34,8 @@ console.log('Headless Chromium %s · %s', browser.version(), base.origin)
 const account = await browser.newPage()
 account.setDefaultTimeout(15000)
 try {
-  const cdp = await account.context().newCDPSession(account)
-  await cdp.send('WebAuthn.enable')
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true
-    }
-  })
-  await account.goto(new URL('/account/passkey/enroll', base).href)
-  // Keep the one-time link out of Playwright's navigation logs.
-  await account.evaluate((hash) => { location.hash = hash }, invite.hash)
-  await account.getByRole('checkbox').check()
-  await account.getByRole('button', { name: 'Passkey einrichten' }).click()
-  await account.waitForURL((url) => url.origin === base.origin && url.pathname === '/')
+  await virtualAuthenticator(account)
+  await enroll(account, invite)
   const storageState = await account.context().storageState()
 
   for (const profile of profiles) {
@@ -231,23 +213,4 @@ async function checkTablet(page) {
 async function closeSheet(dialog) {
   await dialog.getByRole('button', { name: 'Schließen', exact: true }).tap()
   await dialog.waitFor({ state: 'hidden' })
-}
-
-async function longPress(page, target) {
-  await target.scrollIntoViewIfNeeded()
-  const box = await target.boundingBox()
-  const cdp = await page.context().newCDPSession(page)
-  try {
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }]
-    })
-    try {
-      await page.getByRole('dialog', { name: 'Absatz markieren' }).waitFor()
-    } finally {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    }
-  } finally {
-    await cdp.detach()
-  }
 }

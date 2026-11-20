@@ -11,7 +11,6 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from starlette.testclient import TestClient
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
-from ris_core.accounts import COOKIE, IDLE_LIFETIME
 from ris_core.web import Config, create_app
 
 RP = "preview.example.ts.net"
@@ -115,7 +114,11 @@ def test_passkey_account_lifecycle(tmp_path, monkeypatch):
             second = Authenticator(user_id)
             assert complete(client, extra, second, create=True).status_code == 200
 
-            now[0] += IDLE_LIFETIME
+            idle_30_days = 30 * 86400
+            now[0] += idle_30_days - 1
+            assert client.get("/account/export").status_code == 200
+            # The successful export renews the session for another 30 days.
+            now[0] += idle_30_days
             assert client.get("/account/export").status_code == 401
             login = post(client, "options", mode="login").json()
             assert complete(client, login, second, create=False, origin=f"https://{RP}").status_code == 400
