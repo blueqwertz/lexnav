@@ -1,0 +1,10 @@
+.git
+.venv
+.tmp
+**/__pycache__
+.pytest_cache
+node_modules
+apps/desktop
+apps/tui
+tests
+docs

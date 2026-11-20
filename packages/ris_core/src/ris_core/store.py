@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA = """
+# Legal data fetched from the sources: identical for everybody (the web server shares it).
+SHARED_TABLES = ("cache", "laws", "toc", "toc_meta")
+SHARED_SCHEMA = """
 CREATE TABLE IF NOT EXISTS cache (
     key TEXT PRIMARY KEY, value TEXT NOT NULL, fetched REAL NOT NULL
 );
@@ -26,6 +29,11 @@ CREATE TABLE IF NOT EXISTS toc_meta (
     gesetzesnummer TEXT PRIMARY KEY, fetched REAL NOT NULL, complete INTEGER NOT NULL,
     title TEXT, abbr TEXT
 );
+"""
+
+# Data that belongs to one user (highlights, projects, history, settings; the watchlist lives in
+# history.py): per account on the web server.
+USER_SCHEMA = """
 CREATE TABLE IF NOT EXISTS highlights (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     doc_id TEXT NOT NULL, gesetzesnummer TEXT, section TEXT,
@@ -48,6 +56,14 @@ CREATE TABLE IF NOT EXISTS history (
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
+
+SCHEMA = SHARED_SCHEMA + USER_SCHEMA
+
+
+def _qualify(stmt: str) -> str:
+    """CREATE TABLE/INDEX statement → same statement in schema ``shared``."""
+    stmt = stmt.strip()
+    return re.sub(r"^(CREATE (?:UNIQUE )?(?:TABLE|INDEX) IF NOT EXISTS )(\w+)", r"\1shared.\2", stmt)
 
 
 def default_db_path() -> Path:
@@ -82,15 +98,31 @@ class ProjectItem:
 
 
 class Store:
-    def __init__(self, path: Path | str | None = None):
+    """One SQLite file (desktop), or – on the web server – the user's own file plus the shared
+    legal-data cache attached as schema ``shared``: ``Store(users/<id>.db, shared=cache.db)``.
+    Unqualified table names resolve to whichever file holds the table, so no query changes; a
+    connection can only ever see its own user file."""
+
+    def __init__(self, path: Path | str | None = None, shared: Path | str | None = None):
         path = Path(path) if path else default_db_path()
         if str(path) != ":memory:":
             path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(str(path), check_same_thread=False)
+        self.path = path
+        self.db = sqlite3.connect(str(path), check_same_thread=False, timeout=10.0)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA foreign_keys=ON")
-        self.db.executescript(SCHEMA)
+        if shared is None:
+            self.db.executescript(SCHEMA)
+        else:
+            shared = Path(shared)
+            shared.parent.mkdir(parents=True, exist_ok=True)
+            self.db.execute("ATTACH DATABASE ? AS shared", (str(shared),))
+            self.db.execute("PRAGMA shared.journal_mode=WAL")
+            self.db.executescript(USER_SCHEMA)
+            for stmt in SHARED_SCHEMA.split(";"):
+                if stmt.strip():
+                    self.db.execute(_qualify(stmt))
         self.db.commit()
 
     # ------------------------------------------------------------------ cache

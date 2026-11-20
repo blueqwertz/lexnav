@@ -9,6 +9,7 @@ dependencies = ["ris-core"]
 [project.optional-dependencies]
 ai = ["ris-core[ai]"]
 jev = ["ris-core[jev]"]
+web = ["ris-core[web]"]
 
 [tool.uv.workspace]
 members = ["packages/ris_core"]
@@ -17,7 +18,7 @@ members = ["packages/ris_core"]
 ris-core = { workspace = true }
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ris-core[web]", "httpx>=0.27"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -1,0 +1,222 @@
+"""Web server (ris_core.web, plan W.3): allow-list, accounts apart, limits, SSRF guard – offline."""
+
+import asyncio
+import json
+import time
+
+import httpx
+import pytest
+from starlette.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from ris_core import net, web
+from ris_core.web import Config, create_app
+
+OK = lambda req: httpx.Response(200, json={})  # noqa: E731
+
+
+def cfg(tmp_path, **kw) -> Config:
+    return Config(data_dir=tmp_path, **kw)
+
+
+def app_for(tmp_path, accounts=None, handler=OK, **kw):
+    """accounts: {cookie value: account id}; the resolver reads the cookie 'acc'."""
+    def resolve(conn):
+        return (accounts or {}).get(conn.cookies.get("acc", ""))
+    return create_app(cfg(tmp_path, **kw), resolve_account=resolve,
+                      inner_transport=httpx.MockTransport(handler))
+
+
+class Rpc:
+    def __init__(self, ws):
+        self.ws = ws
+        self.n = 0
+
+    def call(self, _op, **data):
+        self.n += 1
+        self.ws.send_text(json.dumps(dict(id=self.n, op=_op, data=data)))
+        while True:
+            m = json.loads(self.ws.receive_text())
+            if m.get("id") == self.n and ("result" in m or "error" in m):
+                return m
+
+
+def connect(client, cookie=None, origin="http://testserver"):
+    headers = {"origin": origin}
+    if cookie:
+        headers["cookie"] = f"acc={cookie}"
+    return client.websocket_connect("/rpc", headers=headers)
+
+
+@pytest.fixture(autouse=True)
+def _reset():
+    net.reset()
+    yield
+    net.reset()
+
+
+def test_health_and_static(tmp_path):
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "index.html").write_text("<h1>LexNav</h1>")
+    with TestClient(app_for(tmp_path, web_dir=tmp_path / "web")) as c:
+        r = c.get("/health")
+        assert r.json()["ok"] is True and r.headers["x-content-type-options"] == "nosniff"
+        assert "LexNav" in c.get("/").text
+
+
+def test_hello_hides_server_paths_and_lists_allowlist(tmp_path):
+    with TestClient(app_for(tmp_path)) as c, connect(c) as ws:
+        r = Rpc(ws).call("hello")["result"]
+        assert r["db"] == "" and str(tmp_path) not in json.dumps(r)
+        assert "remember_law" not in r["ops"] and "search" in r["ops"] and r["account"] is False
+
+
+def test_blocked_ops_and_settings(tmp_path):
+    with TestClient(app_for(tmp_path, {"a": "acct-aaaa1111"})) as c, connect(c, "a") as ws:
+        rpc = Rpc(ws)
+        assert "Unbekannter Befehl" in rpc.call("remember_law", query={}, law={})["error"]
+        assert "Unbekannter Befehl" in rpc.call("os_system")["error"]
+        assert rpc.call("set_setting", key="llm_key", value="x")["error"] == "Einstellung nicht erlaubt"
+        assert rpc.call("set_setting", key="theme", value="dark")["result"] is True
+
+
+def test_anonymous_cannot_store_data(tmp_path):
+    with TestClient(app_for(tmp_path)) as c, connect(c) as ws:
+        rpc = Rpc(ws)
+        m = rpc.call("projects", op="new", name="X")
+        assert m["error_type"] == "AccountRequired"
+        assert rpc.call("watch_add", kind="law")["error_type"] == "AccountRequired"
+        assert "projects" in rpc.call("projects")["result"]       # reading is fine
+
+
+def test_two_accounts_in_parallel_do_not_mix(tmp_path):
+    accounts = {"a": "acct-aaaa1111", "b": "acct-bbbb2222"}
+    with TestClient(app_for(tmp_path, accounts)) as c:
+        with connect(c, "a") as wa, connect(c, "b") as wb:
+            a, b = Rpc(wa), Rpc(wb)
+            a.call("set_setting", key="theme", value="dark")
+            b.call("set_setting", key="theme", value="light")
+            a.call("projects", op="new", name="Akte A")
+            b.call("projects", op="new", name="Akte B")
+            assert a.call("settings", keys=["theme"])["result"] == {"theme": "dark"}
+            assert b.call("settings", keys=["theme"])["result"] == {"theme": "light"}
+            na = [p["name"] for p in a.call("projects")["result"]["projects"]]
+            nb = [p["name"] for p in b.call("projects")["result"]["projects"]]
+            assert na == ["Akte A"] and nb == ["Akte B"]
+        # persisted per account in its own file, and still apart after reconnecting
+        assert (tmp_path / "users" / "acct-aaaa1111.db").exists()
+        with connect(c, "b") as wb:
+            assert [p["name"] for p in Rpc(wb).call("projects")["result"]["projects"]] == ["Akte B"]
+        with connect(c) as anon:     # no account: sees neither
+            assert not {"Akte A", "Akte B"} & {p["name"] for p in Rpc(anon).call("projects")["result"]["projects"]}
+
+
+def test_legal_data_cache_is_shared_but_user_data_is_not(tmp_path):
+    from ris_core.store import Store
+    sh = tmp_path / "cache.db"
+    a, b = Store(tmp_path / "u" / "a.db", shared=sh), Store(tmp_path / "u" / "b.db", shared=sh)
+    a.cache_put("k", "v")
+    a.set_setting("x", "1")
+    assert b.cache_get("k") == "v" and b.setting("x") is None
+    # the other user's file is not even attached to the connection
+    assert [r[1] for r in b.db.execute("PRAGMA database_list")] == ["main", "shared"]
+
+
+def test_invalid_account_id_rejected(tmp_path):
+    with TestClient(app_for(tmp_path, {"a": "../../etc/passwd"})) as c:
+        with pytest.raises(WebSocketDisconnect):
+            with connect(c, "a") as ws:
+                ws.receive_text()
+
+
+def test_origin_check(tmp_path):
+    with TestClient(app_for(tmp_path)) as c:
+        with pytest.raises(WebSocketDisconnect):
+            with connect(c, origin="https://evil.example") as ws:
+                ws.receive_text()
+        with pytest.raises(WebSocketDisconnect):
+            with c.websocket_connect("/rpc") as ws:      # no Origin at all
+                ws.receive_text()
+    with TestClient(app_for(tmp_path, allowed_origins=("https://app.lexnav.at",))) as c:
+        with connect(c, origin="https://app.lexnav.at") as ws:
+            assert Rpc(ws).call("ping")["result"]["pong"]
+        with pytest.raises(WebSocketDisconnect):
+            with connect(c) as ws:
+                ws.receive_text()
+
+
+def test_daily_limits_per_ip_and_account(tmp_path):
+    with TestClient(app_for(tmp_path, {"a": "acct-aaaa1111"}, limit_anon_day=3, limit_account_day=5)) as c:
+        with connect(c) as ws:
+            rpc = Rpc(ws)
+            assert all("result" in rpc.call("parse", text="§ 1 ABGB") for _ in range(3))
+            m = rpc.call("parse", text="§ 1 ABGB")
+            assert m["error_type"] == "RateLimited" and "Konto" in m["error"]
+            assert "result" in rpc.call("ping")          # hello/ping do not count
+        with connect(c) as ws2:                          # new connection, same IP: still used up
+            assert Rpc(ws2).call("parse", text="x")["error_type"] == "RateLimited"
+        with connect(c, "a") as ws3:                     # an account has its own, higher limit
+            r = Rpc(ws3)
+            assert all("result" in r.call("parse", text="§ 1 ABGB") for _ in range(5))
+            assert r.call("parse", text="x")["error_type"] == "RateLimited"
+
+
+def test_connection_limit_per_ip(tmp_path):
+    with TestClient(app_for(tmp_path, max_connections_per_ip=1)) as c:
+        with connect(c):
+            with pytest.raises(WebSocketDisconnect):
+                with connect(c) as ws:
+                    ws.receive_text()
+
+
+def test_oversized_message(tmp_path):
+    with TestClient(app_for(tmp_path, max_message=100)) as c, connect(c) as ws:
+        ws.send_text(json.dumps(dict(id=1, op="parse", data=dict(text="x" * 500))))
+        assert json.loads(ws.receive_text())["error"] == "Nachricht zu groß"
+        assert Rpc(ws).call("ping")["result"]["pong"]
+
+
+def test_ip_key_and_forwarded_for():
+    assert web.ip_key("2001:db8:1:2:aaaa:bbbb:cccc:dddd") == web.ip_key("2001:db8:1:2::1")
+    assert web.ip_key("::ffff:1.2.3.4") == "1.2.3.4" and web.ip_key("1.2.3.4") == "1.2.3.4"
+
+    class C:
+        client = type("A", (), {"host": "10.0.0.1"})()
+        headers = {"x-forwarded-for": "6.6.6.6, 1.2.3.4"}
+    assert web.client_ip(C, 0) == "10.0.0.1"
+    assert web.client_ip(C, 1) == "1.2.3.4"          # the forged left entry is ignored
+
+
+def test_daily_limiter_resets_next_day():
+    t = [1_000_000.0]
+    lim = web.DailyLimiter(clock=lambda: t[0])
+    assert lim.hit("k", 1) and not lim.hit("k", 1)
+    t[0] += 86400
+    assert lim.hit("k", 1)
+
+
+async def test_source_guard_blocks_foreign_hosts_and_http():
+    guard = web.SourceGuard(httpx.MockTransport(OK), rate=0)
+    async with httpx.AsyncClient(transport=guard) as c:
+        assert (await c.get("https://data.bka.gv.at/x")).status_code == 200
+        assert (await c.get("https://ogd.ris.bka.gv.at/x")).status_code == 200
+        for bad in ("https://evil.example/x", "http://data.bka.gv.at/x", "https://data.bka.gv.at.evil.example/",
+                    "https://169.254.169.254/latest/meta-data", "https://localhost/"):
+            with pytest.raises(httpx.UnsupportedProtocol):
+                await c.get(bad)
+
+
+async def test_source_guard_paces_per_host():
+    now = [0.0]
+    slept: list[float] = []
+
+    async def sleep(s):
+        slept.append(s)
+        now[0] += s
+
+    guard = web.SourceGuard(httpx.MockTransport(OK), rate=5.0, clock=lambda: now[0], sleep=sleep)
+    async with httpx.AsyncClient(transport=guard) as c:
+        for _ in range(4):
+            await c.get("https://data.bka.gv.at/x")
+        await c.get("https://findok.bmf.gv.at/x")        # other host: own pace
+    assert slept == pytest.approx([0.2, 0.2, 0.2])
