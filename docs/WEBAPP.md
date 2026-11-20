@@ -1,0 +1,218 @@
+# Web-App: Architektur und Zielbild
+
+Stand: 20.11.2026 · Schritt **W.1** aus [LAUNCH-PLAN.md](LAUNCH-PLAN.md) · Entscheidungen
+**E12–E15** (Tabelle „Entscheidungen“ im Plan). Dieses Dokument ist die Grundlage für W.2–W.8;
+dort ergänzen die Agenten ihre Begründungen (z. B. Build-Variante in W.2, ASVS-Prüfliste in W.8).
+
+Kosten sind Richtwerte zum Zeitpunkt der Planung (netto, ohne Gewähr), **vor dem Kauf prüfen**.
+
+## Kurzfassung (beschlossen)
+
+| # | Entscheidung |
+|---|---|
+| E12 | Variante (a): Der Renderer der Desktop-App läuft als Web-Seite im Browser. `ris_core` läuft auf **einem eigenen Server in der EU** und spricht **dasselbe JSON-RPC wie heute, über WebSocket**. Ein **gemeinsamer Cache** der Rechtsdaten für alle Nutzer. |
+| E13 | Konto per **Mail-Link (Magic Link)**, **keine Passwörter**. Nutzerdaten (Markierungen, Projekte, Watchlist, Verlauf, Einstellungen) je Konto am Server. Desktop bleibt ohne Konto nutzbar. |
+| E14 | **PWA zuerst**, keine App-Store-Apps zum Start. |
+| E15 | **Free ohne Konto** (Quick Search und Lesen) mit **Tageslimit je IP**; alles, was Daten speichert, braucht ein Konto. |
+
+Bezahlung (Paddle, Phase 3) gehört nicht zu Phase 2W. Der Free/Pro-Schalter (`features.ts`,
+Schritt 3.2) bleibt bis dahin **aus**: Wer ein Konto hat, bekommt im Web alle Funktionen (wie Pro
+in der Beta). Die Grenze in 2W ist nur „mit oder ohne Konto“.
+
+## Zielbild
+
+```
+ Browser (Desktop, Handy, Tablet; als PWA installierbar)
+ ┌──────────────────────────────────────────────┐
+ │ Renderer (derselbe Code wie Desktop)         │
+ │  Host = Web  (Zwischenablage, window.open …) │
+ │  Transport = WebSocket                       │
+ │  Service Worker: App-Hülle, zuletzt Gelesenes│
+ └──────────────┬───────────────────────────────┘
+                │ HTTPS  app.lexnav.at   (eine Herkunft, kein CORS nötig)
+                │  GET  /            statischer Web-Build
+                │  POST /auth/…      Mail-Link anfordern / bestätigen, Abmelden
+                │  WS   /rpc         JSON-RPC {id, op, data} → {id, event|result|error}, {cancel}
+                │  GET  /health
+ ┌──────────────▼───────────────────────────────────────────────────────────┐
+ │ Server in der EU (ein Prozess: ris_core.web, Starlette + uvicorn, Docker)│
+ │                                                                          │
+ │  Anmeldung/Sitzung ── accounts.db (Konten, Mail-Link-Token als Hash,     │
+ │                        Sitzungen als Hash, AGB-Version)                  │
+ │  Rate-Limit ───────── je IP (ohne Konto) / je Konto, im Speicher         │
+ │  Allow-Liste der Ops ─ kein Dateisystem, kein Repo, keine Server-Settings│
+ │                                                                          │
+ │  je WebSocket-Verbindung: Bridge(Navigator(Store))                       │
+ │      Store = gemeinsamer Cache  +  Nutzerdaten des Kontos                │
+ │              cache.db (alle)       users/<konto-id>.db  (bzw. ohne Konto:│
+ │                                    nur im Speicher, weg beim Trennen)    │
+ │                                                                          │
+ │  ausgehende Abrufe: EIN HTTP-Client je Quelle für den ganzen Server      │
+ │      Lastgrenze je Quelle (parallel + pro Sekunde), Backoff bei 429/503  │
+ │      User-Agent LexNav/<Version> (+https://lexnav.at/bot)                │
+ │      nur feste Basis-URLs (kein Abruf beliebiger URLs → kein SSRF)       │
+ └───────┬──────────────┬──────────────────┬───────────────────┬────────────┘
+         │              │                  │                   │
+   RIS OGD-API     BMF Findok        EUR-Lex / Publications   Parlament
+   data.bka.gv.at  findok.bmf.gv.at  eur-lex.europa.eu        www.parlament.gv.at
+   ogd.ris.bka.gv.at                 publications.europa.eu
+```
+
+Die Quellen sehen nur den Server (eine IP, ehrlicher User-Agent), nie die IP der Nutzer.
+
+## Ausgangslage im Code
+
+- Renderer spricht nur über `Transport` (`apps/desktop/src/renderer/src/lib/rpc.ts`: `call`,
+  `cancel`, `onEvent`) mit dem Kern, dazu Electron-Aufrufe über `window.ris` (→ `Host`, W.2).
+- `serve()` in `packages/ris_core/src/ris_core/bridge.py` liest Zeilen, startet je Anfrage eine
+  Task, sendet `{id, event}` / `{id, result}` / `{id, error, error_type}`, `{cancel: id}` bricht
+  ab. Das Protokoll passt unverändert auf WebSocket-Nachrichten (eine Nachricht = eine Zeile).
+- `Bridge.OPS` ist schon eine Liste der erlaubten Ops; der Server nimmt davon eine engere
+  Allow-Liste (z. B. ohne `settings`/`set_setting` für Server-Pfade, ohne Repo-bezogene Ops).
+- `Store` (`store.py`) hat **eine** SQLite mit zwei Arten von Tabellen:
+  - Rechtsdaten: `cache`, `laws`, `toc`, `toc_meta` → **gemeinsam** für alle (cache.db).
+  - Nutzerdaten: `highlights`, `projects`, `project_items`, `history`, `settings` und `watch`
+    (Schema in `history.py`, schreibt direkt über `store.db`) → **je Konto**. W.3 trennt das in
+    zwei Klassen bzw. zwei Verbindungen; dabei alle direkten `store.db`-Zugriffe mitziehen.
+- `RisClient` begrenzt heute je Instanz (`Semaphore(6)`); am Server muss es **eine** Instanz je
+  Quelle für alle Verbindungen geben, sonst multipliziert sich die Last mit der Nutzerzahl.
+- `DOC_CACHE = 600` Dokumente je Bridge ist für eine Einzelplatz-App gedacht; am Server je
+  Verbindung deutlich kleiner (z. B. 50) bzw. geparste Dokumente gemeinsam halten (W.3 misst).
+
+## Varianten
+
+| | (a) Kern am Server, Renderer im Browser | (b) Kern im Browser (Pyodide/WASM) | (c) eigener Web-Client + REST-API |
+|---|---|---|---|
+| Gleiche Oberfläche wie Desktop (E11) | ja, derselbe Renderer | ja | **nein**, zweite Oberfläche |
+| Aufwand | mittel: `Host`/WebSocket-Transport (W.2), Server mit Konten (W.3/W.4) | hoch: httpx/asyncio unter Pyodide, Proxy für Quellen ohne CORS, Speicher im Browser | sehr hoch: UI neu, REST-API neu, zwei Oberflächen pflegen |
+| Abrufe an die Quellen | Server, gemeinsamer Cache → **geringste Last** | jeder Browser einzeln, kein gemeinsamer Cache → höchste Last | Server, gemeinsamer Cache |
+| CORS (geprüft 20.11.2026) | egal, Server ruft ab | RIS-API sendet `Access-Control-Allow-Origin: *`, **Findok, EUR-Lex, Parlament nicht** → doch ein Proxy nötig | egal |
+| Start am Handy | klein (nur JS/CSS) | mehrere MB Python-Laufzeit vor dem ersten Treffer | klein |
+| Datenschutz | Server sieht Suchbegriffe (nicht loggen, Datenschutzerklärung) | am besten: alles lokal | wie (a) |
+| Daten zwischen Geräten | ja, je Konto (Gate 2W: Markierung am Handy → Desktop) | nein (ohne zusätzlichen Sync-Server) | ja |
+| Pro/Lizenz am Konto (Phase 3) | Prüfung am Server | Prüfung im Browser = umgehbar | Prüfung am Server |
+| Laufende Kosten | ein kleiner Server (siehe unten) | fast null, aber Proxy | wie (a) |
+
+**Ergebnis: (a)** (E12). (b) scheitert an CORS von Findok/EUR-Lex/Parlament, an der Last am RIS
+ohne gemeinsamen Cache und am Gate 2W (Daten über Geräte). (c) widerspricht E11 und verdoppelt die
+Pflege.
+
+## Hoster (EU)
+
+| Anbieter | Sitz / Rechenzentrum | Passender Server | Richtpreis | Bemerkung |
+|---|---|---|---|---|
+| **Hetzner Cloud** (Empfehlung) | DE (Firma) / Falkenstein, Nürnberg | CX22 (2 vCPU, 4 GB) → CX32 (4 vCPU, 8 GB) | ~5 € → ~8 €/Monat, Backups +20 % | AV-Vertrag online, europäische Firma (kein US-CLOUD-Act), Firewall, Snapshots |
+| Scaleway | FR / Paris, Amsterdam | DEV1-M / PLAY2 | ~10–20 €/Monat | europäische Firma, Managed DB möglich |
+| Fly.io | US (Firma) / Region Frankfurt | shared-cpu 2× 2 GB + Volume | ~10–20 USD/Monat | einfaches Deploy, aber US-Unternehmen → in der Datenschutzerklärung Drittlandbezug erklären |
+
+Empfehlung: **Hetzner**, ein Server je Umgebung (`staging`, `production`, W.7), Docker-Image aus
+CI. Konto und AV-Vertrag legt der Gründer an (👤 W.7).
+
+## Datenbank
+
+- **SQLite** statt Postgres zum Start: Der Kern kann es schon, keine zweite Datenbank-Software,
+  Sicherung als Datei. Aufteilung:
+  - `cache.db` – gemeinsamer Cache der Rechtsdaten (WAL-Modus, ein Schreiber).
+  - `users/<konto-id>.db` – Nutzerdaten je Konto. Datentrennung ist damit physisch: eine
+    Verbindung öffnet nur die Datei ihres Kontos (Test in W.3). Konto löschen = Datei löschen +
+    Zeile in `accounts.db` (W.4). Export = dieselbe Datei als JSON (Format aus 4.5).
+  - `accounts.db` – Konten (E-Mail, angelegt, AGB/Datenschutz-Version + Zeitpunkt), offene
+    Mail-Link-Token und Sitzungen (nur als SHA-256-Hash).
+- Grenze: SQLite-Dateien setzen **einen** Server voraus. Erst wenn ein Server nicht mehr reicht
+  (weit über 1 000 aktive Nutzer, siehe Kosten), auf Postgres umsteigen; die Trennung
+  Cache/Nutzerdaten bleibt dieselbe.
+- Sicherung: täglich `sqlite3 .backup` von `accounts.db` und `users/` auf eine Hetzner Storage
+  Box (~4 €/Monat) bzw. Objektspeicher, mit Wiederherstellungs-Test (W.7). `cache.db` braucht
+  keine Sicherung (lässt sich neu laden).
+
+## Anmeldung (E13)
+
+Eigene Umsetzung im Server, kein Anmelde-Anbieter (weniger Auftragsverarbeiter, wenig Code):
+
+1. Nutzer gibt E-Mail ein → Server erzeugt 32 Byte Zufall, speichert nur den Hash, gültig
+   **15 Minuten, einmal verwendbar**, und schickt den Link per Mail.
+2. Der Link öffnet eine Seite mit Knopf „Anmelden“ (POST). So lösen Link-Scanner der Mail-Programme
+   (die Links vorab per GET öffnen) die Anmeldung nicht aus.
+3. Bei der ersten Anmeldung: Zustimmung zu AGB/Datenschutz mit Version speichern (wie
+   `eula_accepted`, 1.7).
+4. Sitzung als Cookie `__Host-lexnav_session` mit `HttpOnly`, `Secure`, `SameSite=Lax`, Pfad `/`;
+   am Server nur der Hash. Läuft nach **30 Tagen ohne Nutzung** ab (W.4), Abmelden löscht sie.
+5. WebSocket `/rpc`: Cookie wird beim Upgrade mitgeschickt; der Server prüft zusätzlich den
+   `Origin`-Header (nur `app.<domain>` bzw. die Staging-Adresse), damit fremde Seiten keine
+   Verbindung im Namen des Nutzers öffnen (Cross-Site WebSocket Hijacking).
+6. Schutz gegen Missbrauch: Mail-Link-Anforderungen begrenzt je IP und je Adresse (z. B. 5/Stunde),
+   gleiche Antwort egal ob die Adresse ein Konto hat (keine Konten-Abfrage von außen).
+
+Passkeys: nicht zum Start (E13 = Mail-Link). Später als zweite Anmeldeart möglich, ohne das
+Datenmodell zu ändern.
+
+Mail-Versand (👤 W.4): Anbieter mit Sitz/Region in der EU, z. B. **Brevo** (FR, Gratis-Stufe
+~300 Mails/Tag) oder Mailjet (FR). Bei 1 000 Nutzern und 30-Tage-Sitzungen sind das grob
+1 000–3 000 Mails/Monat → Gratis-Stufe oder wenige €/Monat. Absender `noreply@<domain>` nach 7.0,
+bis dahin die Vorschau-Adresse des Anbieters.
+
+## Free im Web (E15)
+
+| | ohne Konto | mit Konto (bis Phase 3: alle Funktionen) |
+|---|---|---|
+| Quick Search, Lesen, Inhaltsverzeichnis, Suche im Dokument, Zitat kopieren, im Browser öffnen | ✅ mit Tageslimit je IP | ✅ |
+| Markierungen, Projekte/Griffband, Watchlist, Verlauf über Sitzungen | – (Hinweis „Kostenloses Konto anlegen“) | ✅ |
+| Gespeichert am Server | nichts (Nutzerdaten nur im Speicher der Verbindung) | `users/<konto-id>.db` |
+
+- Tageslimit je IP: Richtwert **200 Anfragen an den Kern pro Tag** ohne Konto, mit Konto höher
+  (z. B. 2 000). Werte nur über Umgebungsvariablen (W.3), in der Beta messen und in 6.4 bestätigen.
+- IPv6 wird je /64-Netz gezählt (sonst wechselt ein Gerät beliebig die Adresse).
+- Kanzleien/Mobilfunk teilen sich oft eine IP → Limit großzügig, Meldung bei Erreichen:
+  „Tageslimit ohne Konto erreicht – mit kostenlosem Konto weiterarbeiten“.
+- Datenschutz: Zähler nur im Speicher, IP als Hash mit täglich wechselndem Salz, nach 24 h weg.
+  Keine Suchbegriffe/Inhalte in Logs.
+- Davon getrennt und wichtiger für das RIS: die **Lastgrenze je Quelle für den ganzen Server**
+  (W.3). Sie gilt unabhängig von Konto und IP.
+
+## Mobil (E14)
+
+PWA (W.6): Web-Manifest, Icons, Service Worker; „Zum Home-Bildschirm“ auf iOS und Android.
+Keine Store-Apps zum Start (Apple/Google-Gebühren und Review, eigene Konten, Kosten). Eine native
+Hülle (z. B. Capacitor) erst bei Nachfrage (8.3). Push-Benachrichtigungen für die Watchlist sind
+mit PWA auf iOS erst ab Installation möglich – nicht Teil von 2W.
+
+## Last am RIS und den anderen Quellen
+
+- Gemeinsamer Cache: Ein Gesetz, das 100 Nutzer öffnen, wird einmal geladen.
+- Eine Lastgrenze je Quelle (Richtwert: höchstens 4 parallele Abrufe und 5 Abrufe/Sekunde je Host),
+  Backoff bei 429/503 mit `Retry-After` (zusammen mit 4.3). W.3 weist mit 50 simulierten Nutzern
+  nach, dass die Grenze hält (Log).
+- `session_prefetch` (Vorladen beim Scrollen) zählt mit und wird bei voller Grenze zurückgestellt.
+- Die Mails an BKA und BMF (1.6) werden vor dem Versand um den Server-Zugriff ergänzt
+  (gemeinsamer Cache, Lastgrenze, eine IP, User-Agent) – siehe Plan 1.6.
+
+## Kosten (Richtwerte, ohne Bezahl-Anbieter)
+
+Annahme: „aktiv“ = mindestens einmal im Monat; gleichzeitig verbunden sind ~5–10 % davon.
+Speicher je Verbindung nach Verkleinern von `DOC_CACHE` grob 20–50 MB (W.3 misst nach).
+
+| Posten | 100 aktive Nutzer | 1 000 aktive Nutzer |
+|---|---|---|
+| Server `production` (Hetzner) | CX22 ~5 € | CX32 ~8 €, bei Bedarf CPX31 ~15 € |
+| Server `staging` | CX22 ~5 € | CX22 ~5 € |
+| Backups (Snapshots +20 %, Storage Box) | ~5 € | ~6 € |
+| Mail-Versand | 0 € (Gratis-Stufe) | 0–10 € |
+| Überwachung (Uptime, Fehler) | 0 € (Gratis-Stufen bzw. selbst betrieben) | 0–10 € |
+| **Summe je Monat** | **~15 €** | **~20–45 €** |
+
+Nicht enthalten: Domain (7.0), Jev/KI-Kosten (E8, 3.2a), Paddle-Gebühren (Phase 3). Je aktivem
+Nutzer also ~0,02–0,15 €/Monat Server-Kosten – für 6.4 einrechnen.
+
+## Datenschutz (für 1.7 / W.4)
+
+Neu gegenüber der Desktop-App, in `docs/legal/DATENSCHUTZ.md` und den AGB zu ergänzen (W.4):
+Konto (E-Mail), Nutzerdaten am Server, Sitzungs-Cookie (technisch notwendig, kein Banner nötig),
+IP-Hash für das Tageslimit, Hoster und Mail-Anbieter als Auftragsverarbeiter, Speicherdauer der
+Logs und Sicherungen, Löschen und Export (Art. 17/20). Keine Analyse-/Tracking-Dienste.
+
+## Offen für spätere Schritte
+
+- W.2: `apps/web` oder zweiter Einstieg in `apps/desktop` (Begründung hier ergänzen).
+- W.3: genaue Allow-Liste der Ops, Messung Speicher je Verbindung, Werte der Lastgrenze.
+- W.8: OWASP-ASVS-Stufe-1-Prüfliste in diesem Dokument.
+- Sync Desktop ↔ Web (Anmeldung in der Desktop-App mit dem Konto): nach Phase 3, optional.

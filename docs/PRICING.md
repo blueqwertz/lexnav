@@ -83,6 +83,23 @@ Gebrauch an die Grenze (bessere Umwandlung). Nachteil: mehr Logik, weniger klare
 Empfehlung: in der Beta (Pro für alle) messen, wie viele Register/Markierungen aktive Nutzer
 anlegen, dann entscheiden (Schritt 6.4).
 
+## Web (E11, E15)
+
+Gleicher Schnitt wie Desktop, dazu die Stufe **ohne Konto** (Details: [WEBAPP.md](WEBAPP.md)):
+
+| | Web ohne Konto | Web mit Konto, Free | Web mit Konto, Pro |
+|---|:-:|:-:|:-:|
+| Free-Funktionen „Finden“ und „Lesen“ (✅-Spalte Free oben) | ✅ mit Tageslimit je IP | ✅ | ✅ |
+| Verlauf über Sitzungen hinweg | – | ✅ | ✅ |
+| Markierungen, Projekte/Griffband, Watchlist (gespeichert am Server) | – | 🔒 · 👁 wie Desktop | ✅ |
+| Pro-Funktionen (🔒 oben) | – | 🔒 | ✅ |
+
+- Ein Abo gilt für Web **und** Desktop (E13), Pro hängt am Konto (Phase 3).
+- Bis Phase 3 ist der Free/Pro-Schalter aus: Mit Konto sind im Web alle Funktionen frei (wie die
+  Beta). Gesperrt wird dann am Server, nicht im Browser.
+- Tageslimit ohne Konto: Richtwert 200 Anfragen/Tag je IP, in der Beta messen, in 6.4 bestätigen
+  oder einschränken.
+
 ## Pakete und Preise
 
 Modell entschieden (E4: Freemium-Abo, monatlich/jährlich + Kanzlei nach Absprache). **Testpreise
