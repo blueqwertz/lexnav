@@ -1,14 +1,15 @@
 import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { bundledPackages } from './scripts/bundled-packages'
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    plugins: [externalizeDepsPlugin(), bundledPackages('main')],
     resolve: { alias: { '@shared': resolve('src/shared') } }
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
+    plugins: [externalizeDepsPlugin(), bundledPackages('preload')],
     resolve: { alias: { '@shared': resolve('src/shared') } },
     // sandboxed preload: one CommonJS file
     build: { rollupOptions: { output: { format: 'cjs', entryFileNames: '[name].js' } } }
@@ -19,6 +20,6 @@ export default defineConfig({
     },
     // the licence terms are embedded from docs/legal (outside the app folder)
     server: { fs: { allow: ['.', '../../docs/legal'] } },
-    plugins: [react()]
+    plugins: [react(), bundledPackages('renderer')]
   }
 })

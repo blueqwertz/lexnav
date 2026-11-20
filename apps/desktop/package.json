@@ -15,8 +15,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "smoke": "RIS_SMOKE=1 vitest run test/smoke.test.ts",
-    "package": "electron-vite build && electron-builder --dir",
-    "dist": "electron-vite build && electron-builder"
+    "package": "electron-vite build && pnpm notices && electron-builder --dir",
+    "dist": "electron-vite build && pnpm notices && electron-builder",
+    "notices": "cd ../.. && uv run python scripts/third_party_notices.py"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
