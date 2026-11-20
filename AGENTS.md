@@ -21,9 +21,10 @@
 Im Repo-Root mit Python 3.12, uv 0.13.8 und Node 24 ausführen.
 
 ```bash
+export CI=true ELECTRON_SKIP_BINARY_DOWNLOAD=1
 uv sync --locked --extra web
 npm install --global pnpm@11.25.0
-(cd apps/desktop && CI=true ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts)
+(cd apps/desktop && pnpm install --frozen-lockfile --ignore-scripts)
 
 uv run --locked --extra web pytest -q -m 'not network'
 (cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
@@ -85,6 +86,12 @@ Drop-ins ausführen. Der Befehl lädt `origin/main` und prüft `/health` lokal
 und über Tailnet. Alternativ einen Commit als Argument angeben. Der Befehl erneuert die
 systemd-IP-Allowlist aus DNS, prüft die Live-Quellen und richtet den täglichen
 Backup-Timer ein. [Backup und Restore der Vorschau](docs/WEB-OPERATIONS.md#sicherung-und-restore-der-tailnet-vorschau).
+
+Die isolierte Alarmprüfung läuft über
+`uv run --locked --extra web pytest -q tests/test_preview_probe.py`.
+Den Prüfpunkt und den Webhook nach dem
+[Ausfallalarm-Runbook](docs/WEB-OPERATIONS.md#ausfallalarm-für-die-tailnet-vorschau)
+konfigurieren.
 
 ```bash
 scripts/deploy-preview.sh

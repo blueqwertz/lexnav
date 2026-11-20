@@ -165,15 +165,6 @@ Vorschau nehmen.
 
 ## Überwachung und Logs
 
-- **Uptime.** Ein separater Monitor ruft `ops/probe.sh` in kurzen,
-  regelmäßigen Abständen auf. Konfiguriere `LEXNAV_HEALTH_URL` auf die
-  HTTPS-Adresse von `/health`, `LEXNAV_ALERT_URL` auf das freigegebene
-  Webhook-Ziel und `LEXNAV_ALERT_STATE` auf eine lokale Datei in einem
-  beschreibbaren, privaten Verzeichnis. Ein lokales CA-Zertifikat kann über
-  `CURL_CA_BUNDLE` eingebunden werden. Der Probe sendet einmal je bestätigtem
-  Zustandswechsel `{"status":"down"}` oder `{"status":"up"}`. Fehlgeschlagene
-  Zustellung wird beim nächsten Lauf erneut versucht. Verwende je Umgebung eine
-  eigene Statusdatei.
 - **Fehler und Quellenlast.** `/metrics` ist intern über
   `docker compose exec web` am Web-Container abrufbar. Caddy blockiert den
   öffentlichen Pfad. Der JSON-Endpunkt liefert Uptime, aktive WebSockets, HTTP
@@ -188,6 +179,47 @@ Vorschau nehmen.
   je Dienst nach Größe (zwei Dateien zu je 5 MB). Die zeitliche Löschung und
   Aufbewahrung der Logs und Backups muss vor Nutzung mit echten Konten
   eingerichtet und in den Datenschutzhinweisen beschrieben sein.
+
+### Ausfallalarm für die Tailnet-Vorschau
+
+Führe `ops/probe.sh` regelmäßig von einem freigegebenen Tailnet-Rechner
+außerhalb des Vorschauhosts aus. Setze `LEXNAV_HEALTH_URL` auf
+`https://preview.example.ts.net:8443/health`, `LEXNAV_ALERT_URL` auf den
+freigegebenen internen Webhook und `LEXNAV_ALERT_STATE` auf eine Datei in einem
+privaten, dauerhaft beschreibbaren Verzeichnis des Prüfbenutzers. Der Empfänger
+muss auch bei Ausfall des Vorschauhosts vom Prüfpunkt erreichbar sein.
+Hinterlege die Webhook-Adresse in der geschützten Umgebung des Prüfprozesses.
+Verwende je Prüfziel eine eigene Statusdatei. Für ein isoliertes HTTPS-Testziel
+mit eigener CA kann `CURL_CA_BUNDLE` das CA-Zertifikat vorgeben.
+
+Prüfe vom vorgesehenen Rechner zuerst DNS, TLS und die normale Antwort:
+
+```bash
+curl -fsS --max-time 5 https://preview.example.ts.net:8443/health | jq -e '.ok == true'
+```
+
+Die Probe sendet beim ersten fehlgeschlagenen Healthcheck
+`{"status":"down"}` und nach der ersten erfolgreichen Folgeprüfung
+`{"status":"up"}`. Sie speichert den Wechsel nach einer HTTP-2xx-Antwort des
+Empfängers. Wiederholte Prüfungen desselben bestätigten Zustands unterdrückt
+die Statusdatei. Bleibt der neue Zustand bestehen, versucht die Probe eine
+unbestätigte Zustellung beim nächsten Lauf erneut. Bei verlorener HTTP-Antwort
+kann ein Empfänger dieselbe Meldung erneut erhalten.
+
+Ein Ausfall des Vorschauhosts führt am unabhängigen Prüfpunkt zu einem
+fehlgeschlagenen HTTPS-Abruf. Auch DNS-, TLS- und Tailnet-Verbindungsfehler
+führen zu `down`. Die Meldung beschreibt die Erreichbarkeit aus Sicht des
+Prüfpunkts. Ausfälle des Prüfrechners oder Alarmwegs brauchen eine eigene
+Überwachung. Kurze Ausfälle zwischen zwei Prüfungen können unentdeckt bleiben.
+Quellenausfälle bei weiterhin erfolgreichem `/health` sind separat über
+`sources_down` sichtbar.
+
+Teste Ausfall und Erholung gegen ein isoliertes Ziel mit eigener Statusdatei.
+Prüfe je eine bestätigte Meldung am Empfänger und wiederhole die Probe in
+beiden Zuständen, um die Unterdrückung weiterer Meldungen nachzuweisen.
+Der lokale Regressionstest nutzt zwei getrennte Loopback-Listener als
+Testziel und Empfänger. Er prüft zusätzlich, dass ein Redirect die Zustellung
+nicht bestätigt und das Skript sie beim nächsten Lauf erneut versucht.
 
 ## Abnahme für gehostetes Staging und Produktion
 
