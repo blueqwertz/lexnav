@@ -8,7 +8,7 @@ Everything that turns user input into a CELEX number is deterministic and offlin
 
 Network:
   SPARQL  https://publications.europa.eu/webapi/rdf/sparql   (open, no login)
-  text    http://publications.europa.eu/resource/celex/{CELEX} with Accept-Language: deu
+  text    https://publications.europa.eu/resource/celex/{CELEX} with Accept-Language: deu
           (content negotiation on Cellar); fallback EUR-Lex legal-content/DE/TXT/HTML
           (often behind a bot challenge for scripts, hence second choice)
 """
@@ -27,7 +27,7 @@ from .net import SourceUnavailable
 from .useragent import USER_AGENT
 
 SPARQL = "https://publications.europa.eu/webapi/rdf/sparql"
-CELLAR = "http://publications.europa.eu/resource/celex/"
+CELLAR = "https://publications.europa.eu/resource/celex/"
 EURLEX = "https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:"
 EURLEX_WEB = "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:"
 LANG = "http://publications.europa.eu/resource/authority/language/"
@@ -433,9 +433,15 @@ async def fetch_html(http: httpx.AsyncClient, celex: str, langs: tuple[str, ...]
     down: httpx.HTTPError | None = None
     for lang in langs:
         try:
-            r = await http.get(CELLAR + celex, timeout=60.0, follow_redirects=True,
-                               headers={**HEADERS, "Accept": "application/xhtml+xml, text/html;q=0.9",
-                                        "Accept-Language": lang})
+            headers = {**HEADERS, "Accept": "application/xhtml+xml, text/html;q=0.9",
+                       "Accept-Language": lang}
+            r = await http.get(CELLAR + celex, timeout=60.0, follow_redirects=False, headers=headers)
+            if r.next_request is not None:
+                target = r.next_request.url
+                # Cellar can advertise its document URL over HTTP even for HTTPS requests.
+                if target.scheme == "http" and target.host == "publications.europa.eu" and target.port in (None, 80):
+                    target = target.copy_with(scheme="https", port=None)
+                r = await http.get(target, timeout=60.0, follow_redirects=True, headers=headers)
         except httpx.HTTPError as e:
             last = str(e)
             down = e
