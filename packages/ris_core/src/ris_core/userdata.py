@@ -24,6 +24,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import time
+from urllib.parse import urlsplit
 
 from . import history as hist
 from .store import Store
@@ -92,6 +93,55 @@ def _num(v, default: float) -> float:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else default
 
 
+# Hosts a stored document may point to. An import file is untrusted: without this, a crafted
+# "documents" entry would make the app fetch any URL when the highlight is reopened.
+_URL_HOSTS = ("ris.bka.gv.at", "ogd.ris.bka.gv.at", "data.bka.gv.at", "findok.bmf.gv.at",
+              "www.parlament.gv.at", "eur-lex.europa.eu", "publications.europa.eu")
+_INFO_STR = ("court_app", "kind", "title", "subtitle", "gz", "date", "doc_type")
+_INFO_META = ("findok", "register", "celex", "badge", "eu_type")
+
+
+def _safe_url(u) -> bool:
+    if u is None:
+        return True
+    if not isinstance(u, str):
+        return False
+    try:
+        parts = urlsplit(u)
+        host = (parts.hostname or "").lower()
+        port = parts.port
+    except ValueError:
+        return False
+    return (parts.scheme == "https" and not parts.username and port in (None, 443)
+            and (host in _URL_HOSTS or host.endswith(".ris.bka.gv.at")))
+
+
+def _clean_info(v: str) -> str:
+    """Parse and rebuild a document info string with known keys and allowed URL hosts only."""
+    try:
+        d = json.loads(v)
+    except ValueError as e:
+        raise UserDataError("Ungültige Datei: Dokument-Info ist kein JSON") from e
+    if not isinstance(d, dict):
+        raise UserDataError("Ungültige Datei: Dokument-Info ist kein Objekt")
+    out: dict = {}
+    for k, val in d.items():                      # keep order; drop unknown keys
+        if k in ("xml_url", "web_url"):
+            if not _safe_url(val):
+                raise UserDataError(f"Ungültige Datei: unzulässige Adresse in „{k}“")
+            out[k] = val
+        elif k in _INFO_STR:
+            if val is not None and not isinstance(val, str):
+                raise UserDataError(f"Ungültige Datei: Dokument-Info „{k}“ ist kein Text")
+            out[k] = val
+        elif k == "meta":
+            if val is not None and not isinstance(val, dict):
+                raise UserDataError("Ungültige Datei: Dokument-Info „meta“")
+            out[k] = {m: v for m, v in (val or {}).items()
+                      if m in _INFO_META and isinstance(v, (str, int, bool))}
+    return json.dumps(out, ensure_ascii=False)
+
+
 def import_(store: Store, data: dict) -> dict:
     """Merge an export into the store. Validates everything first, then writes in one
     transaction (an invalid file changes nothing). Returns counts of added entries."""
@@ -121,16 +171,15 @@ def import_(store: Store, data: dict) -> dict:
              for w in _list(data, "watchlist")]
     if any(k not in ("law", "doc") for p in projects for k, *_ in p[2]):
         raise UserDataError("Ungültige Datei: unbekannte Register-Art")
+    # a "doc" item keeps its reopen-info in "title": same trust rules as "documents"
+    projects = [(n, c, [(k, r, l, _clean_info(t) if k == "doc" and t else t) for k, r, l, t in its])
+                for n, c, its in projects]
     if any(w[0] not in ("law", "norm") for w in watch):
         raise UserDataError("Ungültige Datei: unbekannte Watchlist-Art")
     docs = data.get("documents") or {}
     if not isinstance(docs, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in docs.items()):
         raise UserDataError("Ungültige Datei: „documents“")
-    for v in docs.values():
-        try:
-            json.loads(v)
-        except ValueError as e:
-            raise UserDataError("Ungültige Datei: Dokument-Info ist kein JSON") from e
+    docs = {k: _clean_info(v) for k, v in docs.items()}
     active = data.get("active_project")
 
     db = store.db

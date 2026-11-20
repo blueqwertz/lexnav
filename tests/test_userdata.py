@@ -84,3 +84,27 @@ async def test_bridge_ops_roundtrip():
     assert {p["name"] for p in res["library"]["projects"]} == {"Mandat Müller", "Allgemein"}
     await a.nav.aclose()
     await b.nav.aclose()
+
+
+@pytest.mark.parametrize("url", ["http://www.ris.bka.gv.at/x", "https://evil.example/x",
+                                 "https://www.ris.bka.gv.at.evil.example/x", "https://u@www.ris.bka.gv.at/x",
+                                 "file:///etc/passwd", "https://www.ris.bka.gv.at:8443/x", 5])
+def test_import_rejects_foreign_urls(url):
+    info = json.dumps({"kind": "decision", "xml_url": url})
+    base = {"format": "lexnav-userdata", "version": 1}
+    for bad in ({**base, "documents": {"D1": info}},
+                {**base, "projects": [{"name": "p", "items": [{"kind": "doc", "ref": "D1", "label": "l", "title": info}]}]}):
+        b = Store(":memory:")
+        with pytest.raises(UserDataError):
+            import_(b, bad)
+        assert b.db.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0
+        assert b.setting("doc:D1") is None
+
+
+def test_import_strips_unknown_info_keys():
+    info = json.dumps({"kind": "decision", "xml_url": "https://www.ris.bka.gv.at/Dokument.wxe", "evil": "x",
+                       "meta": {"celex": "32016R0679", "other": "y"}})
+    b = Store(":memory:")
+    import_(b, {"format": "lexnav-userdata", "version": 1, "documents": {"D1": info}})
+    d = json.loads(b.setting("doc:D1"))
+    assert "evil" not in d and d["meta"] == {"celex": "32016R0679"}
