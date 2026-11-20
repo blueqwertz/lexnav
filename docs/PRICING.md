@@ -85,11 +85,11 @@ anlegen, dann entscheiden (Schritt 6.4).
 
 ## Pakete und Preise
 
-Modell entschieden (E4: Freemium-Abo, monatlich/jährlich + Kanzlei nach Absprache). Zahlen sind
-Richtwerte, **nicht entschieden**. Alle Preise netto zzgl. USt; der Merchant of
+Modell entschieden (E4: Freemium-Abo, monatlich/jährlich + Kanzlei nach Absprache). **Testpreise
+bestätigt am 20.11.2026**, endgültig erst nach der Beta (6.4). Alle Preise netto zzgl. USt; der Merchant of
 Record (E5) weist die Steuer je Land aus.
 
-| Paket | Inhalt | Vorschlag zum Testen |
+| Paket | Inhalt | Testpreis |
 |---|---|---|
 | Free | Tabellen oben, ✅-Spalte Free | 0 € |
 | Pro monatlich | alles | 12 € / Monat |

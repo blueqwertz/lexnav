@@ -28,10 +28,10 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 
 | # | Frage | Entscheidung | Datum |
 |---|---|---|---|
-| E1 | Produktname (ohne „RIS“ am Anfang, kein Bundesadler, kein Rot-Weiß-Rot-Logo) | | |
-| E2 | Domain | | |
-| E3 | Rechtsform (Einzelunternehmen / GmbH) | | |
-| E4 | Preismodell (Freemium-Abo / Einmalkauf / beides) und Preise | Freemium-Abo: Pro monatlich/jährlich + Kanzlei-weit nach Absprache; 14 Tage Test, 1× pro Organisation. Preise offen (Richtwert `docs/PRICING.md`), endgültig in 6.4 | 18.11.2026 |
+| E1 | Produktname (ohne „RIS“ am Anfang, kein Bundesadler, kein Rot-Weiß-Rot-Logo) | **LexNav** (vorbehaltlich Markencheck see.ip/TMview) | 20.11.2026 |
+| E2 | Domain | lexnav.at (frei, noch kaufen); .com belegt seit 2013 (Dynadot, geparkt) → Ankauf anfragen, sonst lexnavapp.com | 20.11.2026 |
+| E3 | Rechtsform (Einzelunternehmen / GmbH) | Einzelunternehmen (geplant; Haftung/Steuer mit Steuerberatung klären) | 20.11.2026 |
+| E4 | Preismodell (Freemium-Abo / Einmalkauf / beides) und Preise | Freemium-Abo: Pro monatlich/jährlich + Kanzlei-weit nach Absprache; 14 Tage Test, 1× pro Organisation. Testpreise: Pro 12 €/Monat, 120 €/Jahr, Kanzlei ~100 €/Platz/Jahr (netto); endgültig in 6.4 | 20.11.2026 |
 | E5 | Zahlungsanbieter (Merchant of Record: Lemon Squeezy oder Paddle) | Paddle | 18.11.2026 |
 | E6 | Plattformen zum Start (Empfehlung: macOS + Windows; Linux später) | macOS + Windows; Linux später | 18.11.2026 |
 | E7 | TUI: mitverkaufen, gratis/Open Source, oder vorerst nicht anbieten | vorerst nicht anbieten | 18.11.2026 |
@@ -43,7 +43,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 
 ## Phase 0 – Entscheiden und Rahmen klären (1 Woche)
 
-### [ ] 0.1 Name und Domain festlegen 👤
+### [ ] 0.1 Name und Domain festlegen 👤 ⏸ Domainkauf auf Hold (→ vor 7.1)
 - 3–5 Namen sammeln. Kriterien: kein „RIS“ am Anfang, kein Eindruck eines offiziellen
   Angebots des Bundes (RIS-OGD-FAQ verlangt das), aussprechbar, .at und .com frei.
 - Prüfen: Markenregister ([see.ip](https://see.ip.gv.at), EUIPO TMview), Firmenbuch, Google,
@@ -51,7 +51,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - Domain(s) kaufen.
 - **Fertig, wenn:** E1 und E2 eingetragen, Domain gehört dir.
 
-### [ ] 0.2 Rechtsform, Gewerbe, Steuer 👤
+### [ ] 0.2 Rechtsform, Gewerbe, Steuer 👤 ⏸ auf Hold (spätestens vor 3.1)
 - Gewerbe anmelden: freies Gewerbe „Dienstleistungen in der automatischen Datenverarbeitung
   und Informationstechnik“ (online über USP/GISA).
 - Mit Steuerberatung klären: Kleinunternehmerregelung, SVS-Versicherung, Buchhaltung,
@@ -59,7 +59,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - Betriebliches Bankkonto.
 - **Fertig, wenn:** Gewerbeschein vorhanden, E3 eingetragen, Steuer-Setup geklärt.
 
-### [ ] 0.3 Preis- und Funktionsschnitt festlegen 👤🤖
+### [x] 0.3 Preis- und Funktionsschnitt festlegen 👤🤖
 - 🤖 Agent erstellt `docs/PRICING.md`: Tabelle aller Funktionen (aus README/Parity-Docs) mit
   Vorschlag „Free“ vs. „Pro“. Vorschlag: Free = Quick Search, Lesen, Strg+F, Inhaltsverzeichnis,
   im Browser öffnen. Pro = Fassungsvergleich, Stichtag, Watchlist, Projekte, Markierungen,
@@ -68,7 +68,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
   Kanzleilizenz pro Platz). Endgültig erst nach der Beta (Schritt 6.4).
 - **Fertig, wenn:** `docs/PRICING.md` existiert, E4 eingetragen.
 
-### [ ] 0.4 Offene Produktfragen entscheiden 👤
+### [x] 0.4 Offene Produktfragen entscheiden 👤
 - E5–E10 ausfüllen. Empfehlungen:
   - E5: Merchant of Record (Lemon Squeezy oder Paddle) – übernimmt EU-Umsatzsteuer,
     Rechnungen und Lizenzschlüssel.
@@ -79,6 +79,8 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - **Fertig, wenn:** Tabelle vollständig.
 
 🚦 **Gate 0:** Alle Entscheidungen eingetragen. Sonst nicht mit Phase 1 anfangen.
+*Stand 20.11.2026: E1–E10 eingetragen → Phase 1 freigegeben. Domainkauf (0.1) und Gewerbe/Steuer
+(0.2) bewusst auf Hold, siehe Notizen.*
 
 ---
 
@@ -458,4 +460,24 @@ Phase 6 wiederholen, statt zu launchen.
   `apps/desktop/build/icon.png|.icns|.ico` ersetzt, `make-icon.py` entfernt.
   Offen: im gebauten Paket am mac prüfen (Dock hell/dunkel, Finder, Installer), Markencheck
   zusammen mit E1, Platzhalter-Name „RIS Navigator“ in `site.webmanifest` ersetzen.
-- **Gate 0 offen:** E1 (Name), E2 (Domain), E3 (Rechtsform) fehlen – nur du (0.1, 0.2).
+- **0.3/0.4 (20.11.2026):** Testpreise bestätigt (12 €/Monat, 120 €/Jahr, Kanzlei ~100 €/Platz/Jahr),
+  0.3 und 0.4 abgehakt.
+- **0.1 (20.11.2026):** Zwei Runden Namensvorschläge verworfen (Normblick, Querlex, Normsprung,
+  Lexflink; Randzahl, Glosse, Rubrum). Gewünscht: andere Richtung (Kunstwort, englisch oder vom
+  Logo her) – Richtung noch offen. Domain-Check: .com per Verisign-whois, .at per DNS (nic.at-whois
+  drosselt nach ~30 Anfragen).
+- **0.2 (20.11.2026):** E3 = Einzelunternehmen (geplant). Kästchen bleibt offen bis Gewerbeschein,
+  Steuer-Setup (Kleinunternehmerregelung, SVS) und Bankkonto geklärt sind.
+- **0.1 (20.11.2026):** Name **LexNav** gewählt. Websuche: kein bestehendes Rechtsprodukt dieses
+  Namens. Risiko: „Lex“-Präfix nahe LexisNexis → Markenrecherche Klassen 9/42 (see.ip, TMview)
+  vor dem Domainkauf. Domains: lexnav.at frei (DNS), lexnav.com belegt (Dynadot, keine Website),
+  lexnavapp.com/getlexnav.com frei. Kästchen offen bis Markencheck ok und Domain gekauft.
+- **Hold (20.11.2026, deine Entscheidung):** Domain erst kaufen, wenn das Produkt fertig ist
+  (letzter Schritt vor 7.1). Gewerbeanmeldung/Steuer/Bankkonto ebenfalls später. Folgen:
+  - Agenten verwenden `lexnav.at` schon jetzt (User-Agent 1.4, Links, Texte). Risiko: Domain kann
+    bis zum Kauf jemand anderer registrieren → dann Name/Domain an einer Stelle tauschen.
+  - Markencheck (see.ip/TMview) trotzdem vor viel Marketing-Material (Phase 5) machen.
+  - 0.2 muss vor **3.1** (Paddle verlangt Firma/Gewerbe, Bankkonto) und vor **2.3/2.4**
+    (Apple Developer/Code-Signing auf Firma oder Person) erledigt sein, Impressum (1.7) braucht
+    die Gewerbedaten → dort Platzhalter.
+  - Neuer Schritt vor 7.1: Domain(s) kaufen, DNS auf Landingpage, Mail `support@`.
