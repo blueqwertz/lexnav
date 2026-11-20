@@ -41,10 +41,10 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 | E9 | shrinkwrap.legal: weglassen / Erlaubnis anfragen | weglassen | 18.11.2026 |
 | E10 | Zielgruppe zuerst (Empfehlung: Steuerberatung + Konzipienten) | Steuerberatung, Konzipienten, Anwälte, Unternehmensjuristen | 18.11.2026 |
 | E11 | Web-App | **Ja**: im Browser am Desktop und am Handy/Tablet, gleiche Oberfläche wie die Desktop-App (Phase 2W) | 20.11.2026 |
-| E12 | Web-Architektur | *offen, Vorschlag:* Renderer der Desktop-App als Web-Seite; `ris_core` läuft auf eigenem Server (EU) und spricht dasselbe JSON-RPC über WebSocket; ein gemeinsamer Cache der Rechtsdaten für alle Nutzer | – |
-| E13 | Konto und Daten im Web | *offen, Vorschlag:* Web braucht ein Konto (Anmeldung per Mail-Link oder Passkey, kein Passwort). Markierungen, Projekte, Watchlist je Konto am Server. Pro = Konto mit Abo, gilt für Web **und** Desktop; Desktop bleibt ohne Konto nutzbar (Free bzw. Lizenzschlüssel), Sync Desktop↔Web optional später | – |
-| E14 | Mobil: PWA oder App-Store-App | *offen, Vorschlag:* zuerst PWA (zum Home-Bildschirm hinzufügen), keine Store-Apps zum Start (Apple/Google-Gebühren, Review, Kosten). Native Hülle (z. B. Capacitor) erst bei Nachfrage (8.3) | – |
-| E15 | Free im Web | *offen, Vorschlag:* Quick Search und Lesen ohne Konto mit Tageslimit je IP (Server-Kosten, Last am RIS); alles andere mit Konto, Pro-Funktionen wie Desktop (`docs/PRICING.md`) | – |
+| E12 | Web-Architektur | Renderer der Desktop-App als Web-Seite; `ris_core` läuft auf eigenem Server in der EU (Empfehlung Hetzner) und spricht dasselbe JSON-RPC über WebSocket; ein gemeinsamer Cache der Rechtsdaten für alle Nutzer, Nutzerdaten je Konto getrennt (`docs/WEBAPP.md`) | 20.11.2026 |
+| E13 | Konto und Daten im Web | Konto per Mail-Link (Magic Link), **keine Passwörter**; Passkey nicht zum Start. Markierungen, Projekte, Watchlist je Konto am Server. Pro = Konto mit Abo, gilt für Web **und** Desktop (ab Phase 3); Desktop bleibt ohne Konto nutzbar (Free bzw. Lizenzschlüssel), Sync Desktop↔Web optional später | 20.11.2026 |
+| E14 | Mobil: PWA oder App-Store-App | PWA zuerst (zum Home-Bildschirm hinzufügen), keine Store-Apps zum Start. Native Hülle (z. B. Capacitor) erst bei Nachfrage (8.3) | 20.11.2026 |
+| E15 | Free im Web | Quick Search und Lesen ohne Konto mit Tageslimit je IP; alles, was Daten speichert, mit Konto. Pro-Schnitt wie Desktop (`docs/PRICING.md`) erst ab Phase 3, bis dahin mit Konto alle Funktionen | 20.11.2026 |
 
 ---
 
@@ -87,8 +87,8 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 
 🚦 **Gate 0:** Alle Entscheidungen eingetragen. Sonst nicht mit Phase 1 anfangen.
 *Stand 20.11.2026: E1–E10 eingetragen → Phase 1 freigegeben. Domainkauf (0.1) und Gewerbe/Steuer
-(0.2) bewusst auf Hold, siehe Notizen. E11 (Web-App) beschlossen; E12–E15 sind Vorschläge und
-werden in Schritt W.1 entschieden – sie halten Phase 1 und 2 nicht auf, aber Phase 2W.*
+(0.2) bewusst auf Hold, siehe Notizen. E11 (Web-App) beschlossen; E12–E15 am 20.11.2026 in Schritt W.1
+entschieden (`docs/WEBAPP.md`).*
 
 ---
 
@@ -278,7 +278,7 @@ Ausgangslage im Code: Der Renderer spricht nur über das Interface `Transport`
 `status`, `setTheme`, `setContext`, `onCommand`, `onBridgeDown`). Der Kern hat `serve()` in
 `ris_core/bridge.py` (JSON-RPC über stdin/stdout) und eine SQLite-`Store` je Installation.
 
-### [ ] W.1 Architektur entscheiden 🤖👤
+### [x] W.1 Architektur entscheiden 🤖👤
 - 🤖 `docs/WEBAPP.md`: Varianten mit Kosten, Aufwand, Datenschutz und Last am RIS vergleichen:
   (a) Kern am Server, Renderer im Browser (Vorschlag E12),
   (b) Kern im Browser (Pyodide/WebAssembly, alles lokal; Problem: CORS der Quellen, Größe),
@@ -320,7 +320,7 @@ Ausgangslage im Code: Der Renderer spricht nur über das Interface `Transport`
   50 simulierten Nutzern bleibt unter der Lastgrenze je Quelle (Log), alle Kern-Tests grün.
 
 ### [ ] W.4 Konten und Anmeldung 🤖👤
-- Anmeldung per Mail-Link oder Passkey (E13), Sitzung als `HttpOnly`/`Secure`/`SameSite`-Cookie.
+- Anmeldung per Mail-Link (E13, Ablauf in `docs/WEBAPP.md`), Sitzung als `HttpOnly`/`Secure`/`SameSite`-Cookie.
   Keine Passwörter speichern.
 - Kontoanlage: Zustimmung zu AGB/Datenschutz (1.7) mit Version speichern (wie `eula_accepted`).
 - Konto löschen (alle Daten weg) und Export als JSON (DSGVO Art. 17/20; Format wie 4.5, damit
@@ -720,3 +720,16 @@ Phase 6 wiederholen, statt zu launchen.
   Bereits abgehakte Schritte (1.3, 1.5) bleiben abgehakt; ihr Web-Teil kommt mit W.2.
   Noch nicht angepasst: `docs/PRICING.md` (Web-Spalte, Free ohne Konto), `docs/legal/MAILS.md`,
   `DATENSCHUTZ.md` – das geschieht in W.1 bzw. vor dem Versand der Mails.
+- **W.1 (20.11.2026):** E12–E15 entschieden und eingetragen (Vorschläge angenommen; E13 nur
+  Mail-Link, Passkey nicht zum Start). `docs/WEBAPP.md`: Zielbild-Skizze Browser ↔ Server ↔
+  RIS/Findok/EUR-Lex/Parlament, Vergleich (a)/(b)/(c) → (a). Geprüft: RIS-API sendet CORS `*`,
+  Findok/EUR-Lex/Parlament nicht → (b) bräuchte ohnehin einen Proxy. Hoster-Empfehlung Hetzner
+  (DE), SQLite (gemeinsamer `cache.db` + `users/<konto-id>.db` + `accounts.db`) statt Postgres
+  bis ein Server nicht mehr reicht, eigener Mail-Link-Login (Token 15 min, einmalig, Hash; Cookie
+  `__Host-`, 30 Tage), Mail über EU-Anbieter (Brevo/Mailjet). Kosten ~15 €/Monat bei 100,
+  ~20–45 €/Monat bei 1 000 aktiven Nutzern (ohne Jev/Paddle/Domain). Free ohne Konto:
+  Richtwert 200 Anfragen/Tag je IP (IPv6 je /64), nur im Speicher. Free/Pro-Schalter bleibt bis
+  Phase 3 aus. `docs/PRICING.md` um Abschnitt „Web“ ergänzt. Für W.3 vermerkt: `Store` und
+  `watch` (direkt über `store.db`) trennen, ein HTTP-Client je Quelle für den ganzen Server,
+  `DOC_CACHE` je Verbindung verkleinern. Noch offen: `docs/legal/MAILS.md` (vor dem Versand, 1.6)
+  und `DATENSCHUTZ.md`/AGB (W.4) um Server/Konten ergänzen.
