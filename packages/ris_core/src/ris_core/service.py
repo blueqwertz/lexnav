@@ -18,6 +18,7 @@ from .llm import Interpreter
 from .models import Block, Document, Hit, Kind, Query
 from .query import ARTIKEL_LAWS, parse
 from .store import Store
+from .useragent import USER_AGENT
 from .xmlparse import decision_blocks, generic_blocks, law_blocks
 
 TOC_MAX_AGE = 7 * 24 * 3600
@@ -157,7 +158,7 @@ class Navigator:
         self.store = store or Store()
         self.http = http or httpx.AsyncClient(
             timeout=httpx.Timeout(30.0, connect=10.0),
-            headers={"User-Agent": "ris-navigator/0.1"}, follow_redirects=True)
+            headers={"User-Agent": USER_AGENT}, follow_redirects=True)
         self.ris = RisClient(self.http)
         self.llm = make_interpreter(self.store)
         self._doc_locks: dict[str, asyncio.Lock] = {}

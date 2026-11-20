@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from .models import Hit, Kind
+from .useragent import USER_AGENT
 
 BASE = "https://data.bka.gv.at/ris/api/v2.6"
 DOC_BASE = "https://ogd.ris.bka.gv.at/Dokumente"
@@ -53,7 +54,7 @@ class RisClient:
         self._own = client is None
         self.http = client or httpx.AsyncClient(
             timeout=httpx.Timeout(30.0, connect=10.0),
-            headers={"User-Agent": "ris-navigator/0.1"},
+            headers={"User-Agent": USER_AGENT},
             follow_redirects=True,
         )
         self._sem = asyncio.Semaphore(max_parallel)
