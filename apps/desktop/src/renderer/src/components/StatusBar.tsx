@@ -2,7 +2,8 @@
 
 import { findActive } from '@/features/find'
 import { platform } from '@/lib/platform'
-import { useApp } from '@/state/store'
+import { cursorDoc, useApp } from '@/state/store'
+import { sourceFor } from '@shared/legal'
 import { shortcutHint } from '@shared/keymap'
 import { Shortcut } from './ui/kbd'
 
@@ -36,6 +37,10 @@ export function StatusBar() {
   // a selector must return a stable value (zustand v5): the keys as one string
   const packed = useApp((s) => footerKeys(s).map(([k, l]) => `${k}\u0000${l}`).join('\u0001'))
   const keys = packed.split('\u0001').map((x) => x.split('\u0000') as [string, string])
+  const source = useApp((s) => {
+    const p = s.panes.find((x) => x.id === s.focus) ?? s.panes[0]
+    return sourceFor(p?.single?.kind ?? cursorDoc(p)?.kind, p?.session?.law.source)?.short ?? ''
+  })
   return (
     <div className="flex h-8 shrink-0 items-center gap-3.5 overflow-hidden whitespace-nowrap border-t bg-sidebar px-3 text-xs text-muted-foreground">
       {keys.map(([key, label], i) => (
@@ -44,6 +49,7 @@ export function StatusBar() {
           {label}
         </span>
       ))}
+      {source && <span className="ml-auto pl-3 text-muted-foreground/70">Quelle: {source}</span>}
     </div>
   )
 }

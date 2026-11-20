@@ -13,7 +13,7 @@ import { run, setMode } from '@/features/commands'
 import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchContext } from '@/features/open'
 import { hitVersion, lawAt } from '@/features/versions'
 import { watchCheck, watchOpen, watchRemove, watchSeen } from '@/features/watch'
-import { closeDialog, get, rpc, set, setting, topDialog, useApp, type Dialog as DialogT, type ResultItem, type ResultsDialog } from '@/state/store'
+import { closeDialog, get, pushDialog, rpc, set, setting, topDialog, useApp, type Dialog as DialogT, type ResultItem, type ResultsDialog } from '@/state/store'
 import { Badge } from './Badge'
 import { Badge as UiBadge } from './ui/badge'
 import { ButtonGroup } from './ui/button-group'
@@ -28,6 +28,9 @@ import { Input } from './ui/input'
 import { Kbd, Shortcut } from './ui/kbd'
 import { ScrollArea } from './ui/scroll-area'
 import { Switch } from './ui/switch'
+import { PRODUCT, WEBSITE } from '@shared/brand'
+import { DISCLAIMER, EULA_SETTING, EULA_VERSION, SOURCES } from '@shared/legal'
+import { EULA_TEXT } from '@/lib/eula'
 
 export function Dialogs() {
   const top = useApp((s) => s.dialogs[s.dialogs.length - 1])
@@ -53,6 +56,10 @@ export function Dialogs() {
       return <Watchlist key={top.id} id={top.id} />
     case 'settings':
       return <Settings key={top.id} id={top.id} />
+    case 'about':
+      return <About key={top.id} id={top.id} />
+    case 'welcome':
+      return <Welcome key={top.id} id={top.id} />
   }
 }
 
@@ -938,6 +945,13 @@ function Settings({ id }: { id: number }) {
             }}
           />
         </SettingRow>
+        <div className="min-w-0 space-y-2 py-3">
+          <FieldTitle>Datenquellen</FieldTitle>
+          <SourceList />
+          <Button size="sm" variant="outline" onClick={() => run('about')}>
+            Über {PRODUCT} …
+          </Button>
+        </div>
         <div className="min-w-0 space-y-1 py-3 text-xs text-muted-foreground">
           <PathLine label="Repo:" value={st ? `${st.repo}${st.repoFrom ? ` (${st.repoFrom})` : ''}` : ''} />
           <PathLine label="Bridge:" value={st?.command} />
@@ -956,3 +970,144 @@ function Settings({ id }: { id: number }) {
   )
 }
 
+
+// ====================================================================== About, first start
+
+const ext = (url: string) => (e: React.MouseEvent) => {
+  e.preventDefault()
+  void window.ris.openExternal(url)
+}
+
+/** Data sources with their attribution (launch plan 1.3) – About and Settings. */
+export function SourceList() {
+  return (
+    <ul className="space-y-2 text-xs">
+      {SOURCES.map((s) => (
+        <li key={s.id} className="leading-snug">
+          <a href={s.url} onClick={ext(s.url)} className="font-medium underline-offset-2 hover:underline">
+            {s.notice}
+          </a>
+          {s.note && <div className="text-muted-foreground">{s.note}</div>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Disclaimer() {
+  return (
+    <ul className="list-disc space-y-1 pl-4 text-sm leading-snug">
+      {DISCLAIMER.map((t, i) => (
+        <li key={i}>{t}</li>
+      ))}
+    </ul>
+  )
+}
+
+/** docs/legal/EULA.md as plain blocks: "# / ##" headings, "- " bullets, paragraphs. */
+export function MarkdownText({ text }: { text: string }) {
+  const blocks = text.trim().split(/\n\s*\n/)
+  const inline = (t: string) => t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\s*\n\s*/g, ' ')
+  return (
+    <div className="space-y-3 text-sm leading-snug">
+      {blocks.map((b, i) => {
+        if (b.startsWith('#')) return <h4 key={i} className="pt-1 font-semibold">{b.replace(/^#+\s*/, '')}</h4>
+        if (b.startsWith('- '))
+          return (
+            <ul key={i} className="list-disc space-y-1 pl-4">
+              {b.split(/\n(?=- )/).map((x, j) => (
+                <li key={j}>{inline(x.slice(2))}</li>
+              ))}
+            </ul>
+          )
+        return <p key={i}>{inline(b)}</p>
+      })}
+    </div>
+  )
+}
+
+function About({ id }: { id: number }) {
+  const [version, setVersion] = useState('')
+  const [eula, setEula] = useState(false)
+  useEffect(() => {
+    void window.ris.info().then((i) => setVersion(i.version))
+  }, [])
+  return (
+    <Shell id={id} title={`Über ${PRODUCT}`} className="max-w-xl">
+      <Header>Über {PRODUCT}</Header>
+      <ScrollArea className="max-h-[70vh]">
+        <div className="space-y-4 px-4 py-4">
+          <div>
+            <div className="text-lg font-semibold">{PRODUCT}</div>
+            <div className="text-xs text-muted-foreground">
+              Version {version || '–'} ·{' '}
+              <a href={WEBSITE} onClick={ext(WEBSITE)} className="underline-offset-2 hover:underline">
+                {WEBSITE.replace('https://', '')}
+              </a>
+            </div>
+          </div>
+          <Disclaimer />
+          <div className="space-y-2">
+            <div className="text-xs font-medium text-muted-foreground">Datenquellen</div>
+            <SourceList />
+          </div>
+          {eula && (
+            <div className="rounded-md border p-3">
+              <MarkdownText text={EULA_TEXT} />
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setEula((x) => !x)}>
+              Nutzungsbedingungen {eula ? 'ausblenden' : 'anzeigen'}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void window.ris.openNotices().then((ok) => ok || notify('Drittlizenzen liegen nur dem gebauten Paket bei', 'info'))}
+            >
+              Drittlizenzen
+            </Button>
+          </div>
+        </div>
+      </ScrollArea>
+    </Shell>
+  )
+}
+
+/** First start (and after a new version of the terms): notice + licence terms, must be accepted. */
+function Welcome({ id }: { id: number }) {
+  const accept = () => {
+    void rpc().call('set_setting', { key: EULA_SETTING, value: EULA_VERSION }).catch(() => {})
+    closeDialog(id)
+    pushDialog({ type: 'quick', pane: get().focus })
+  }
+  return (
+    <Dialog open onOpenChange={() => {}}>
+      <DialogContent
+        className="max-w-xl gap-0 overflow-hidden p-0 [&>button]:hidden"
+        aria-describedby={undefined}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
+        <DialogTitle className="sr-only">Willkommen bei {PRODUCT}</DialogTitle>
+        <Header>Willkommen bei {PRODUCT}</Header>
+        <ScrollArea className="max-h-[60vh]">
+          <div className="space-y-4 px-4 py-4">
+            <Disclaimer />
+            <div className="rounded-md border p-3">
+              <MarkdownText text={EULA_TEXT} />
+            </div>
+          </div>
+        </ScrollArea>
+        <div className="flex items-center justify-end gap-2 border-t bg-muted/40 px-3 py-2">
+          <Button size="sm" variant="ghost" onClick={() => window.ris.quit()}>
+            Ablehnen und beenden
+          </Button>
+          <Button size="sm" onClick={accept} autoFocus>
+            Zustimmen
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -235,6 +235,9 @@ export function run(id: string): void {
     case 'settings':
       pushDialog({ type: 'settings' })
       return
+    case 'about':
+      if (!s.dialogs.some((d) => d.type === 'about')) pushDialog({ type: 'about' })
+      return
     case 'bridgeRestart':
       void window.ris.restart().then((st) => {
         set({ bridge: st.alive ? null : st })
@@ -376,7 +379,7 @@ export function onKeyDown(e: KeyboardEvent): void {
   }
   const cmd = commandForKey(spec, platform, keyContext(), field || inDialog)
   if (!cmd) return
-  if (inDialog && !['quickSearch', 'palette', 'projects', 'watchlist', 'quit', 'settings'].includes(cmd.id)) return
+  if (inDialog && !['quickSearch', 'palette', 'projects', 'watchlist', 'quit', 'settings', 'about'].includes(cmd.id)) return
   e.preventDefault()
   e.stopPropagation()
   lastKey = { id: cmd.id, t: performance.now() }

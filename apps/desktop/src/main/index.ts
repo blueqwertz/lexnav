@@ -157,6 +157,12 @@ ipcMain.handle(IPC.chooseRepo, async () => {
   return status()
 })
 
+ipcMain.handle(IPC.openNotices, async () => {
+  // packaged: <resources>/THIRD_PARTY_NOTICES.txt (extraResources); dev: written by scripts/third-party-notices
+  const file = app.isPackaged ? join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt') : join(app.getAppPath(), 'build', 'THIRD_PARTY_NOTICES.txt')
+  if (!existsSync(file)) return false
+  return (await shell.openPath(file)) === ''
+})
 ipcMain.handle(IPC.openExternal, async (_ev, url: string) => {
   if (!/^https?:\/\//i.test(url)) return false
   await shell.openExternal(url)

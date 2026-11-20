@@ -15,6 +15,7 @@ export const IPC = {
   context: 'app:context', // renderer → main: state for menu checkmarks
   chooseRepo: 'app:choose-repo',
   fetchPdf: 'app:fetch-pdf', // invoke url → ArrayBuffer (only ogd.ris.bka.gv.at)
+  openNotices: 'app:open-notices', // open THIRD_PARTY_NOTICES.txt (bundled)
   quit: 'app:quit'
 } as const
 
@@ -55,5 +56,7 @@ export interface RisApi {
   setTheme(mode: 'dark' | 'light' | 'system'): void
   setContext(ctx: Record<string, boolean>): void
   info(): Promise<AppInfo>
+  /** opens the bundled third-party licence file; false if it is missing (dev without build) */
+  openNotices(): Promise<boolean>
   quit(): void
 }
