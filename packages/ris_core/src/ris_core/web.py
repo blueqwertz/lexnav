@@ -59,6 +59,7 @@ from .store import Store
 from .useragent import USER_AGENT
 
 log = logging.getLogger("ris_core.web")
+cache_log = log.getChild("cache")
 
 # ---------------------------------------------------------------------- allow-list
 # Review new core operations before exposing them to the browser.
@@ -138,6 +139,7 @@ class Config:
     host_parallel: int = 4                     # (net.MAX_PER_HOST, LEXNAV_MAX_PER_HOST)
 
     metrics: bool = False
+    cache_log_interval: int = 0
     account_origin: str = ""
     passkey_rp_id: str = ""
     smtp_host: str = ""
@@ -167,6 +169,7 @@ class Config:
             host_rate=_float("LEXNAV_RATE_PER_HOST", 5.0),
             host_parallel=net.MAX_PER_HOST,
             metrics=os.environ.get("LEXNAV_METRICS") == "1",
+            cache_log_interval=_int("LEXNAV_CACHE_LOG_INTERVAL", 0),
             account_origin=os.environ.get("LEXNAV_ACCOUNT_ORIGIN", "").rstrip("/"),
             passkey_rp_id=os.environ.get("LEXNAV_PASSKEY_RP_ID", ""),
             smtp_host=os.environ.get("LEXNAV_SMTP_HOST", ""),
@@ -298,6 +301,9 @@ class WebBridge(Bridge):
         while len(self.docs) > self.doc_cache:
             self.docs.popitem(last=False)
 
+    async def op_sources(self, data, emit):
+        return dict(down=net.down_sources(), sources=net.status())
+
     async def dispatch(self, op: str, data: dict, emit):
         if not isinstance(data, dict):
             raise ValueError("data muss ein Objekt sein")
@@ -355,6 +361,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     os.environ.setdefault("RIS_NAVIGATOR_AI", "off")   # no AI costs on the server (3.2a decides)
     net.setup_logging()
     shared_db = cfg.data_dir / "cache.db"
+    cache_stats = {"hits": 0, "misses": 0, "stale": 0}
     users_dir = cfg.data_dir / "users"
     http = make_shared_client(cfg, inner_transport)
     daily = DailyLimiter()
@@ -417,10 +424,9 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
         conns["ip"][ip] += 1
         try:
             await ws.accept()
-            if account:
-                store = Store(users_dir / f"{account}.db", shared=shared_db)
-            else:   # user data only in memory, gone when the connection closes
-                store = Store(":memory:", shared=shared_db)
+            # Guest user data lives only for the duration of the connection.
+            user_db = users_dir / f"{account}.db" if account else ":memory:"
+            store = Store(user_db, shared=shared_db, cache_stats=cache_stats)
             bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache)
             key, limit, msg = ((f"acc:{account}", cfg.limit_account_day, MSG_DAY_ACCOUNT) if account
                                else (f"ip:{ip}", cfg.limit_anon_day, MSG_DAY_ANON))
@@ -529,13 +535,27 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             routes.append(Route("/drittlizenzen", third_party_notices))
         routes.append(Mount("/", StaticFiles(directory=cfg.web_dir, html=True), name="web"))
 
+    async def report_cache():
+        while True:
+            await asyncio.sleep(cfg.cache_log_interval)
+            hits, misses, stale = (cache_stats[key] for key in ("hits", "misses", "stale"))
+            lookups = hits + misses + stale
+            hit_rate = f"{hits / lookups:.2%}" if lookups else "n/a"
+            cache_log.info("cache_stats interval_seconds=%d hits=%d misses=%d stale=%d hit_rate=%s",
+                           cfg.cache_log_interval, hits, misses, stale, hit_rate)
+
     @contextlib.asynccontextmanager
     async def lifespan(app):
         if accounts:
             accounts.open()
+        reporter = asyncio.create_task(report_cache()) if cfg.cache_log_interval > 0 else None
         try:
             yield
         finally:
+            if reporter is not None:
+                reporter.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await reporter
             await http.aclose()
             if accounts:
                 accounts.db.close()
@@ -556,6 +576,8 @@ def main() -> None:
     cfg = Config.from_env()
     logging.basicConfig(level=os.environ.get("LEXNAV_LOG", "INFO"),
                         format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    if cfg.cache_log_interval > 0:
+        cache_log.setLevel(logging.INFO)
     # httpx INFO includes full outbound URLs, which may contain search terms.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)

@@ -103,7 +103,8 @@ class Store:
     Unqualified table names resolve to whichever file holds the table, so no query changes; a
     connection can only ever see its own user file."""
 
-    def __init__(self, path: Path | str | None = None, shared: Path | str | None = None):
+    def __init__(self, path: Path | str | None = None, shared: Path | str | None = None,
+                 *, cache_stats: dict[str, int] | None = None):
         path = Path(path) if path else default_db_path()
         if str(path) != ":memory:":
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -124,7 +125,7 @@ class Store:
                 if stmt.strip():
                     self.db.execute(_qualify(stmt))
         self.db.commit()
-        self.cache_stats = {"hits": 0, "misses": 0, "stale": 0}
+        self.cache_stats = cache_stats if cache_stats is not None else {"hits": 0, "misses": 0, "stale": 0}
 
     # ------------------------------------------------------------------ cache
     def cache_get(self, key: str, max_age: float | None = None) -> str | None:
