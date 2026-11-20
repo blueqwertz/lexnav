@@ -150,6 +150,8 @@ export interface AppState {
   readerWidth: number
   dialogs: Dialog[]
   splitUsed: boolean
+  /** data sources that failed recently ("Findok"), see features/sources */
+  down: string[]
 }
 
 let paneSeq = 0
@@ -216,7 +218,8 @@ export const initialState = (): AppState => ({
   serif: true,
   readerWidth: 96,
   dialogs: [],
-  splitUsed: false
+  splitUsed: false,
+  down: []
 })
 
 export const useApp = create<AppState>(() => initialState())

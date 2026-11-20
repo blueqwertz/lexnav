@@ -23,6 +23,7 @@ import {
   toggleCompareLayout
 } from './versions'
 import { openWatchlist, watchCheck, watchToggle } from './watch'
+import { exportData, importData } from './userdata'
 
 export function keyContext(p: Pane = focused()): Ctx {
   const sel = readers.get(p.id)?.selection()
@@ -237,6 +238,12 @@ export function run(id: string): void {
       return
     case 'about':
       if (!s.dialogs.some((d) => d.type === 'about')) pushDialog({ type: 'about' })
+      return
+    case 'dataExport':
+      void exportData()
+      return
+    case 'dataImport':
+      void importData()
       return
     case 'bridgeRestart':
       void window.ris.restart().then((st) => {

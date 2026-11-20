@@ -30,6 +30,8 @@ const api: RisApi = {
   setContext: (ctx) => ipcRenderer.send(IPC.context, ctx),
   info: () => ipcRenderer.invoke(IPC.info),
   openNotices: () => ipcRenderer.invoke(IPC.openNotices),
+  saveFile: (name, content) => ipcRenderer.invoke(IPC.saveFile, { name, content }),
+  openFile: () => ipcRenderer.invoke(IPC.openFile),
   quit: () => ipcRenderer.send(IPC.quit)
 }
 

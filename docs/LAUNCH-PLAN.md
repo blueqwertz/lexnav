@@ -438,6 +438,7 @@ mit Umsatzsteuer – einmal aus der Desktop-App, einmal aus der Web-App am Handy
   statt allgemeinem Fehler.
 - Web: gleiche Meldungen im Browser; Server-Ausfall zeigt „LexNav-Server nicht erreichbar“.
 - **Fertig, wenn:** absichtlich kaputte URL löst Benachrichtigung aus.
+- *Stand:* App-Meldungen je Quelle (Statusleiste) + Workflow `interface-watch.yml` fertig; offen: einmal per „Run workflow“ mit kaputter canary_url auslösen (nur auf GitHub möglich), Web-Teil.
 
 ### [ ] 4.2 Fehlerberichte (opt-in) 🤖
 - Absturz-/Fehlerberichte nur mit Zustimmung (Einstellung, beim ersten Start gefragt),
@@ -446,7 +447,7 @@ mit Umsatzsteuer – einmal aus der Desktop-App, einmal aus der Web-App am Handy
 - Web: Fehler aus dem Browser und vom Server, ebenfalls ohne Inhalte; Zustimmung je Konto.
 - **Fertig, wenn:** absichtlicher Fehler erscheint im Dashboard, ohne Inhalte.
 
-### [ ] 4.3 Last und Caching 🤖
+### [x] 4.3 Last und Caching (App/Core) 🤖
 - Prefetch und parallele Anfragen begrenzen (z. B. max. 4 gleichzeitig je Host, Backoff bei
   429/503). Cache-Laufzeiten dokumentieren.
 - Für die Web-App entscheidend: Grenzen gelten für den **ganzen Server**, nicht je Nutzer;
@@ -454,6 +455,7 @@ mit Umsatzsteuer – einmal aus der Desktop-App, einmal aus der Web-App am Handy
   länger).
 - **Fertig, wenn:** Öffnen des ABGB erzeugt nachvollziehbar begrenzte Last (Log), Tests grün;
   Web: Cache-Trefferquote im Log sichtbar.
+- *Stand:* `ris_core/net.py`: max. 4 gleichzeitig je Host (prozessweit, gilt auch für den Web-Server), Backoff bei 429/503 mit Retry-After, Log; `tests/test_net.py`. Web-Cache-Quote offen (W.3).
 
 ### [ ] 4.4 Support-Kanal 👤🤖
 - Support-Mail `support@<domain>`, im Menü „Hilfe → Problem melden“ (öffnet Mail mit Version,
@@ -461,12 +463,13 @@ mit Umsatzsteuer – einmal aus der Desktop-App, einmal aus der Web-App am Handy
 - 🤖 Kurze Hilfe-Seiten (FAQ, Tastenkürzel, Eingabe-Beispiele) aus README erzeugen.
 - **Fertig, wenn:** Menüpunkt funktioniert, FAQ online (Phase 5).
 
-### [ ] 4.5 Datensicherung und Geräte 🤖
+### [x] 4.5 Datensicherung und Geräte (Desktop) 🤖
 - Export/Import von Markierungen, Projekten, Watchlist (JSON), damit Kunden Geräte wechseln
   können. Dasselbe Format wie der Konto-Export im Web (W.4): Desktop → Web und zurück geht per
   Datei. (Automatischer Sync Desktop↔Web: erst nach dem Launch, wenn Nachfrage besteht; im Web
   ist er zwischen Geräten durch das Konto schon da.)
 - **Fertig, wenn:** Export auf Gerät A → Import auf Gerät B ergibt denselben Stand.
+- *Stand:* `ris_core/userdata.py` (JSON, Import führt zusammen, ungültige Datei ändert nichts), Menü/Befehle in der App; `tests/test_userdata.py`. Web-Konto-Export (W.4) nutzt dasselbe Format.
 
 ---
 

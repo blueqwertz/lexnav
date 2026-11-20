@@ -16,6 +16,7 @@ from .htmlblocks import html_blocks
 from . import jev
 from .llm import Interpreter
 from .models import Block, Document, Hit, Kind, Query
+from .net import make_client
 from .query import ARTIKEL_LAWS, parse
 from .store import Store
 from .useragent import USER_AGENT
@@ -156,9 +157,7 @@ def _ecli_to_gz(ecli: str) -> tuple[str, str | None]:
 class Navigator:
     def __init__(self, store: Store | None = None, http: httpx.AsyncClient | None = None):
         self.store = store or Store()
-        self.http = http or httpx.AsyncClient(
-            timeout=httpx.Timeout(30.0, connect=10.0),
-            headers={"User-Agent": USER_AGENT}, follow_redirects=True)
+        self.http = http or make_client(USER_AGENT)
         self.ris = RisClient(self.http)
         self.llm = make_interpreter(self.store)
         self._doc_locks: dict[str, asyncio.Lock] = {}
