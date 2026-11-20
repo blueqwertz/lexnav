@@ -96,14 +96,14 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - **Fertig, wenn:** keine Anfrage an `api.shrinkwrap.legal` ohne Variable (Test, der das
   prüft), alle Tests grün.
 
-### [ ] 1.2 Umbenennen 🤖
+### [x] 1.2 Umbenennen 🤖
 - Produktname aus E1 überall: `productName`, `appId` (`electron-builder.yml`),
   Fenstertitel, Menü, About-Dialog, README, Icon-Text falls vorhanden.
 - Interne Paketnamen (`ris_core`, Datenpfad `~/.local/share/ris-navigator`) dürfen bleiben;
   wenn der Datenpfad geändert wird, alten Pfad beim Start migrieren.
 - **Fertig, wenn:** im gebauten Paket taucht der alte Name nur noch in internen Pfaden auf.
 
-### [ ] 1.2a Neues App-Icon 🤖👤
+### [x] 1.2a Neues App-Icon 🤖👤
 - Anlass: Das jetzige Icon (`apps/desktop/build/icon.png`, rotes Squircle mit weißem §, aus
   `apps/desktop/scripts/make-icon.py`) wirkt beliebig und erinnert mit Rot-Weiß an
   Rot-Weiß-Rot, also an ein offizielles Angebot (siehe E1, RIS-OGD-FAQ).
@@ -121,7 +121,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
   am mac im hellen und dunklen Modus geprüft, Dateien für Website und Paddle in
   `docs/marketing/assets/`.
 
-### [ ] 1.3 Quellenhinweise und Haftungsausschluss in der App 🤖
+### [x] 1.3 Quellenhinweise und Haftungsausschluss in der App 🤖
 - About-Dialog („Über …“) und Einstellungen → „Datenquellen“:
   - RIS: „Datenquelle: RIS – Rechtsinformationssystem des Bundes, CC BY 4.0“ mit Link.
   - Parlament: „Datenquelle: Parlament Österreich, CC BY 4.0“.
@@ -135,7 +135,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - **Fertig, wenn:** Hinweise in Desktop (und TUI, falls E7 ≠ nicht anbieten) sichtbar, Test für
   About-Inhalt.
 
-### [ ] 1.4 Ehrlicher User-Agent 🤖
+### [x] 1.4 Ehrlicher User-Agent 🤖
 - Alle `Mozilla/5.0 (ris-navigator)` und `ris-navigator/0.1` in `ris_core` ersetzen durch
   `<Produktname>/<Version> (+https://<domain>/bot)` – eine Konstante in einem Modul.
 - Seite `https://<domain>/bot` (in Phase 5 bauen) erklärt Zweck und Kontakt.
@@ -143,7 +143,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
   (`uv run pytest -m network`) grün. Wenn Findok/EUR-Lex den neuen UA blockt: notieren,
   nicht zurück auf Browser-UA, sondern Schritt 1.6 vorziehen.
 
-### [ ] 1.5 Drittlizenzen bündeln 🤖
+### [x] 1.5 Drittlizenzen bündeln 🤖
 - Skript `scripts/third-party-notices` erzeugt `THIRD_PARTY_NOTICES.txt` aus:
   npm (nur Produktionsabhängigkeiten, die im Bundle landen), Electron/Chromium
   (`LICENSES.chromium.html` liegt dem Electron-Build bei), Python-Pakete aus dem gebündelten
@@ -153,7 +153,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
   (MIT, BSD-*, Apache-2.0, ISC, 0BSD, BlueOak, MPL-2.0, PSF, Python-2.0, CC0, CC-BY-4.0, WTFPL).
 - **Fertig, wenn:** Datei im gebauten Paket, Prüfung läuft im Build.
 
-### [ ] 1.6 Datenquellen-Betreiber informieren 👤🤖
+### [ ] 1.6 Datenquellen-Betreiber informieren 👤🤖 — 🤖 erledigt (`docs/legal/MAILS.md`), 👤 abschicken offen
 - 🤖 Agent entwirft drei kurze Mails (Zweck, erwartete Last, Caching, Kontakt):
   - BKA, ris.it@bka.gv.at (OGD-FAQ bittet bei größerer Nutzung um Info).
   - BMF Findok: Nutzung der Findok-Schnittstelle, Frage nach offizieller Schnittstelle /
@@ -163,7 +163,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - **Fertig, wenn:** Mails verschickt; bei Findok-Absage: Findok-Funktion abschalten oder
   auf Links ins Web reduzieren (eigener Schritt).
 
-### [ ] 1.7 Eigene Rechtstexte 👤🤖
+### [ ] 1.7 Eigene Rechtstexte 👤🤖 — 🤖 erledigt (Entwürfe, EULA beim Start), 👤 Prüfung offen
 - 🤖 Agent erstellt Entwürfe in `docs/legal/`: EULA (Nutzungslizenz, keine Gewähr für
   Richtigkeit/Aktualität der Rechtsdaten, Haftungsbeschränkung, Abo/Kündigung verweist auf
   Zahlungsanbieter), Datenschutzerklärung (welche Daten lokal, welche Anfragen an welche
@@ -266,6 +266,18 @@ und findet in unter 2 Minuten einen Paragraphen.
   optional Deep-Link `<produkt>://activate?key=…` zur Ein-Klick-Aktivierung.
 - „Abo verwalten“ führt zum Kundenportal des Anbieters.
 - **Fertig, wenn:** gesamter Ablauf im Testmodus von Klick bis Pro ohne Handarbeit.
+
+### [ ] 3.2a KI-Suche (Jev) über eigenen Proxy 🤖👤
+- Anlass: E8 („im Pro-Abo, Kosten trage ich“). Der Key darf nie in der App liegen.
+- 🤖 Kleiner Server (z. B. Cloudflare Worker/Vercel Function): nimmt Suchtext + Lizenzschlüssel,
+  prüft die Lizenz (3.2), Rate-Limit pro Lizenz (z. B. 200 Anfragen/Tag), ruft Jev mit dem
+  serverseitigen Key, gibt die Deutung zurück. Speichert keinen Suchtext (Datenschutz 1.7).
+- `ris_core.jev`: statt `TYPESAFE_API_KEY` den Proxy ansprechen (Lizenz im Header); ohne Pro
+  bzw. offline: nur Regeln + Volltext wie heute.
+- 👤 Konto beim KI-Anbieter, Kostenlimit setzen, Anbieter in der Datenschutzerklärung eintragen.
+- Bis dahin in der Beta: Jev aus oder Beta-Proxy mit festem Kontingent.
+- **Fertig, wenn:** Pro-Lizenz → freie Eingabe wird gedeutet; Free/ungültige Lizenz → sauberer
+  Rückfall ohne Fehler; Rate-Limit greift (Test); kein Key im gebauten Paket (`grep`).
 
 🚦 **Gate 3:** Echter Kauf mit eigener Karte (danach erstatten) funktioniert, Rechnung korrekt
 mit Umsatzsteuer.
@@ -378,6 +390,16 @@ Phase 6 wiederholen, statt zu launchen.
 
 ## Phase 7 – Launch (1–2 Wochen)
 
+### [ ] 7.0 Domain und Adressen 👤🤖 (aus 0.1, auf Hold bis hierher)
+- 👤 Markencheck „LexNav“ (see.ip, TMview, Klassen 9/42), dann `lexnav.at` kaufen (ggf.
+  lexnav.com bei Dynadot anfragen). Bis dahin läuft die Landingpage (5.2) auf einer
+  Vorschau-Adresse des Hosters.
+- 🤖 DNS auf die Landingpage, `/bot`-Seite erreichbar (User-Agent 1.4), Mail `support@` (4.4),
+  Update-Server-Adresse (2.5) prüfen.
+- Wird ein anderer Name/Domain nötig: `apps/desktop/src/shared/brand.ts`,
+  `ris_core/useragent.py`, Rechtstexte, Landingpage anpassen.
+- **Fertig, wenn:** `https://lexnav.at/bot` liefert die Seite, Mail an `support@` kommt an.
+
 ### [ ] 7.1 Release 1.0 🤖
 - Letzter Durchlauf aller Tests (inkl. Netz und Smoke auf mac), `CHANGELOG`, Tag `v1.0.0`,
   Kanal `stable`. Beta-Schlüssel laufen nach 30 Tagen aus, Beta-Nutzer bekommen
@@ -448,7 +470,7 @@ Phase 6 wiederholen, statt zu launchen.
   konkrete Preise noch offen → Kästchen erst abhaken, wenn du die Testpreise bestätigst.
 - **0.4 (18.11.2026):** E5–E10 eingetragen. Folge aus E8 („im Abo, ich zahle“): Jev braucht vor
   dem Launch einen eigenen Proxy-Server (Key serverseitig, Lizenzprüfung, Rate-Limit pro
-  Lizenz) – fehlt bisher im Plan, gehört als eigener Schritt in Phase 3 (nach 3.2). Bis dahin
+  Lizenz) – jetzt eigener Schritt **3.2a**. Bis dahin
   Jev in der Beta abschalten oder Beta-Proxy. Folge aus E7: Quellenhinweise/Lizenz nur Desktop.
 - **1.2a (19.11.2026):** v1 (5 illustrative Entwürfe) verworfen: zu beliebig. v2 nach Analyse
   guter App-Icons (`docs/marketing/icon/ANALYSE.md`): 3 minimalistische Konzepte, Vorschau
@@ -478,6 +500,39 @@ Phase 6 wiederholen, statt zu launchen.
   `RIS_NAVIGATOR_SHRINKWRAP=1` (für eine spätere Lizenz, 8.3), auch die Gesetzesauflösung fragt
   shrinkwrap nur mit Schalter, sonst nur RIS. Test `tests/test_shrinkwrap.py`. Nicht in der
   laufenden App am mac angeschaut (nur Typecheck/Unit-Tests).
+- **1.2 (20.11.2026):** App heißt LexNav (productName/appId `at.lexnav.desktop`, Fenster, Menü,
+  README, Webmanifest, TUI-Titel). Name/Domain zentral in `apps/desktop/src/shared/brand.ts`.
+  Fenster-/Repo-Zustand wird einmal aus dem alten userData-Ordner „RIS Navigator“ übernommen.
+  Im gebauten Paket nur noch interne Reste (`OLD_PRODUCT` für die Migration, npm-Paketname,
+  `RIS_NAVIGATOR_*`-Variablen, Datenpfad `~/.local/share/ris-navigator`).
+- **1.2a (20.11.2026):** Paket am Mac gebaut: `LexNav.app`, Icon = `build/icon.icns` (aus dem
+  Paket gerendert und angesehen). Dunkles Squircle → im hellen und dunklen Dock sichtbar.
+  Markencheck verschoben auf 7.0 (mit Domain).
+- **1.3 (20.11.2026):** Über-Dialog (Menü „Über LexNav“, Befehl `about`), Einstellungen →
+  Datenquellen, Statusleiste „Quelle: …“ je Dokument (RIS/Parlament/EU/Findok),
+  Willkommensdialog beim ersten Start. Texte zentral in `src/shared/legal.ts`, Test
+  `test/legal.test.ts`. Am Mac in der laufenden App angesehen (Screenshots: Startdialog, Über,
+  Einstellungen, DSGVO mit „Quelle: © Europäische Union“). TUI nicht angepasst (E7).
+- **1.4 (20.11.2026):** `ris_core/useragent.py`: `LexNav/<Version> (+https://lexnav.at/bot)`,
+  `grep Mozilla packages/` leer, Netztests 19/19 grün (kein Block durch Findok/EUR-Lex).
+  Seite `/bot` folgt mit der Landingpage (5.2/7.0).
+- **1.5 (20.11.2026):** `scripts/third_party_notices.py` (Vite-Plugin
+  `apps/desktop/scripts/bundled-packages.ts` liefert die wirklich gebündelten npm-Pakete):
+  82 npm (MIT/ISC/0BSD/Apache), 7 Python (BSD/MIT/MPL-2.0 certifi/PSF), Electron. `pnpm package`
+  bzw. `pnpm dist` brechen bei nicht erlaubter Lizenz ab; Datei + `LICENSES.chromium.html` liegen
+  in `Contents/Resources`, Über → Drittlizenzen öffnet sie. Python selbst (PSF) und PyInstaller
+  kommen mit 2.1 dazu → dort Skript erweitern. Go-Module entfallen (E7).
+- **1.6 (20.11.2026):** Entwürfe an BKA (ris.it@bka.gv.at) und BMF Findok in
+  `docs/legal/MAILS.md`. Offen (du): Findok-Kontaktadresse prüfen, Zahlen einsetzen, abschicken,
+  Antworten ablegen. 14-Tage-Frist für Gate 1 läuft ab dem Versand.
+- **1.7 (20.11.2026):** Entwürfe `docs/legal/EULA.md`, `DATENSCHUTZ.md`, `IMPRESSUM.md`
+  (Platzhalter `[[…]]` bis Gewerbe/0.2). EULA in der App eingebettet, Zustimmung beim ersten
+  Start in ris.db (`eula_accepted`, `EULA_VERSION` in `legal.ts`). `LICENSE` proprietär,
+  `license` in package.json (UNLICENSED, private) und pyproject (LicenseRef-Proprietary).
+  Offen (du): Prüfung durch Anwalt/WKO-Generator; dafür braucht es die Daten aus 0.2.
+- **Gate 1 (20.11.2026):** Alles für Agenten Machbare erledigt. Offen nur 👤: Mails aus 1.6
+  senden (dann 14 Tage warten bzw. Antworten), Rechtstexte prüfen lassen. Phase 2 kann technisch
+  schon beginnen (2.1, 2.2, 2.6 hängen nicht davon ab); vor dem ersten Verkauf muss Gate 1 zu sein.
 - **Hold (20.11.2026, deine Entscheidung):** Domain erst kaufen, wenn das Produkt fertig ist
   (letzter Schritt vor 7.1). Gewerbeanmeldung/Steuer/Bankkonto ebenfalls später. Folgen:
   - Agenten verwenden `lexnav.at` schon jetzt (User-Agent 1.4, Links, Texte). Risiko: Domain kann
@@ -486,4 +541,4 @@ Phase 6 wiederholen, statt zu launchen.
   - 0.2 muss vor **3.1** (Paddle verlangt Firma/Gewerbe, Bankkonto) und vor **2.3/2.4**
     (Apple Developer/Code-Signing auf Firma oder Person) erledigt sein, Impressum (1.7) braucht
     die Gewerbedaten → dort Platzhalter.
-  - Neuer Schritt vor 7.1: Domain(s) kaufen, DNS auf Landingpage, Mail `support@`.
+  - Neuer Schritt **7.0**: Domain(s) kaufen, DNS auf Landingpage, Mail `support@`.
