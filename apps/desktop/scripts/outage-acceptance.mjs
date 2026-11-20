@@ -111,6 +111,7 @@ async function checkProfile(page, origin, profile) {
 
   async function screenshot(state) {
     if (!output) return
+    await page.locator('[data-sonner-toast]').first().waitFor({ state: 'detached' })
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({
       path: resolve(output, `lexnav-${state}-${profile.width}x${profile.height}.png`),

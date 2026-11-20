@@ -219,7 +219,7 @@ export function App() {
       <div className="app-shell flex h-screen flex-col bg-background text-foreground">
         {desktop && <TitleBar />}
         {!desktop && <WebUpdate />}
-        {!desktop && (searchUnavailable ? <OfflineReading online={online} /> : connection === 'connected' && <WebSourceStatus />)}
+        {!desktop && searchUnavailable && <OfflineReading online={online} />}
         {!desktop && online && connection === 'connecting' && (
           <div role="status" className="border-b bg-muted px-3 py-2 text-sm">
             Verbindung zum LexNav-Server wird aufgebaut …
@@ -258,6 +258,7 @@ export function App() {
             </ResizablePanelGroup>
           )}
         </div>
+        {!desktop && !searchUnavailable && connection === 'connected' && <WebSourceStatus />}
         <StatusBar shortcuts={!compact && !touch} sourceWarnings={!!desktop} />
         {compact ? <MobileNavigation ready={ready} searchUnavailable={searchUnavailable} /> : !desktop && <WebFooter ready={ready} offline={!online} touch={touch} />}
         <Dialogs />

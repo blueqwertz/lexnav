@@ -10,7 +10,7 @@ export function WebSourceStatus() {
   const down = useApp((s) => s.down.join(', '))
   if (!down) return null
   return (
-    <p role="status" className="shrink-0 border-b bg-muted px-3 py-2 text-sm font-medium text-destructive">
+    <p role="status" className="shrink-0 border-t bg-muted px-3 py-2 text-sm font-medium text-destructive">
       {downText(down)}. Andere Quellen können weiterhin durchsucht werden.
     </p>
   )
