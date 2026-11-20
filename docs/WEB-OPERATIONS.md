@@ -221,6 +221,25 @@ Der lokale Regressionstest nutzt zwei getrennte Loopback-Listener als
 Testziel und Empfänger. Er prüft zusätzlich, dass ein Redirect die Zustellung
 nicht bestätigt und das Skript sie beim nächsten Lauf erneut versucht.
 
+### Schnittstellen-Wächter für die Rechtsquellen
+
+Der GitHub-Workflow `interface-watch` prüft täglich RIS, Findok, EUR-Lex und
+das Parlament. Eine fehlgeschlagene Prüfung öffnet oder kommentiert ein Issue
+mit dem Label `interface-watch` im privaten Repository. Die Meldung enthält
+einen Link zum Lauf. Suchbegriffe, Dokumentinhalte und Testausgaben bleiben
+aus dem Issue.
+
+Für eine Alarmprobe den vorhandenen Workflow mit einer URL starten, die
+gezielt HTTP 404 liefert. Im Lauf die fehlgeschlagene Canary und im Issue die
+Zustellung belegen. Anschließend den Workflow mit der Standard-Canary starten
+und den erfolgreichen Folgelauf dokumentieren. Der Workflow alarmiert bei
+einem Fehlschlag. Die Erholung ist am erfolgreichen Lauf erkennbar.
+
+```bash
+gh workflow run interface-watch.yml --ref main -f canary_url=https://data.bka.gv.at/ris/api/v2.6/kaputt
+gh workflow run interface-watch.yml --ref main
+```
+
 ## Abnahme für gehostetes Staging und Produktion
 
 Für den vorhandenen Arbeitsserver liegt in

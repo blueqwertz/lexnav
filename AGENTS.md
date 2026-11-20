@@ -76,6 +76,24 @@ mit Passkeys. Die Einladungsdatei nach dem Lauf entfernen. Die temporären
 Bilder nach dem Anhängen an das Issue entfernen. Für die
 Geräte- und Mac-Abnahme gilt [LEX-21](/LEX/issues/LEX-21).
 
+## Browser-Abnahme bei Störungen
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der Test startet einen
+isolierten LexNav-Server, schaltet eine Findok-Antwort auf HTTP 502 und wieder
+zurück und prüft EUR-Lex während der Störung. Headless-Chromium prüft auf beiden
+Viewport-Größen außerdem die Trennung und Wiederverbindung des WebSockets.
+Die Testdaten werden automatisch entfernt.
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:outage
+```
+
+Mit `LEXNAV_TEST_URL=https://preview.example.ts.net:8443 pnpm test:outage`
+läuft die Abnahme gegen die private Vorschau. Der Browser liest dabei live aus
+EUR-Lex und trennt nur seinen eigenen WebSocket.
+
 ## Kontoabnahme in der Vorschau
 
 Die [Einladung für ein neues Wegwerfkonto](docs/passkeys-tailnet.md#einladung-und-wiederherstellung)
