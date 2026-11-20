@@ -3,6 +3,7 @@
 
 import { errText, isCancel, SEARCH_TIMEOUT } from '@/lib/rpc'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
+import { host } from '@/lib/host'
 import { notify } from '@/lib/notify'
 import { truncate } from '@/lib/text'
 import {
@@ -23,6 +24,7 @@ import {
 } from '@/state/store'
 import type { Doc, Docs, Hit, Highlight, Law, Library, Opened, Outcome, Query, Session } from '@shared/types'
 import { stopFind } from './find'
+import { checkSources } from './sources'
 import { openVersionHit, refsResults } from './versions'
 
 export interface OpenCtx {
@@ -142,11 +144,17 @@ export function searchAndOpen(pid: number, q: string): void {
     return
   }
   busy(pid, 1)
-  rpc()
-    .call<Outcome>('search', { text: q, context: searchContext(pid) }, { timeoutMs: SEARCH_TIMEOUT })
+  searchOutcome(pid, q)
     .then((out) => handleOutcome(pid, out))
     .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
     .finally(() => busy(pid, -1))
+}
+
+export async function searchOutcome(pid: number, text: string, signal?: AbortSignal): Promise<Outcome> {
+  const out = await rpc().call<Outcome>('search', { text, context: searchContext(pid) }, { signal, timeoutMs: SEARCH_TIMEOUT })
+  // The core returns source failures as search outcomes as well as RPC errors.
+  if (!host().desktop && (!out.ok || get().down.length)) void checkSources()
+  return out
 }
 
 /** Compact context for the Jev fallback (open law/document, Griffband). */

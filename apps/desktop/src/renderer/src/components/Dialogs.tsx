@@ -5,15 +5,15 @@ import { host } from '@/lib/host'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, ExternalLink, FolderSearch, GitCompare, Monitor, Moon, Plus, RefreshCw, Sun, Trash2, X } from 'lucide-react'
 import { COMMANDS, formatKey, keysFor, shortcutHint, type HelpGroup } from '@shared/keymap'
-import type { FindTarget, HighlightRow, HistoryRow, Opened, Outcome, Query, Watch } from '@shared/types'
+import type { FindTarget, HighlightRow, HistoryRow, Opened, Query, Watch } from '@shared/types'
 import { cn } from '@/lib/utils'
 import { platform } from '@/lib/platform'
-import { errText, isCancel, SEARCH_TIMEOUT, TimeoutError } from '@/lib/rpc'
+import { errText, isCancel, RpcError, TimeoutError } from '@/lib/rpc'
 import { notify } from '@/lib/notify'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { HL_DARK, HL_NAMES } from '@/lib/theme'
 import { commandAvailable, run, setMode } from '@/features/commands'
-import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchContext } from '@/features/open'
+import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchOutcome } from '@/features/open'
 import { hitVersion, lawAt } from '@/features/versions'
 import { watchCheck, watchOpen, watchRemove, watchSeen } from '@/features/watch'
 import { closeDialog, get, pushDialog, rpc, set, setting, topDialog, useApp, type Dialog as DialogT, type ResultItem, type ResultsDialog } from '@/state/store'
@@ -226,8 +226,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
     setErr('')
     const c = new AbortController()
     ac.current = c
-    rpc()
-      .call<Outcome>('search', { text: t, context: searchContext(d.pane) }, { signal: c.signal, timeoutMs: SEARCH_TIMEOUT })
+    searchOutcome(d.pane, t, c.signal)
       .then((out) => {
         if (topDialog()?.id !== d.id) return
         if (!out.ok) {
@@ -239,7 +238,9 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
       })
       .catch((e) => {
         if (isCancel(e)) return
-        setErr(isOfflineWeb() ? OFFLINE_SEARCH : e instanceof TimeoutError ? e.message : `Fehler: ${errText(e)}`)
+        if (isOfflineWeb()) setErr(OFFLINE_SEARCH)
+        else if (e instanceof TimeoutError || (e instanceof RpcError && e.type === 'BridgeDown' && !host().desktop)) setErr(e.message)
+        else setErr(`Fehler: ${errText(e)}`)
       })
       .finally(() => setBusy(false))
   }
