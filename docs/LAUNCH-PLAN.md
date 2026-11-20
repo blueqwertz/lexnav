@@ -1,8 +1,10 @@
 # Launch-Plan: vom Prototyp zum verkaufbaren Produkt
 
-Stand: 18.11.2026. Ausgangslage: Desktop-App (Electron) und TUI (Go) funktionieren, der Kern
-(`ris_core`, Python) läuft als Kindprozess per `uv`. Rechtliche Prüfung und Produktbewertung
-sind erledigt (Ergebnisse unten in „Hintergrund“).
+Stand: 18.11.2026, ergänzt 20.11.2026 um die Web-App (Phase 2W). Ausgangslage: Desktop-App
+(Electron) und TUI (Go) funktionieren, der Kern (`ris_core`, Python) läuft als Kindprozess per
+`uv`. Rechtliche Prüfung und Produktbewertung sind erledigt (Ergebnisse unten in „Hintergrund“).
+Ziel: LexNav als Desktop-App (macOS, Windows) **und** als Web-App im Browser (Desktop und
+Handy/Tablet), ein Abo für beides.
 
 ## So arbeitest du mit diesem Plan
 
@@ -33,11 +35,16 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 | E3 | Rechtsform (Einzelunternehmen / GmbH) | Einzelunternehmen (geplant; Haftung/Steuer mit Steuerberatung klären) | 20.11.2026 |
 | E4 | Preismodell (Freemium-Abo / Einmalkauf / beides) und Preise | Freemium-Abo: Pro monatlich/jährlich + Kanzlei-weit nach Absprache; 14 Tage Test, 1× pro Organisation. Testpreise: Pro 12 €/Monat, 120 €/Jahr, Kanzlei ~100 €/Platz/Jahr (netto); endgültig in 6.4 | 20.11.2026 |
 | E5 | Zahlungsanbieter (Merchant of Record: Lemon Squeezy oder Paddle) | Paddle | 18.11.2026 |
-| E6 | Plattformen zum Start (Empfehlung: macOS + Windows; Linux später) | macOS + Windows; Linux später | 18.11.2026 |
+| E6 | Plattformen zum Start (Empfehlung: macOS + Windows; Linux später) | macOS + Windows; Linux später; dazu Web-App (E11) | 18.11.2026, ergänzt 20.11.2026 |
 | E7 | TUI: mitverkaufen, gratis/Open Source, oder vorerst nicht anbieten | vorerst nicht anbieten | 18.11.2026 |
 | E8 | KI-Suche (Jev): entfernen / selbst bezahlt im Abo / nur mit eigenem Key | im Pro-Abo, Kosten trage ich (Jev über eigenen Server/Proxy, Key nie in der App) | 18.11.2026 |
 | E9 | shrinkwrap.legal: weglassen / Erlaubnis anfragen | weglassen | 18.11.2026 |
 | E10 | Zielgruppe zuerst (Empfehlung: Steuerberatung + Konzipienten) | Steuerberatung, Konzipienten, Anwälte, Unternehmensjuristen | 18.11.2026 |
+| E11 | Web-App | **Ja**: im Browser am Desktop und am Handy/Tablet, gleiche Oberfläche wie die Desktop-App (Phase 2W) | 20.11.2026 |
+| E12 | Web-Architektur | *offen, Vorschlag:* Renderer der Desktop-App als Web-Seite; `ris_core` läuft auf eigenem Server (EU) und spricht dasselbe JSON-RPC über WebSocket; ein gemeinsamer Cache der Rechtsdaten für alle Nutzer | – |
+| E13 | Konto und Daten im Web | *offen, Vorschlag:* Web braucht ein Konto (Anmeldung per Mail-Link oder Passkey, kein Passwort). Markierungen, Projekte, Watchlist je Konto am Server. Pro = Konto mit Abo, gilt für Web **und** Desktop; Desktop bleibt ohne Konto nutzbar (Free bzw. Lizenzschlüssel), Sync Desktop↔Web optional später | – |
+| E14 | Mobil: PWA oder App-Store-App | *offen, Vorschlag:* zuerst PWA (zum Home-Bildschirm hinzufügen), keine Store-Apps zum Start (Apple/Google-Gebühren, Review, Kosten). Native Hülle (z. B. Capacitor) erst bei Nachfrage (8.3) | – |
+| E15 | Free im Web | *offen, Vorschlag:* Quick Search und Lesen ohne Konto mit Tageslimit je IP (Server-Kosten, Last am RIS); alles andere mit Konto, Pro-Funktionen wie Desktop (`docs/PRICING.md`) | – |
 
 ---
 
@@ -80,7 +87,8 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 
 🚦 **Gate 0:** Alle Entscheidungen eingetragen. Sonst nicht mit Phase 1 anfangen.
 *Stand 20.11.2026: E1–E10 eingetragen → Phase 1 freigegeben. Domainkauf (0.1) und Gewerbe/Steuer
-(0.2) bewusst auf Hold, siehe Notizen.*
+(0.2) bewusst auf Hold, siehe Notizen. E11 (Web-App) beschlossen; E12–E15 sind Vorschläge und
+werden in Schritt W.1 entschieden – sie halten Phase 1 und 2 nicht auf, aber Phase 2W.*
 
 ---
 
@@ -134,6 +142,8 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
   Keine Rechtsberatung. Rechtsverbindlich sind nur die Kundmachungen im RIS / Amtsblatt.“
 - **Fertig, wenn:** Hinweise in Desktop (und TUI, falls E7 ≠ nicht anbieten) sichtbar, Test für
   About-Inhalt.
+- *Web (E11):* Die Texte liegen in `src/shared/legal.ts` und kommen mit dem gemeinsamen Renderer
+  automatisch in die Web-App (W.2). Dort zusätzlich Fußzeile mit Impressum/Datenschutz/AGB-Links.
 
 ### [x] 1.4 Ehrlicher User-Agent 🤖
 - Alle `Mozilla/5.0 (ris-navigator)` und `ris-navigator/0.1` in `ris_core` ersetzen durch
@@ -152,6 +162,9 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - Build bricht ab, wenn eine Lizenz außerhalb einer Erlaubt-Liste auftaucht
   (MIT, BSD-*, Apache-2.0, ISC, 0BSD, BlueOak, MPL-2.0, PSF, Python-2.0, CC0, CC-BY-4.0, WTFPL).
 - **Fertig, wenn:** Datei im gebauten Paket, Prüfung läuft im Build.
+- *Web (E11):* Das Web-Bundle (JS/CSS, Schriften) wird an Nutzer ausgeliefert → dieselbe
+  Prüfung im Web-Build, Datei unter `/drittlizenzen` erreichbar (W.2). Server-Pakete werden nicht
+  verteilt, laufen aber auch durch die Erlaubt-Liste (AGPL wäre am Server ein Problem).
 
 ### [ ] 1.6 Datenquellen-Betreiber informieren 👤🤖 — 🤖 erledigt (`docs/legal/MAILS.md`), 👤 abschicken offen
 - 🤖 Agent entwirft drei kurze Mails (Zweck, erwartete Last, Caching, Kontakt):
@@ -162,6 +175,10 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - 👤 Du schickst sie ab und legst Antworten in `docs/legal/` ab.
 - **Fertig, wenn:** Mails verschickt; bei Findok-Absage: Findok-Funktion abschalten oder
   auf Links ins Web reduzieren (eigener Schritt).
+- *Web (E11):* **Vor dem Versand** die Entwürfe ergänzen: Mit der Web-App kommen die Abrufe auch
+  von einem Server (feste IP, gemeinsamer Cache für alle Nutzer, Lastgrenze je Host für den ganzen
+  Server). Bei Findok ausdrücklich fragen, ob ein Abruf über einen Server erlaubt ist. Ohne
+  Zustimmung: Findok in der Web-App nur als Link ins Findok-Web, in der Desktop-App wie bisher.
 
 ### [ ] 1.7 Eigene Rechtstexte 👤🤖 — 🤖 erledigt (Entwürfe, EULA beim Start), 👤 Prüfung offen
 - 🤖 Agent erstellt Entwürfe in `docs/legal/`: EULA (Nutzungslizenz, keine Gewähr für
@@ -171,11 +188,19 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 - 👤 Von Anwalt/Rechtsberatung prüfen lassen (Richtwert: einmalig einige hundert Euro).
   Alternativ Generator der WKO für Impressum/Datenschutz.
 - `LICENSE` im Repo: proprietär („All rights reserved“), `package.json` `license` anpassen.
+- *Web (E11):* zusätzlich nötig bzw. zu ergänzen:
+  - AGB für den Online-Dienst (Konto, Verfügbarkeit, Sperre bei Missbrauch, Kündigung; Verkauf
+    läuft über Paddle als Händler, E5).
+  - Datenschutz: Hoster und Standort (EU), Konto-Daten, gespeicherte Markierungen/Projekte am
+    Server, Server-Logs (Speicherdauer), nur technisch nötige Cookies (Sitzung) → kein
+    Cookie-Banner, Rechte auf Auskunft/Löschung/Export, Auftragsverarbeitungsvertrag mit dem Hoster.
+  - Impressum auch in der Web-App verlinkt.
 - **Fertig, wenn:** geprüfte Texte liegen vor, EULA wird beim ersten Start angezeigt
-  (Zustimmung gespeichert).
+  (Zustimmung gespeichert); für das Web zusätzlich AGB/Datenschutz bei der Kontoanlage bestätigt.
 
 🚦 **Gate 1:** Nichts in der App widerspricht den Bedingungen einer Datenquelle. Antworten aus 1.6
-abgelegt oder 14 Tage ohne Antwort verstrichen (dann mit vorsichtiger Last weiter).
+abgelegt oder 14 Tage ohne Antwort verstrichen (dann mit vorsichtiger Last weiter). Für die
+Web-App gilt das Gate erst, wenn die Mails den Server-Zugriff erwähnt haben (siehe 1.6).
 
 ---
 
@@ -231,12 +256,124 @@ abgelegt oder 14 Tage ohne Antwort verstrichen (dann mit vorsichtiger Last weite
   Bei Tag `v*`: Bridge bauen, App bauen, signieren, notarisieren, Release hochladen,
   `THIRD_PARTY_NOTICES` erzeugen.
 - Versionsnummer an einer Stelle (z. B. `package.json`), Kern liest sie mit.
+- *Web (E11):* bei Push auf `main` Web-Build + Server-Image bauen und auf die Vorschau-Umgebung
+  ausrollen; bei Tag `v*` in die Produktion (W.7).
 - `CHANGELOG.md` pflegen (Keep a Changelog).
 - **Fertig, wenn:** `git tag v0.9.0 && git push --tags` erzeugt ohne Handarbeit signierte
   Installer für macOS und Windows.
 
 🚦 **Gate 2:** Eine Person ohne Entwicklerkenntnisse installiert die App auf Mac und Windows allein
 und findet in unter 2 Minuten einen Paragraphen.
+
+---
+
+## Phase 2W – Web-App für Browser am Desktop und am Handy (3–5 Wochen)
+
+Kann nach 2.1 parallel zu 2.3–2.5 laufen (Signieren braucht 0.2, das Web nicht). Muss vor
+Phase 3 fertig sein, weil Lizenz und Kauf im Web am Konto hängen (W.4).
+
+Ausgangslage im Code: Der Renderer spricht nur über das Interface `Transport`
+(`apps/desktop/src/renderer/src/lib/rpc.ts`) mit dem Kern, dazu ein paar Electron-Aufrufe über
+`window.ris` (`copy`, `openExternal`, `openNotices`, `chooseRepo`, `quit`, `restart`, `info`,
+`status`, `setTheme`, `setContext`, `onCommand`, `onBridgeDown`). Der Kern hat `serve()` in
+`ris_core/bridge.py` (JSON-RPC über stdin/stdout) und eine SQLite-`Store` je Installation.
+
+### [ ] W.1 Architektur entscheiden 🤖👤
+- 🤖 `docs/WEBAPP.md`: Varianten mit Kosten, Aufwand, Datenschutz und Last am RIS vergleichen:
+  (a) Kern am Server, Renderer im Browser (Vorschlag E12),
+  (b) Kern im Browser (Pyodide/WebAssembly, alles lokal; Problem: CORS der Quellen, Größe),
+  (c) eigener schlanker Web-Client gegen eine REST-API.
+  Dazu: Hoster in der EU (z. B. Hetzner, Fly.io Frankfurt, Scaleway), Datenbank (SQLite je Konto
+  oder Postgres), Anmeldung (Mail-Link/Passkey, z. B. eigene Umsetzung oder Anbieter mit
+  EU-Region), geschätzte Kosten bei 100/1 000 aktiven Nutzern.
+- 👤 Du entscheidest E12–E15.
+- **Fertig, wenn:** E12–E15 eingetragen, `docs/WEBAPP.md` beschreibt das Zielbild in einer
+  Skizze (Browser ↔ Server ↔ RIS/Findok/EUR-Lex/Parlament).
+
+### [ ] W.2 Renderer plattformneutral 🤖
+- Alle `window.ris`-Aufrufe hinter ein Interface `Host` (`src/renderer/src/lib/host.ts`) mit zwei
+  Umsetzungen: Electron (wie heute) und Web (Zwischenablage über `navigator.clipboard`, Links per
+  `window.open`, Drittlizenzen als Seite, kein `quit`/`restart`/`chooseRepo`, Menü-Befehle nur
+  über Tastenkürzel und Befehlspalette, Theme über `prefers-color-scheme`).
+- `Transport` für das Web: WebSocket zum Server, gleiche Nachrichten wie heute (Anfrage-ID,
+  Ereignisse, Abbruch), automatische Neuverbindung, klare Meldung bei Verbindungsverlust.
+- Eigener Build: `apps/web` (Vite, nutzt den Renderer-Code aus `apps/desktop/src/renderer` und
+  `src/shared` mit) oder zweiter Einstieg in `apps/desktop` – das entscheidet der Agent nach
+  Aufwand, Begründung in `docs/WEBAPP.md`.
+- Electron-only Bereiche (Repo-Dialog, Fenster-Titelleiste, native Menüs) im Web ausblenden.
+- **Fertig, wenn:** `pnpm dev:web` startet die App im Browser gegen einen lokalen Server, alle
+  bisherigen Renderer-Tests laufen mit beiden Hosts, Desktop-Smoke (`test/smoke-electron.sh`)
+  weiter grün.
+
+### [ ] W.3 Kern als Web-Server 🤖
+- `ris_core.web` (z. B. Starlette + uvicorn): WebSocket `/rpc` mit demselben Protokoll wie
+  `serve()`, `GET /health`, statische Auslieferung des Web-Builds.
+- Nur erlaubte Ops (Allow-Liste); alles mit Dateisystem, Repo-Pfad oder Einstellungen des
+  Servers ist gesperrt.
+- Getrennt: **gemeinsamer Cache** der Rechtsdaten (alle Nutzer, spart Last am RIS) und
+  **Nutzerdaten** je Konto (Markierungen, Projekte, Watchlist, Verlauf, Einstellungen) – kein
+  Konto sieht Daten eines anderen (Test).
+- Lastgrenze je Quelle für den ganzen Server (nicht je Nutzer), Backoff bei 429/503 (mit 4.3
+  zusammen umsetzen), Rate-Limit je Konto und je IP (für Free ohne Konto, E15).
+- Docker-Image, Konfiguration nur über Umgebungsvariablen.
+- **Fertig, wenn:** zwei Konten parallel arbeiten ohne Datenmischung (Test), Last-Test mit
+  50 simulierten Nutzern bleibt unter der Lastgrenze je Quelle (Log), alle Kern-Tests grün.
+
+### [ ] W.4 Konten und Anmeldung 🤖👤
+- Anmeldung per Mail-Link oder Passkey (E13), Sitzung als `HttpOnly`/`Secure`/`SameSite`-Cookie.
+  Keine Passwörter speichern.
+- Kontoanlage: Zustimmung zu AGB/Datenschutz (1.7) mit Version speichern (wie `eula_accepted`).
+- Konto löschen (alle Daten weg) und Export als JSON (DSGVO Art. 17/20; Format wie 4.5, damit
+  Import in die Desktop-App geht).
+- 👤 Mail-Versand (z. B. Postmark/Brevo, EU) einrichten, Absender `noreply@<domain>` (nach 7.0;
+  bis dahin Vorschau-Adresse).
+- **Fertig, wenn:** Anmelden, Abmelden, Löschen, Export funktionieren (Tests), Sitzung läuft nach
+  30 Tagen ohne Nutzung ab.
+
+### [ ] W.5 Mobile Oberfläche 🤖
+- Gleiche App, angepasst unter 768 px Breite:
+  - Start = Quick Search (großes Eingabefeld oben), keine geteilten Ansichten.
+  - Untere Leiste: Suche, Verlauf/Watchlist, Projekte, Mehr.
+  - Inhaltsverzeichnis, Verweise, Fassungen als Bottom-Sheets; Fassungsvergleich untereinander
+    statt nebeneinander.
+  - Tippflächen ≥ 44 px, nichts nur per Hover, Markieren per langem Drücken, Safe-Area (Notch).
+  - Tastenkürzel und Befehlspalette nur, wenn eine Tastatur da ist (Tablet).
+- Tablet (768–1 024 px): Desktop-Layout mit einklappbaren Leisten.
+- Tests: Playwright mit Viewports iPhone/Android/iPad, Screenshots hell/dunkel.
+- **Fertig, wenn:** die fünf Beispiel-Eingaben aus 2.2 gehen am Handy ohne Zoomen und ohne
+  Tastatur-Tricks; am mac im iOS-Simulator (Safari) und in Chrome-Mobil-Emulation geprüft,
+  👤 einmal auf einem echten Android- und iPhone-Gerät.
+
+### [ ] W.6 PWA 🤖
+- Web-Manifest (`docs/marketing/assets/web/site.webmanifest` als Vorlage), Icons aus 1.2a,
+  Service Worker: App-Hülle offline, zuletzt gelesene Dokumente lesbar ohne Netz, klare
+  Offline-Meldung bei neuer Suche.
+- Update-Hinweis „Neue Version – neu laden“ (Gegenstück zu 2.5).
+- **Fertig, wenn:** Lighthouse-PWA-Prüfung bestanden, App lässt sich auf iOS und Android zum
+  Home-Bildschirm hinzufügen und startet ohne Browserleiste.
+
+### [ ] W.7 Hosting und Betrieb 🤖👤
+- 👤 Konto beim Hoster (E12), Auftragsverarbeitungsvertrag abschließen, Kostenlimit/Alarm.
+- 🤖 Zwei Umgebungen: `staging` (Vorschau-Adresse, Beta) und `production`
+  (`app.<domain>` nach 7.0). TLS, tägliche Sicherung der Nutzerdaten mit Wiederherstellungs-Test,
+  Überwachung (Uptime, Fehler, Last je Quelle), Logs ohne Suchbegriffe/Inhalte, Speicherdauer
+  laut Datenschutzerklärung.
+- Ausrollen per CI (2.6), Rücksprung auf die vorige Version mit einem Befehl.
+- **Fertig, wenn:** `staging` läuft, Sicherung zurückgespielt und geprüft, Ausfall des Servers
+  löst eine Benachrichtigung aus.
+
+### [ ] W.8 Sicherheit 🤖
+- Prüfliste nach OWASP ASVS Stufe 1 in `docs/WEBAPP.md` abarbeiten: Anmeldung, Sitzungen,
+  Zugriff nur auf eigene Daten, Eingaben, Content-Security-Policy, Abhängigkeiten
+  (Dependabot/`pip-audit`/`pnpm audit` in CI), Geheimnisse nur als Secrets.
+- Kein Weg, über den Server beliebige URLs abzurufen (SSRF): der Kern ruft nur die bekannten
+  Quellen.
+- **Fertig, wenn:** Prüfliste abgehakt, automatisierte Tests für Datentrennung und Rate-Limit,
+  kein offener kritischer Fund aus den Audits.
+
+🚦 **Gate 2W:** Eine Person ohne Anleitung findet am Handy (iPhone/Safari und Android/Chrome)
+und im Desktop-Browser in unter 2 Minuten einen Paragraphen; eine Markierung am Handy ist am
+Desktop-Browser sichtbar; der Server bleibt im Last-Test unter der Lastgrenze je Quelle.
 
 ---
 
@@ -257,19 +394,27 @@ und findet in unter 2 Minuten einen Paragraphen.
   Datenverluste (Markierungen bleiben lesbar).
 - Prüfung im Main-Prozess, nicht im Renderer. Kein Kopierschutz-Wettrüsten – Ziel ist,
   ehrlichen Kunden das Bezahlen leicht zu machen.
+- *Web (E13):* Pro hängt am Konto. Paddle-Webhooks (Kauf, Verlängerung, Kündigung) setzen den
+  Status am Server; die Prüfung passiert am Server, nicht im Browser. Desktop: Lizenzschlüssel
+  **oder** Anmeldung mit dem Konto – ein Abo gilt für beide. `features.ts` gilt für Desktop und
+  Web gleich.
 - Tests mit Fake-Lizenzserver.
 - **Fertig, wenn:** Testkauf → Schlüssel → Pro freigeschaltet; Abo gekündigt → nach Ablauf +
-  Kulanz zurück auf Free; Offline-Fall getestet.
+  Kulanz zurück auf Free; Offline-Fall getestet. Web: Testkauf im Browser → Konto sofort Pro;
+  dasselbe Konto schaltet die Desktop-App frei.
 
 ### [ ] 3.3 Kauf-Ablauf 🤖
 - „Pro kaufen“ öffnet den Checkout des Anbieters im Browser; nach Kauf Schlüssel per Mail,
   optional Deep-Link `<produkt>://activate?key=…` zur Ein-Klick-Aktivierung.
 - „Abo verwalten“ führt zum Kundenportal des Anbieters.
-- **Fertig, wenn:** gesamter Ablauf im Testmodus von Klick bis Pro ohne Handarbeit.
+- *Web:* Checkout als Paddle-Overlay direkt in der Web-App, auch am Handy.
+- **Fertig, wenn:** gesamter Ablauf im Testmodus von Klick bis Pro ohne Handarbeit (Desktop und
+  Web, Web auch am Handy).
 
 ### [ ] 3.2a KI-Suche (Jev) über eigenen Proxy 🤖👤
 - Anlass: E8 („im Pro-Abo, Kosten trage ich“). Der Key darf nie in der App liegen.
-- 🤖 Kleiner Server (z. B. Cloudflare Worker/Vercel Function): nimmt Suchtext + Lizenzschlüssel,
+- 🤖 Kleiner Server (z. B. Cloudflare Worker/Vercel Function, oder als Teil des Web-Servers aus
+  W.3, dann prüft er das Konto statt des Schlüssels): nimmt Suchtext + Lizenzschlüssel,
   prüft die Lizenz (3.2), Rate-Limit pro Lizenz (z. B. 200 Anfragen/Tag), ruft Jev mit dem
   serverseitigen Key, gibt die Deutung zurück. Speichert keinen Suchtext (Datenschutz 1.7).
 - `ris_core.jev`: statt `TYPESAFE_API_KEY` den Proxy ansprechen (Lizenz im Header); ohne Pro
@@ -280,7 +425,7 @@ und findet in unter 2 Minuten einen Paragraphen.
   Rückfall ohne Fehler; Rate-Limit greift (Test); kein Key im gebauten Paket (`grep`).
 
 🚦 **Gate 3:** Echter Kauf mit eigener Karte (danach erstatten) funktioniert, Rechnung korrekt
-mit Umsatzsteuer.
+mit Umsatzsteuer – einmal aus der Desktop-App, einmal aus der Web-App am Handy.
 
 ---
 
@@ -291,18 +436,24 @@ mit Umsatzsteuer.
   Cellar/EUR-Lex. Bei Fehler: Issue/Mail an dich.
 - In der App: wenn eine Quelle ausfällt, gezielte Meldung („Findok derzeit nicht erreichbar“)
   statt allgemeinem Fehler.
+- Web: gleiche Meldungen im Browser; Server-Ausfall zeigt „LexNav-Server nicht erreichbar“.
 - **Fertig, wenn:** absichtlich kaputte URL löst Benachrichtigung aus.
 
 ### [ ] 4.2 Fehlerberichte (opt-in) 🤖
 - Absturz-/Fehlerberichte nur mit Zustimmung (Einstellung, beim ersten Start gefragt),
   z. B. Sentry (EU-Region) oder eigener Endpoint. Keine Suchbegriffe/Dokumentinhalte senden.
 - In Datenschutzerklärung (1.7) aufnehmen.
+- Web: Fehler aus dem Browser und vom Server, ebenfalls ohne Inhalte; Zustimmung je Konto.
 - **Fertig, wenn:** absichtlicher Fehler erscheint im Dashboard, ohne Inhalte.
 
 ### [ ] 4.3 Last und Caching 🤖
 - Prefetch und parallele Anfragen begrenzen (z. B. max. 4 gleichzeitig je Host, Backoff bei
   429/503). Cache-Laufzeiten dokumentieren.
-- **Fertig, wenn:** Öffnen des ABGB erzeugt nachvollziehbar begrenzte Last (Log), Tests grün.
+- Für die Web-App entscheidend: Grenzen gelten für den **ganzen Server**, nicht je Nutzer;
+  gemeinsamer Cache (W.3) mit Laufzeiten je Dokumentart (Gesetzestext kürzer, Entscheidungen
+  länger).
+- **Fertig, wenn:** Öffnen des ABGB erzeugt nachvollziehbar begrenzte Last (Log), Tests grün;
+  Web: Cache-Trefferquote im Log sichtbar.
 
 ### [ ] 4.4 Support-Kanal 👤🤖
 - Support-Mail `support@<domain>`, im Menü „Hilfe → Problem melden“ (öffnet Mail mit Version,
@@ -312,7 +463,9 @@ mit Umsatzsteuer.
 
 ### [ ] 4.5 Datensicherung und Geräte 🤖
 - Export/Import von Markierungen, Projekten, Watchlist (JSON), damit Kunden Geräte wechseln
-  können. (Sync über Server: erst nach dem Launch, wenn Nachfrage besteht.)
+  können. Dasselbe Format wie der Konto-Export im Web (W.4): Desktop → Web und zurück geht per
+  Datei. (Automatischer Sync Desktop↔Web: erst nach dem Launch, wenn Nachfrage besteht; im Web
+  ist er zwischen Geräten durch das Konto schon da.)
 - **Fertig, wenn:** Export auf Gerät A → Import auf Gerät B ergibt denselben Stand.
 
 ---
@@ -331,7 +484,8 @@ mit Umsatzsteuer.
 - Statische Seite (z. B. Astro/Next auf Vercel oder Cloudflare Pages) auf der Domain:
   Hero mit Nutzenversprechen + kurzes Video/GIF (Quick Search), 3 Kernfunktionen
   (Quick Search, Fassungsvergleich/Watchlist, RIS+Findok+EU an einem Ort), Preise,
-  FAQ, Download, Warteliste/Beta-Anmeldung (Mail), Impressum, Datenschutz, EULA,
+  FAQ, Download **und „Im Browser öffnen“** (Web-App, auch am Handy), Warteliste/Beta-Anmeldung
+  (Mail), Impressum, Datenschutz, EULA, AGB (Web),
   Seite `/bot` (für User-Agent), Quellenhinweise. Logo/Favicon aus Schritt 1.2a.
 - Datenschutzfreundliche Statistik ohne Cookie-Banner (z. B. Plausible/Vercel Analytics).
 - SEO: Titel/Meta für „RIS schneller durchsuchen“, „Fassungsvergleich Gesetz“,
@@ -339,7 +493,8 @@ mit Umsatzsteuer.
 - **Fertig, wenn:** Seite live, Lighthouse ≥ 90, Anmeldung zur Warteliste landet in einer Liste.
 
 ### [ ] 5.3 Demo-Material 🤖👤
-- 🤖 Screenshots (hell/dunkel) per `test/smoke-electron.sh` bzw. Skript, je Kernfunktion.
+- 🤖 Screenshots (hell/dunkel) per `test/smoke-electron.sh` bzw. Skript, je Kernfunktion;
+  zusätzlich Handy-Screenshots aus der Web-App (W.5, Playwright).
 - 👤 60-Sekunden-Video (Bildschirmaufnahme): `533 abgb` → `f` Fassungen → `c` Vergleich →
   `jud zu 879 abgb` → `estr rz 102`.
 - **Fertig, wenn:** Material auf Landingpage und in `docs/marketing/assets/`.
@@ -363,13 +518,17 @@ mit Umsatzsteuer.
   - Juristen-/Steuer-Communities (z. B. Fachgruppen, Uni-Alumni, Jungjuristen-Verbände,
     Konzipientenvertretungen der Kammern),
   - Warteliste der Landingpage.
-- Beta kostenlos mit Pro freigeschaltet (Beta-Schlüssel), Gegenleistung: 2 kurze Gespräche.
+- Beta kostenlos mit Pro freigeschaltet (Beta-Schlüssel bzw. Beta-Konto im Web),
+  Gegenleistung: 2 kurze Gespräche.
+- Die Web-App senkt die Hürde (kein Installieren, auch am Handy) → Einladung per Link auf
+  `staging`, Desktop-App für alle, die sie wollen.
 - **Fertig, wenn:** ≥ 20 Installationen.
 
 ### [ ] 6.2 Feedback einsammeln 👤🤖
 - 🤖 Fragebogen (5 Fragen) + Gesprächsleitfaden in `docs/marketing/BETA.md`:
   Wofür nutzt du es? Was hat gefehlt? Was würdest du zahlen? Würdest du es weiterempfehlen
-  (0–10)? Was nutzt du sonst (RIS, RDB, Lexis, Linde, flexlex)?
+  (0–10)? Was nutzt du sonst (RIS, RDB, Lexis, Linde, flexlex)? Desktop, Browser oder Handy –
+  wofür jeweils?
 - 👤 Gespräche führen, Notizen in `docs/marketing/feedback/`.
 - **Fertig, wenn:** ≥ 10 Gespräche dokumentiert.
 
@@ -380,7 +539,8 @@ mit Umsatzsteuer.
 
 ### [ ] 6.4 Preise endgültig festlegen 👤
 - Anhand der Zahlungsbereitschaft aus 6.2 Preise und Free/Pro-Schnitt anpassen
-  (`docs/PRICING.md`, Zahlungsanbieter, Landingpage).
+  (`docs/PRICING.md`, Zahlungsanbieter, Landingpage). Server-Kosten je aktivem Web-Nutzer aus
+  W.7 einrechnen; Free im Web (E15) bestätigen oder einschränken.
 
 🚦 **Gate 4 (Go/No-Go):** Mindestens 5 Beta-Nutzer nutzen die App wöchentlich und mindestens 5
 sagen, sie würden zum festgelegten Preis zahlen. Sonst: Positionierung/Zielgruppe ändern und
@@ -394,8 +554,9 @@ Phase 6 wiederholen, statt zu launchen.
 - 👤 Markencheck „LexNav“ (see.ip, TMview, Klassen 9/42), dann `lexnav.at` kaufen (ggf.
   lexnav.com bei Dynadot anfragen). Bis dahin läuft die Landingpage (5.2) auf einer
   Vorschau-Adresse des Hosters.
-- 🤖 DNS auf die Landingpage, `/bot`-Seite erreichbar (User-Agent 1.4), Mail `support@` (4.4),
-  Update-Server-Adresse (2.5) prüfen.
+- 🤖 DNS auf die Landingpage, `app.<domain>` auf die Web-App (W.7), `/bot`-Seite erreichbar
+  (User-Agent 1.4), Mail `support@` (4.4) und `noreply@` (W.4), Update-Server-Adresse (2.5)
+  prüfen.
 - Wird ein anderer Name/Domain nötig: `apps/desktop/src/shared/brand.ts`,
   `ris_core/useragent.py`, Rechtstexte, Landingpage anpassen.
 - **Fertig, wenn:** `https://lexnav.at/bot` liefert die Seite, Mail an `support@` kommt an.
@@ -404,7 +565,9 @@ Phase 6 wiederholen, statt zu launchen.
 - Letzter Durchlauf aller Tests (inkl. Netz und Smoke auf mac), `CHANGELOG`, Tag `v1.0.0`,
   Kanal `stable`. Beta-Schlüssel laufen nach 30 Tagen aus, Beta-Nutzer bekommen
   Rabattcode (z. B. 50 % im ersten Jahr).
-- **Fertig, wenn:** Installer auf der Landingpage, Update von Beta auf 1.0 funktioniert.
+- Web: `production` ausrollen, Beta-Konten bleiben erhalten (Daten werden übernommen).
+- **Fertig, wenn:** Installer auf der Landingpage, Update von Beta auf 1.0 funktioniert,
+  `https://app.<domain>` läuft am Desktop-Browser und am Handy.
 
 ### [ ] 7.2 Ankündigung 👤🤖
 - 🤖 Texte entwerfen: LinkedIn-Post, Mail an Warteliste, Mail an Beta-Nutzer (mit Bitte um
@@ -418,8 +581,8 @@ Phase 6 wiederholen, statt zu launchen.
 - **Fertig, wenn:** alle Kanäle bespielt, Termine für Folge-Posts im Kalender.
 
 ### [ ] 7.3 Kanzlei-Angebot 👤🤖
-- 🤖 Einseiter (PDF) für Kanzleien: Nutzen, Preis pro Platz, Datenschutz (alles lokal),
-  Installation, Kontakt.
+- 🤖 Einseiter (PDF) für Kanzleien: Nutzen, Preis pro Platz, Datenschutz (Desktop: alles lokal;
+  Web: Server in der EU, AV-Vertrag auf Anfrage), Installation bzw. Browser, Kontakt.
 - 👤 5 Kanzleien/Steuerberatungen für eine Demo (15 min) anfragen.
 - **Fertig, wenn:** Einseiter fertig, ≥ 5 Demos vereinbart.
 
@@ -438,9 +601,10 @@ Phase 6 wiederholen, statt zu launchen.
   Release. Schnittstellen-Wächter (4.1) beobachten, Brüche innerhalb von 48 h beheben.
 
 ### [ ] 8.3 Ausbau nach Nachfrage 👤
-- Kandidaten (nur wenn Kunden danach fragen): Sync zwischen Geräten (Server, Konto),
-  Landesrecht-Ausbau, Linux, KI-Suche als Pro-Funktion über eigenen Server, Team-Projekte,
-  Kooperation/Lizenz mit shrinkwrap.legal, TUI als Pro-Beigabe.
+- Kandidaten (nur wenn Kunden danach fragen): Sync Desktop↔Web über das Konto (Web-Geräte
+  untereinander sind schon synchron), Store-Apps für iOS/Android (E14), Landesrecht-Ausbau, Linux
+  (die Web-App deckt es vorerst ab), KI-Suche als Pro-Funktion über eigenen Server,
+  Team-Projekte, Kooperation/Lizenz mit shrinkwrap.legal, TUI als Pro-Beigabe.
 
 ---
 
@@ -457,6 +621,12 @@ Phase 6 wiederholen, statt zu launchen.
   Lizenztexte müssen mitgeliefert werden.
 - **Name:** RIS-OGD-FAQ bittet, keinen Zusammenhang mit offiziellen Angeboten des Bundes
   nahezulegen.
+- **Web-App (Einschätzung 20.11.2026, nicht rechtlich geprüft):** Inhalte über einen eigenen
+  Server weiterzugeben ist bei RIS/Parlament (CC BY 4.0) und EUR-Lex durch die Lizenzen gedeckt,
+  Namensnennung bleibt Pflicht. Bei Findok ist der Server-Zugriff auf die inoffizielle
+  Schnittstelle heikler als bei der Desktop-App (eine IP, mehr Last, wirkt wie ein Spiegel) →
+  ausdrücklich anfragen (1.6). Neu sind Pflichten als Online-Dienst: Konten und Nutzerdaten am
+  Server (DSGVO, AV-Vertrag, Löschung/Export), AGB, Betrieb/Verfügbarkeit, laufende Server-Kosten.
 - **Markt:** Inhalte sind gratis (RIS) → verkauft wird Tempo und Bedienung. Große
   Datenbanken (RDB, Lexis, Linde) verkaufen Kommentare/Literatur; die App ergänzt sie.
   Studierende haben Uni-Zugänge → keine Hauptzielgruppe. Stärkste Haken: Quick Search,
@@ -542,3 +712,11 @@ Phase 6 wiederholen, statt zu launchen.
     (Apple Developer/Code-Signing auf Firma oder Person) erledigt sein, Impressum (1.7) braucht
     die Gewerbedaten → dort Platzhalter.
   - Neuer Schritt **7.0**: Domain(s) kaufen, DNS auf Landingpage, Mail `support@`.
+- **Web-App (20.11.2026, deine Entscheidung E11):** LexNav kommt auch als Web-App für Browser am
+  Desktop und am Handy. Neu: Phase **2W** (W.1–W.8, Gate 2W) zwischen Phase 2 und 3, Entscheidungen
+  E12–E15 als Vorschläge (in W.1 entscheiden), E6 ergänzt. Angepasst: 1.3, 1.5, 1.6 (Mails vor dem
+  Versand um den Server-Zugriff ergänzen), 1.7 (AGB, Datenschutz für Konten/Server), Gate 1, 2.6,
+  3.2, 3.2a, 3.3, Gate 3, 4.1–4.3, 4.5, 5.2, 5.3, 6.1, 6.2, 6.4, 7.0, 7.1, 7.3, 8.3, Hintergrund.
+  Bereits abgehakte Schritte (1.3, 1.5) bleiben abgehakt; ihr Web-Teil kommt mit W.2.
+  Noch nicht angepasst: `docs/PRICING.md` (Web-Spalte, Free ohne Konto), `docs/legal/MAILS.md`,
+  `DATENSCHUTZ.md` – das geschieht in W.1 bzw. vor dem Versand der Mails.
