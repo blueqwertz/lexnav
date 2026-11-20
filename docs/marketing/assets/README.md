@@ -66,8 +66,6 @@ Einbinden im `<head>`:
 
 ## Offen
 
-- `site.webmanifest` enthält den Platzhalter „RIS Navigator“. Ersetzen, sobald der Name (E1)
-  feststeht.
 - Markencheck (EUIPO/see.ip) zusammen mit dem Namen.
 - Das Icon im gebauten Paket am Mac prüfen: Dock hell und dunkel, Finder, Installer.
 - `../icon/logo-v4.vectorcraft` ist die Arbeitsdatei mit drei Artboards (Logo, Mobile Web,

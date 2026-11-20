@@ -975,7 +975,7 @@ func (a *App) paletteCommands() []paletteCmd {
 			return nil
 		}},
 		{"Hilfe", "alle Tasten", func(a *App) tea.Cmd { a.push(newHelp()); return nil }},
-		{"Beenden", "ris-navigator schließen", func(a *App) tea.Cmd { return a.quit() }},
+		{"Beenden", "LexNav schließen", func(a *App) tea.Cmd { return a.quit() }},
 	}
 }
 

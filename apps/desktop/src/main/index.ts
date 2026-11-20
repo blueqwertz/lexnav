@@ -2,16 +2,18 @@
 // bridge (requests, streaming events, cancel), native menu, external links, clipboard.
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, shell, type WebContents } from 'electron'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { BridgeClient, BridgeError, Cancelled, bridgeCommand, type CallHandle } from './bridge'
 import { buildMenu } from './menu'
 import { argValue, isRepo, resolveRepo } from './repo'
 import { IPC, type AppInfo, type BridgeStatus } from '@shared/ipc'
 import type { Platform } from '@shared/keymap'
+import { OLD_PRODUCT, PRODUCT } from '@shared/brand'
 
 const platform: Platform = process.platform === 'darwin' ? 'mac' : 'other'
-app.setName('RIS Navigator')
+app.setName(PRODUCT)
+migrateUserData()
 const SMOKE = process.env.RIS_DESKTOP_SMOKE ?? ''
 if (SMOKE) app.disableHardwareAcceleration() // headless check on the vps: software rendering offscreen
 
@@ -21,6 +23,21 @@ interface AppState {
   bounds?: { x?: number; y?: number; width: number; height: number; maximized?: boolean }
 }
 const statePath = () => join(app.getPath('userData'), 'desktop-state.json')
+
+/** Renamed app (RIS Navigator → LexNav): carry the window/repo state over from the old
+ *  userData folder once. The database lives elsewhere (ris_core) and is not touched. */
+function migrateUserData(): void {
+  try {
+    const now = statePath()
+    const old = join(app.getPath('appData'), OLD_PRODUCT, 'desktop-state.json')
+    if (!existsSync(now) && existsSync(old)) {
+      mkdirSync(dirname(now), { recursive: true })
+      copyFileSync(old, now)
+    }
+  } catch {
+    // best effort – a missing state only means default window size
+  }
+}
 function loadState(): AppState {
   try {
     return JSON.parse(readFileSync(statePath(), 'utf8'))
@@ -125,13 +142,13 @@ ipcMain.on(IPC.quit, () => app.quit())
 ipcMain.handle(IPC.restart, () => restartBridge())
 ipcMain.handle(IPC.chooseRepo, async () => {
   const r = await dialog.showOpenDialog(win!, {
-    title: 'ris-navigator-Repo wählen (Ordner mit packages/ris_core)',
+    title: 'Repo wählen (Ordner mit packages/ris_core)',
     properties: ['openDirectory']
   })
   const dir = r.filePaths[0]
   if (!r.canceled && dir) {
     if (!isRepo(dir)) {
-      await dialog.showMessageBox(win!, { type: 'warning', message: 'Kein ris-navigator-Repo', detail: `${dir} enthält kein packages/ris_core.` })
+      await dialog.showMessageBox(win!, { type: 'warning', message: 'Kein passendes Repo', detail: `${dir} enthält kein packages/ris_core.` })
       return status()
     }
     saveState({ repo: dir })
@@ -187,7 +204,7 @@ function createWindow(): void {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    title: 'RIS Navigator',
+    title: PRODUCT,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1f1e1d' : '#faf9f5',
     titleBarStyle: platform === 'mac' ? 'hiddenInset' : 'default',
     trafficLightPosition: { x: 14, y: 13 },

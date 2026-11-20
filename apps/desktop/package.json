@@ -1,9 +1,9 @@
 {
   "name": "ris-navigator-desktop",
-  "productName": "RIS Navigator",
+  "productName": "LexNav",
   "version": "0.1.0",
   "private": true,
-  "description": "Desktop-App für ris-navigator (Electron + React + shadcn/ui) – spricht mit ris_core.bridge",
+  "description": "LexNav – österreichisches Recht schnell finden und lesen (Electron + React, spricht mit ris_core.bridge)",
   "main": "./out/main/index.js",
   "license": "UNLICENSED",
   "scripts": {
@@ -65,7 +65,7 @@
     "vitest": "3.2.7",
     "zustand": "5.1.0"
   },
-  "author": "ris-navigator",
+  "author": "LexNav",
   "dependencies": {
     "next-themes": "0.4.6"
   }

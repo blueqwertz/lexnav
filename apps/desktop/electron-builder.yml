@@ -1,5 +1,5 @@
-appId: at.risnavigator.desktop
-productName: RIS Navigator
+appId: at.lexnav.desktop
+productName: LexNav
 directories:
   output: dist
   buildResources: build
