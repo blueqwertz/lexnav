@@ -35,7 +35,9 @@ from dataclasses import asdict
 from urllib.parse import urlencode
 
 from . import history as hist
-from . import shrinkwrap
+from . import net
+from .net import SourceUnavailable
+from . import shrinkwrap, userdata
 from .models import Block, Document, Hit, Kind, Query
 from .query import parse
 from .service import LawRef, LawSession, Navigator, Outcome, TocEntry
@@ -187,6 +189,8 @@ class Bridge:
         # BGBl / Fassungen / Judikatur / Watchlist
         "norm_info", "norm_history", "norm_version", "norm_diff", "law_at", "judikatur",
         "watch_add", "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
+        # outages / load (4.1, 4.3), export/import (4.5)
+        "sources", "data_export", "data_import",
     )
 
     def __init__(self, nav: Navigator | None = None, store: Store | None = None):
@@ -272,7 +276,7 @@ class Bridge:
         """A failing § becomes a placeholder in the stream (paging moves past it instead of
         retrying forever); the reason is in the text, the UI toasts only new errors."""
         e = s.entries[i]
-        msg = f"{err.__class__.__name__}: {err}"
+        msg = str(err) if isinstance(err, SourceUnavailable) else f"{err.__class__.__name__}: {err}"
         key = (s.law.gesetzesnummer, e.doc_id)
         same = (s.law.gesetzesnummer, msg)
         if key not in self.doc_errors and same not in self.doc_errors:
@@ -482,6 +486,18 @@ class Bridge:
                     settings={k: st.setting(k) for k in
                               ("theme", "ris_width", "project", "start_search", "compare_layout", "split")},
                     db=str(getattr(st, "path", "")))
+
+    async def op_sources(self, data, emit):
+        """Sources that failed recently (UI: "Findok derzeit nicht erreichbar") + load counters."""
+        return dict(down=net.down_sources(), sources=net.status(),
+                    cache=dict(self.store.cache_stats))
+
+    async def op_data_export(self, data, emit):
+        return userdata.export(self.store, VERSION)
+
+    async def op_data_import(self, data, emit):
+        added = userdata.import_(self.store, data.get("data"))
+        return dict(added=added, library=self.library(), watchlist=hist.watch_list(self.store))
 
     async def op_ping(self, data, emit):
         return dict(pong=True, t=time.time())
@@ -1047,7 +1063,11 @@ async def serve(reader_stream, write_line, bridge: Bridge | None = None) -> None
         except asyncio.CancelledError:
             pass
         except Exception as exc:  # noqa: BLE001 – every error goes back to the client
-            send(dict(id=rid, error=str(exc) or type(exc).__name__, error_type=type(exc).__name__))
+            reply = dict(id=rid, error=str(exc) or type(exc).__name__, error_type=type(exc).__name__)
+            src = exc if isinstance(exc, SourceUnavailable) else exc.__cause__
+            if isinstance(src, SourceUnavailable):
+                reply.update(error=str(src), error_type="SourceUnavailable", source=src.source)
+            send(reply)
         finally:
             tasks.pop(rid, None)
 
@@ -1075,6 +1095,7 @@ async def serve(reader_stream, write_line, bridge: Bridge | None = None) -> None
 
 
 def main() -> None:
+    net.setup_logging()
     # keep the protocol channel clean: anything printed by libraries goes to stderr
     out = os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr

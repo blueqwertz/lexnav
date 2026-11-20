@@ -1,0 +1,56 @@
+# Plan 4.1 – Schnittstellen-Wächter: daily `pytest -m network` against RIS, Findok, Parlament,
+# Cellar/EUR-Lex. On failure an issue labelled `interface-watch` is opened (or commented),
+# which GitHub notifies the repo owner about. Test the alarm with "Run workflow" and a broken
+# canary URL, e.g. https://data.bka.gv.at/ris/api/v2.6/kaputt
+name: interface-watch
+
+on:
+  schedule:
+    - cron: "17 5 * * *"      # 06:17 Vienna (winter)
+  workflow_dispatch:
+    inputs:
+      canary_url:
+        description: "URL that must answer 200 (leave empty = RIS API)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  network:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - name: Network tests
+        id: tests
+        env:
+          LEXNAV_CANARY_URL: ${{ inputs.canary_url }}
+        run: |
+          set -o pipefail
+          uv run pytest -m network -q -rf 2>&1 | tee pytest.log
+      - name: Report failure as issue
+        if: failure() && steps.tests.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create interface-watch --color B60205 --description "Schnittstellen-Wächter (4.1)" 2>/dev/null || true
+          {
+            echo "Der Schnittstellen-Wächter ist fehlgeschlagen: $RUN_URL"
+            echo
+            echo '```'
+            grep -E "^(FAILED|ERROR)|passed|failed" pytest.log | tail -30
+            echo '```'
+          } > body.md
+          num=$(gh issue list --label interface-watch --state open --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file body.md
+          else
+            gh issue create --title "Schnittstellen-Wächter: Quelle fehlgeschlagen ($(date -u +%F))" \
+              --label interface-watch --body-file body.md
+          fi

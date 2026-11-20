@@ -16,6 +16,8 @@ export const IPC = {
   chooseRepo: 'app:choose-repo',
   fetchPdf: 'app:fetch-pdf', // invoke url → ArrayBuffer (only ogd.ris.bka.gv.at)
   openNotices: 'app:open-notices', // open THIRD_PARTY_NOTICES.txt (bundled)
+  saveFile: 'app:save-file', // invoke {name, content} → saved path | '' (export, plan 4.5)
+  openFile: 'app:open-file', // invoke → file content | null (import)
   quit: 'app:quit'
 } as const
 
@@ -58,5 +60,9 @@ export interface RisApi {
   info(): Promise<AppInfo>
   /** opens the bundled third-party licence file; false if it is missing (dev without build) */
   openNotices(): Promise<boolean>
+  /** save dialog for a JSON export; resolves to the path, '' when cancelled */
+  saveFile(name: string, content: string): Promise<string>
+  /** open dialog for a JSON import; resolves to the file text, null when cancelled */
+  openFile(): Promise<string | null>
   quit(): void
 }

@@ -5,6 +5,7 @@ import { platform } from '@/lib/platform'
 import { cursorDoc, useApp } from '@/state/store'
 import { sourceFor } from '@shared/legal'
 import { shortcutHint } from '@shared/keymap'
+import { AlertTriangle } from 'lucide-react'
 import { Shortcut } from './ui/kbd'
 
 export function footerKeys(s: ReturnType<typeof useApp.getState>): [string, string][] {
@@ -41,6 +42,7 @@ export function StatusBar() {
     const p = s.panes.find((x) => x.id === s.focus) ?? s.panes[0]
     return sourceFor(p?.single?.kind ?? cursorDoc(p)?.kind, p?.session?.law.source)?.short ?? ''
   })
+  const down = useApp((s) => s.down.join(', '))
   return (
     <div className="flex h-8 shrink-0 items-center gap-3.5 overflow-hidden whitespace-nowrap border-t bg-sidebar px-3 text-xs text-muted-foreground">
       {keys.map(([key, label], i) => (
@@ -49,7 +51,13 @@ export function StatusBar() {
           {label}
         </span>
       ))}
-      {source && <span className="ml-auto pl-3 text-muted-foreground/70">Quelle: {source}</span>}
+      {down && (
+        <span className="ml-auto flex items-center gap-1 pl-3 font-medium text-destructive" role="status" data-testid="sources-down">
+          <AlertTriangle className="size-3.5" />
+          {down} derzeit nicht erreichbar
+        </span>
+      )}
+      {source && <span className={`${down ? '' : 'ml-auto '}pl-3 text-muted-foreground/70`}>Quelle: {source}</span>}
     </div>
   )
 }

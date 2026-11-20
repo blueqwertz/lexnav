@@ -55,6 +55,9 @@ export function buildMenu(platform: Platform, send: Send, ctx: Record<string, bo
       sep,
       cmd('openBrowser'),
       cmd('citation'),
+      sep,
+      cmd('dataExport'),
+      cmd('dataImport'),
       ...(mac ? [] : [sep, cmd('settings'), sep, cmd('quit')])
     ]
   })
