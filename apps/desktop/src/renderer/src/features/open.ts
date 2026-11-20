@@ -20,7 +20,7 @@ import {
   type ResultsDialog,
   type TempMark
 } from '@/state/store'
-import type { Doc, Docs, Hit, Highlight, Law, Library, Opened, Outcome, Query, Session, Summary } from '@shared/types'
+import type { Doc, Docs, Hit, Highlight, Law, Library, Opened, Outcome, Query, Session } from '@shared/types'
 import { stopFind } from './find'
 import { openVersionHit, refsResults } from './versions'
 
@@ -230,14 +230,10 @@ export function applyOpened(pid: number, o: Opened, ctx: OpenCtx = {}, keepVersi
       cursor: { doc: doc.doc_id, block: 0 },
       scroll: { doc: doc.doc_id, block: 0, seq: nextSeq() },
       temp: null,
-      summary: null,
-      summaryVisible: !!o.summary,
-      summaryLoading: !!(o.summary && doc.hit),
       selecting: false,
       ...(keepVersion ? {} : { vview: null, viewBadge: '' }),
       status: ''
     })
-    if (o.summary && doc.hit) loadSummary(pid, doc.hit)
   } else {
     const s = o.session
     if (o.empty || !s) {
@@ -263,8 +259,6 @@ export function applyOpened(pid: number, o: Opened, ctx: OpenCtx = {}, keepVersi
       side: null,
       fassung: typeof s.info?.fassung === 'string' ? s.info.fassung : '',
       outline: [],
-      summaryVisible: false,
-      summary: null,
       cursor: { doc: docId, block },
       scroll: { doc: docId, block, seq: nextSeq() },
       temp: null,
@@ -436,18 +430,6 @@ export function jumpTo(pid: number, idx: number, block: number, _off: number, te
   for (let i = Math.max(0, idx - 1); i < Math.min(s.entries.length, idx + 4); i++) want.push(i)
   ensureLoaded(pid, want)
   prefetch(s.key, idx)
-}
-
-export function loadSummary(pid: number, h: Hit): void {
-  const id = h.doc_id
-  rpc()
-    .call<Summary>('summary', { hit: h })
-    .catch((e): Summary => ({ available: false, sections: [], message: `shrinkwrap.legal nicht erreichbar: ${errText(e)}` }))
-    .then((s) => {
-      const p = pane(pid)
-      if (!p?.single || p.single.doc_id !== id) return
-      updatePane(pid, { summary: s, summaryLoading: false })
-    })
 }
 
 // ---------------------------------------------------------------------- highlights

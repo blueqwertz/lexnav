@@ -379,37 +379,32 @@ func TestThemeToggleAndContrast(t *testing.T) {
 	}
 }
 
-func TestSummaryPanelAndToggle(t *testing.T) {
+func TestDecisionOpensWithoutSummary(t *testing.T) {
 	f := newFake()
 	f.handlers["search"] = func(map[string]any, func(any)) (any, error) {
 		return map[string]any{"ok": true, "note": "4Ob144/24s", "query": map[string]any{"kind": "decision"},
 			"open_hit": map[string]any{"doc_id": "JJT_1", "kind": "decision", "title": "OGH 4Ob144/24s", "court_app": "Justiz", "meta": map[string]any{}}}, nil
 	}
 	f.handlers["open_doc"] = func(map[string]any, func(any)) (any, error) {
-		return map[string]any{"kind": "doc", "summary": true, "doc": map[string]any{"doc_id": "JJT_1", "kind": "decision", "title": "OGH 4Ob144/24s",
+		return map[string]any{"kind": "doc", "doc": map[string]any{"doc_id": "JJT_1", "kind": "decision", "title": "OGH 4Ob144/24s",
 			"blocks": []any{map[string]any{"style": "h2", "text": "Kopf"}, map[string]any{"style": "abs", "text": "Der Oberste Gerichtshof …"},
 				map[string]any{"style": "h2", "text": "Spruch"}, map[string]any{"style": "abs", "text": "Zurückgewiesen."}},
 			"hit": map[string]any{"doc_id": "JJT_1", "kind": "decision", "title": "OGH 4Ob144/24s", "court_app": "Justiz", "meta": map[string]any{}}}}, nil
 	}
-	f.handlers["summary"] = func(map[string]any, func(any)) (any, error) {
-		return map[string]any{"available": true, "sections": []any{map[string]any{"title": "Kurz", "text": "Prozessfinanzierer."},
-			map[string]any{"title": "Normen", "items": []any{"§ 879 ABGB"}}}}, nil
-	}
-	for _, w := range []int{100, 110, 160} {
+	asked := 0
+	f.handlers["summary"] = func(map[string]any, func(any)) (any, error) { asked++; return map[string]any{"available": false}, nil }
+	for _, w := range []int{100, 160} {
 		a := newTestApp(f, w, 30)
 		drive(t, a, key("/"))
 		typeText(func(m tea.Msg) { drive(t, a, m) }, "4 Ob 144/24s")
 		drive(t, a, key("enter"))
+		drive(t, a, key("s"))
 		s := screen(a)
-		if !strings.Contains(s, "shrinkwrap.legal") || !strings.Contains(s, "• § 879 ABGB") || !strings.Contains(s, "Prozessfinanzierer.") {
-			t.Fatalf("%d: summary missing\n%s", w, s)
+		if strings.Contains(s, "shrinkwrap") || asked != 0 {
+			t.Fatalf("%d: summary shown or requested (%d)\n%s", w, asked, s)
 		}
 		if a.toc.N != 2 || (a.geom().tocW > 0 && !strings.Contains(s, "Gliederung")) {
 			t.Fatalf("outline TOC: %d", a.toc.N)
-		}
-		drive(t, a, key("s"))
-		if strings.Contains(screen(a), "shrinkwrap.legal") {
-			t.Fatal("s did not hide")
 		}
 	}
 }

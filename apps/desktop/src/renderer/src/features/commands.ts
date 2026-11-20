@@ -144,10 +144,6 @@ export function run(id: string): void {
       return openBrowser(pid)
     case 'citation':
       return copyCitation(pid)
-    case 'summaryToggle':
-      if (p.single || p.summary) updatePane(pid, (q) => ({ summaryVisible: !q.summaryVisible }))
-      else notify('Zusammenfassungen gibt es für Entscheidungen', 'info')
-      return
     case 'escape':
       return escape()
     case 'splitToggle':
@@ -213,12 +209,9 @@ export function run(id: string): void {
     case 'sidebarToggle':
       set((x) => ({ sidebarOpen: !x.sidebarOpen, region: x.region === 'griff' ? 'reader' : x.region }))
       return
-    case 'rightPanelToggle': {
-      const open = s.rightOpen || p.summaryVisible
-      set({ rightOpen: !open, rightTab: !open && !p.single ? 'refs' : s.rightTab })
-      if (open) updatePane(pid, { summaryVisible: false })
+    case 'rightPanelToggle':
+      set({ rightOpen: !s.rightOpen })
       return
-    }
     case 'themeToggle':
       return setMode(isDark() ? 'light' : 'dark')
     case 'themeLight':

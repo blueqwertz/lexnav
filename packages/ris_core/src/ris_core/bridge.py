@@ -35,6 +35,7 @@ from dataclasses import asdict
 from urllib.parse import urlencode
 
 from . import history as hist
+from . import shrinkwrap
 from .models import Block, Document, Hit, Kind, Query
 from .query import parse
 from .service import LawRef, LawSession, Navigator, Outcome, TocEntry
@@ -334,7 +335,7 @@ class Bridge:
             return dict(kind="law", **await self.session_open(law, focus=hit))
         doc = await self.nav.document(hit)
         self.store.set_setting(f"doc:{doc.doc_id}", hit_info(hit))
-        return dict(kind="doc", doc=self.ser_doc(doc), summary=hit.kind is Kind.DECISION)
+        return dict(kind="doc", doc=self.ser_doc(doc), summary=shrinkwrap.ENABLED and hit.kind is Kind.DECISION)
 
     def library(self) -> dict:
         projects = [dict(row) for row in self.store.projects()]

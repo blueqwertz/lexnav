@@ -1080,6 +1080,8 @@ class Navigator:
         return Document(hit.doc_id, hit.kind, hit.title, generic_blocks(xml), hit)
 
     async def summary(self, hit: Hit) -> shrinkwrap.Summary:
+        if not shrinkwrap.ENABLED:
+            return shrinkwrap.Summary(False, message=shrinkwrap.PAUSED)
         if not shrinkwrap.supported(hit.court_app, hit.doc_id):
             return shrinkwrap.Summary(False, message="Für Rechtssätze gibt es keine Zusammenfassung.")
         key = f"sw:{hit.doc_id}"

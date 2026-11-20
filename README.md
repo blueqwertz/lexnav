@@ -81,7 +81,7 @@ auf Rechnern ohne Bildschirm – `RIS_NAVIGATOR_DB` auf eine Kopie setzen).
 |---|---|
 | `533 abgb`, `§ 1295 ff ABGB`, `abgb 533`, `art 7 b-vg` | die Bestimmung, mitten im Gesetz – Nachbar-§§ werden im Hintergrund geladen |
 | `abgb` | das Gesetz mit Inhaltsverzeichnis (bzw. dort, wo du zuletzt warst, via Griffband) |
-| `4 Ob 8/25t`, `Ra 2020/01/0001`, `G 123/2020`, `W123 2234567-1`, `ECLI:AT:…` | die Entscheidung + KI-Zusammenfassung von shrinkwrap.legal |
+| `4 Ob 8/25t`, `Ra 2020/01/0001`, `G 123/2020`, `W123 2234567-1`, `ECLI:AT:…` | die Entscheidung |
 | `RS0014510` | den Rechtssatz |
 | `bgbl i 87/2015`, `BGBl. I Nr. 87/2015` | das Bundesgesetzblatt |
 | `rv 958 xxvii`, `958 d.B. 27. GP`, `rv erbrechts-änderungsgesetz` | Regierungsvorlage (Parlament): Überblick, Gesetzestext, Erläuterungen, … · `r` → betroffene Gesetze / BGBl |
@@ -152,7 +152,7 @@ Rückfall. Rechtsakte öffnen in der neuesten konsolidierten Fassung (Hinweis ob
 | `J` | Judikatur zum § (OGH, VwGH, VfGH, BVwG), neueste zuerst |
 | `W` · `Strg+W` | § beobachten (F2: ganzes Gesetz) · Watchlist „geändert seit letztem Besuch“ → Diff |
 | `y` | Zitat kopieren, z. B. `§ 879 ABGB idF BGBl 1992/275` (OSC 52, auch über SSH) |
-| `o` · `s` | im Browser öffnen (über SSH: Link kopieren) · Zusammenfassung ein/aus |
+| `o` | im Browser öffnen (über SSH: Link kopieren) |
 | `Strg+T` · `q` | hell/dunkel · Ende |
 
 Das Inhaltsverzeichnis folgt dem **Cursor**: der § unter dem Cursor ist markiert, steht in der
@@ -176,7 +176,7 @@ und ihr Dokument. Overlays (Suche, Verweise, F2, Hilfe) gehören zur aktiven Sei
 der Bridge landet immer auf der Seite, die gefragt hat, auch wenn der Fokus inzwischen
 gewechselt hat. Das Mausrad scrollt die Seite unter dem Zeiger.
 
-Im Split gibt es kein Griffband und keine Zusammenfassung – beide Spalten brauchen den Platz.
+Im Split gibt es kein Griffband – beide Spalten brauchen den Platz.
 **Jede Seite hat ihr eigenes Inhaltsverzeichnis** links neben ihrem Text, das dem Cursor dieser
 Seite folgt (Klick springt in dieser Seite), sofern der Text daneben noch mindestens 60 Spalten
 hat (ab etwa 175 Spalten Terminalbreite); sonst wird es automatisch ausgeblendet und beim
@@ -203,8 +203,7 @@ Vergleich mit der geltenden Fassung, `s` wechselt zwischen zwei Ansichten:
   leerer Gegenseite), entfernt rot/durchgestrichen links, neu grün/unterstrichen rechts.
   Cursor, Auswahl und Kopieren arbeiten auf der rechten Seite; **Strg+F sucht in beiden
   Fassungen** (Trefferliste „links ·“/„rechts ·“, der Cursor steht auf der Zeile des Treffers).
-  Inhaltsverzeichnis und Zusammenfassung weichen den zwei Spalten (Inhaltsverzeichnis ab 160
-  Spalten). Unter 100 Spalten (auch in einer Hälfte der Split-Ansicht) automatisch Markup mit
+  Das Inhaltsverzeichnis weicht den zwei Spalten (ab 160 Spalten wieder da). Unter 100 Spalten (auch in einer Hälfte der Split-Ansicht) automatisch Markup mit
   Hinweis.
 * **Markup** – ein Text wie beim Diff.
 
@@ -231,7 +230,7 @@ werden sie im neuen Text wiedergefunden.
 ## Struktur
 
 ```
-packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, shrinkwrap, KI,
+packages/ris_core   RIS-Client, Quick-Search-Regeln, XML-Parser, SQLite-Store, KI,
                     Historie/Watchlist, JSON-RPC-Bridge (python -m ris_core.bridge)
 apps/tui           Terminal-App in Go (Bubble Tea), Binary ris
 apps/desktop       Desktop-App (Electron + React + shadcn/ui), pnpm

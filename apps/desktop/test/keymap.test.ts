@@ -75,8 +75,8 @@ describe('commands from keys (TUI keys + ⌘)', () => {
     expect(k('c', { ...ctx, version: true })).toBe('compareCurrent')
     expect(k('c', { ...ctx, version: true, selection: true })).toBe('copy')
   })
-  it('s: summary, in a Fassung/Vergleich side-by-side ↔ Markup', () => {
-    expect(k('s')).toBe('summaryToggle')
+  it('s: only in a Fassung/Vergleich (side-by-side ↔ Markup), no summary (shrinkwrap removed)', () => {
+    expect(k('s')).toBeUndefined()
     expect(k('s', { ...ctx, version: true })).toBe('compareLayout')
   })
   it('in a text field only global combos count', () => {

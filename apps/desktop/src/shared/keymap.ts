@@ -62,7 +62,6 @@ export const COMMANDS: CommandDef[] = [
   { id: 'references', title: 'Verweise …', help: '§ → geändert durch BGBl + Fassungen + Judikatur · RV → Gesetze/BGBl · EU → Fassungen + EuGH', group: 'Lesen', keys: ['r'] },
   { id: 'openBrowser', title: 'Im Browser öffnen', help: 'RIS / Findok / Parlament / EUR-Lex', group: 'Lesen', keys: ['o'] },
   { id: 'citation', title: 'Zitat kopieren', help: 'z. B. § 879 ABGB idF BGBl I 2018/32', group: 'Lesen', keys: ['y'], mac: ['cmd+shift+c'] },
-  { id: 'summaryToggle', title: 'Zusammenfassung ein/aus', help: 'shrinkwrap.legal (Entscheidungen)', group: 'Lesen', keys: ['s'], when: '!version' },
   { id: 'escape', title: 'Zurück / schließen', help: 'Auswahl / Treffer-Markierung weg → Fassung → § im Gesetz → Split zu', group: 'Lesen', keys: ['esc'], noPalette: true },
 
   // ------------------------------------------------------------------ Split
@@ -116,7 +115,7 @@ export const COMMANDS: CommandDef[] = [
   // ------------------------------------------------------------------ Ansicht
   { id: 'tocToggle', title: 'Inhaltsverzeichnis ein/aus', group: 'Ansicht', keys: ['ctrl+b'], mac: ['cmd+b'] },
   { id: 'sidebarToggle', title: 'Seitenleiste ein/aus', help: 'Griffband · Projekte · Watchlist · zuletzt', group: 'Ansicht', keys: ['ctrl+shift+b'], mac: ['cmd+shift+b'] },
-  { id: 'rightPanelToggle', title: 'Rechte Leiste ein/aus', help: 'Zusammenfassung · Verweise', group: 'Ansicht', keys: ['ctrl+alt+b'], mac: ['cmd+alt+b'] },
+  { id: 'rightPanelToggle', title: 'Rechte Leiste ein/aus', help: 'Verweise', group: 'Ansicht', keys: ['ctrl+alt+b'], mac: ['cmd+alt+b'] },
   { id: 'themeToggle', title: 'Hell ↔ dunkel', help: 'gemerkt (wie in der TUI)', group: 'Ansicht', keys: ['ctrl+t'] },
   { id: 'themeLight', title: 'Darstellung: hell', group: 'Ansicht' },
   { id: 'themeDark', title: 'Darstellung: dunkel', group: 'Ansicht' },

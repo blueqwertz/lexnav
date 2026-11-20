@@ -18,7 +18,6 @@ import type {
   Outcome,
   Session,
   Side,
-  Summary,
   Version,
   Watch
 } from '@shared/types'
@@ -82,9 +81,6 @@ export interface Pane {
   vview: VersionView | null
   viewBadge: string
   fassung: string
-  summaryVisible: boolean
-  summary: Summary | null
-  summaryLoading: boolean
   status: string
   loading: number
   find: FindState | null // last Strg+F of this side (query + hits)
@@ -142,7 +138,6 @@ export interface AppState {
   tocHidden: boolean
   sidebarOpen: boolean
   rightOpen: boolean
-  rightTab: 'summary' | 'refs'
   lib: Library
   watches: Watch[]
   watchChanged: number
@@ -170,9 +165,6 @@ export function newPane(): Pane {
     vview: null,
     viewBadge: '',
     fassung: '',
-    summaryVisible: false,
-    summary: null,
-    summaryLoading: false,
     status: '',
     loading: 0,
     find: null,
@@ -213,7 +205,6 @@ export const initialState = (): AppState => ({
   tocHidden: false,
   sidebarOpen: true,
   rightOpen: false,
-  rightTab: 'summary',
   lib: { projects: [], active: 0, items: [] },
   watches: [],
   watchChanged: 0,

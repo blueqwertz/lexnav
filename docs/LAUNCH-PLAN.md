@@ -86,7 +86,7 @@ Vor Phase 1 ausfüllen (Schritt 0.1–0.4). Danach gelten sie für alle Schritte
 
 ## Phase 1 – Rechtliche Pflichten im Produkt (1 Woche)
 
-### [ ] 1.1 shrinkwrap-Pause sichern 🤖
+### [x] 1.1 shrinkwrap-Pause sichern 🤖
 - Die Pause (Umgebungsvariable `RIS_NAVIGATOR_SHRINKWRAP`, Standard aus) ist im Arbeitsbaum,
   aber nicht committet. Committen.
 - Bei E9 = weglassen: UI-Reste ausbauen – Taste `s` (TUI `help.go`, Desktop `keymap.ts`),
@@ -472,6 +472,12 @@ Phase 6 wiederholen, statt zu launchen.
   Namens. Risiko: „Lex“-Präfix nahe LexisNexis → Markenrecherche Klassen 9/42 (see.ip, TMview)
   vor dem Domainkauf. Domains: lexnav.at frei (DNS), lexnav.com belegt (Dynadot, keine Website),
   lexnavapp.com/getlexnav.com frei. Kästchen offen bis Markencheck ok und Domain gekauft.
+- **1.1 (20.11.2026):** Pause committet. UI-Reste ausgebaut: Desktop (Taste `s` außerhalb des
+  Vergleichs, Menüeintrag, Tab „Zusammenfassung“ → rechte Leiste zeigt nur noch „Verweise“),
+  TUI (Taste, Panel, Hilfe), README. Kern-Modul `shrinkwrap.py` bleibt mit Schalter
+  `RIS_NAVIGATOR_SHRINKWRAP=1` (für eine spätere Lizenz, 8.3), auch die Gesetzesauflösung fragt
+  shrinkwrap nur mit Schalter, sonst nur RIS. Test `tests/test_shrinkwrap.py`. Nicht in der
+  laufenden App am mac angeschaut (nur Typecheck/Unit-Tests).
 - **Hold (20.11.2026, deine Entscheidung):** Domain erst kaufen, wenn das Produkt fertig ist
   (letzter Schritt vor 7.1). Gewerbeanmeldung/Steuer/Bankkonto ebenfalls später. Folgen:
   - Agenten verwenden `lexnav.at` schon jetzt (User-Agent 1.4, Links, Texte). Risiko: Domain kann
