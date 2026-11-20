@@ -35,9 +35,7 @@ jobs:
         id: tests
         env:
           LEXNAV_CANARY_URL: ${{ inputs.canary_url }}
-        run: |
-          set -o pipefail
-          uv run --locked pytest -m network -q -rf 2>&1 | tee pytest.log
+        run: uv run --locked pytest -m network -q -rf
       - name: Report failure as issue
         if: failure() && steps.tests.outcome == 'failure'
         env:
@@ -45,13 +43,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh label create interface-watch --color B60205 --description "Schnittstellen-Wächter (4.1)" 2>/dev/null || true
-          {
-            echo "Der Schnittstellen-Wächter ist fehlgeschlagen: $RUN_URL"
-            echo
-            echo '```'
-            grep -E "^(FAILED|ERROR)|passed|failed" pytest.log | tail -30
-            echo '```'
-          } > body.md
+          printf 'Der Schnittstellen-Wächter meldet eine fehlgeschlagene Prüfung.\n\n[Workflow-Lauf ansehen](%s)\n' "$RUN_URL" > body.md
           num=$(gh issue list --label interface-watch --state open --json number --jq '.[0].number')
           if [ -n "$num" ]; then
             gh issue comment "$num" --body-file body.md

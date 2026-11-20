@@ -22,6 +22,7 @@
     "build:web": "vite build --config vite.web.config.ts && cd ../.. && uv run --locked --extra web python scripts/third_party_notices.py --web",
     "test:mobile": "node scripts/mobile-acceptance.mjs",
     "test:account": "node scripts/account-acceptance.mjs",
+    "test:outage": "node scripts/outage-acceptance.mjs",
     "test:renderer": "LEXNAV_TEST_HOST=electron vitest run && LEXNAV_TEST_HOST=web vitest run"
   },
   "devDependencies": {
