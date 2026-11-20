@@ -119,6 +119,11 @@ mit kontrollierter Uhr.
 Wenn Git im Agenten-Checkout keine Autorenidentität hat, beim Commit
 `git -c user.name='LexNav Web' -c user.email=noreply@paperclip.ing commit` verwenden.
 
+Wenn `gh auth status` eine GitHub-Anmeldung zeigt und Git bei HTTPS nach einem
+Benutzernamen fragt, den vorhandenen Zugang für den jeweiligen Git-Aufruf nutzen,
+zum Beispiel mit
+`git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' pull --ff-only`.
+
 Auf dem Vorschauserver als Dienstbenutzer `ubuntu` mit eingerichtetem GitHub-Zugang
 (`gh auth setup-git` für HTTPS, falls nötig) und `sudo -n` für systemd und die
 Drop-ins ausführen. Der Befehl lädt `origin/main` und prüft `/health` lokal
