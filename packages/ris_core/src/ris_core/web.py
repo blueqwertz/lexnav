@@ -1,0 +1,430 @@
+"""LexNav web server (launch plan W.3): the core behind a WebSocket, for the browser app.
+
+    GET /health   liveness + source status (no secrets)
+    WS  /rpc      same JSON-RPC as ``bridge.serve()``: {id, op, data} → {id, event|result|error}, {cancel}
+    GET /*        static web build (``LEXNAV_WEB_DIR``), if present
+
+Design (docs/WEBAPP.md):
+
+* **Allow-list of ops** (:data:`WEB_OPS`): nothing that touches the server's file system or
+  settings; ``remember_law`` (writes the shared cache from client input) is off; ``set_setting``
+  only accepts UI keys.
+* **Shared legal-data cache** (``<data>/cache.db``) for everybody, **user data per account**
+  (``<data>/users/<account-id>.db``; without account only in memory). A connection opens only the
+  file of its own account, so accounts cannot see each other (tests/test_web.py).
+* **One HTTP client for the whole server**: per-host concurrency limit + backoff (``net``),
+  requests per second per host, and only the fixed source hosts over https (no SSRF through
+  client-supplied URLs).
+* **Limits**: requests per day per IP (without account, IPv6 per /64) and per account, open
+  connections (total and per IP), message size. Counters live in memory, IPs only as a hash with a
+  daily salt.
+* Configuration only via environment variables (:meth:`Config.from_env`).
+
+Accounts (W.4) plug in through ``create_app(resolve_account=...)``: a function
+``(Request/WebSocket headers+cookies) -> account id | None``. Without one every visitor is
+anonymous.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import dataclasses
+import hashlib
+import ipaddress
+import json
+import logging
+import os
+import re
+import secrets
+import time
+from collections import defaultdict
+from pathlib import Path
+from typing import Awaitable, Callable
+
+import httpx
+from starlette.applications import Starlette
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import HTTPConnection
+from starlette.responses import JSONResponse
+from starlette.routing import Mount, Route, WebSocketRoute
+from starlette.staticfiles import StaticFiles
+from starlette.websockets import WebSocket, WebSocketDisconnect
+
+from . import net
+from .bridge import PROTOCOL, VERSION, Bridge, serve
+from .service import Navigator
+from .store import Store
+from .useragent import USER_AGENT
+
+log = logging.getLogger("ris_core.web")
+
+# ---------------------------------------------------------------------- allow-list
+# Everything in Bridge.OPS except what must not be reachable from a browser.
+BLOCKED_OPS = {
+    "remember_law",   # writes the shared law index from client input (cache poisoning)
+}
+WEB_OPS = tuple(op for op in Bridge.OPS if op not in BLOCKED_OPS)
+
+# Client-writable settings (UI state). Everything else ("pos:…", "doc:…", "project") is written by
+# the core itself.
+SETTING_KEYS = {"theme", "ris_width", "start_search", "compare_layout", "split", "project"}
+
+# Ops that store user data: need an account (E15). Without one: error "AccountRequired".
+ACCOUNT_OPS = {"marks_add", "marks_remove", "project_add_current", "item_move", "watch_add",
+               "watch_remove", "watch_toggle", "watch_seen"}
+ACCOUNT_PROJECT_OPS = {"new", "open", "delete"}
+# Ops that do not count against the daily limit.
+FREE_OPS = {"hello", "ping"}
+
+MSG_ACCOUNT = "Dafür braucht es ein kostenloses Konto."
+MSG_DAY_ANON = "Tageslimit ohne Konto erreicht – mit kostenlosem Konto weiterarbeiten."
+MSG_DAY_ACCOUNT = "Tageslimit erreicht – bitte morgen wieder versuchen."
+MSG_BUSY = "Zu viele Anfragen auf einmal – bitte kurz warten."
+
+# fixed source hosts (SSRF guard) – everything else is refused by the outgoing client
+SOURCE_HOSTS = frozenset(net.SOURCES) - {"api.shrinkwrap.legal"}
+ACCOUNT_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+
+
+# ---------------------------------------------------------------------- config
+def _int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def _float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+@dataclasses.dataclass
+class Config:
+    data_dir: Path = Path("/data")
+    web_dir: Path | None = None
+    host: str = "0.0.0.0"
+    port: int = 8080
+    allowed_origins: tuple[str, ...] = ()      # empty: Origin host must equal Host header
+    proxy_hops: int = 0                        # trusted reverse proxies in front (X-Forwarded-For)
+    limit_anon_day: int = 200                  # requests per day and IP without account
+    limit_account_day: int = 2000              # requests per day and account
+    max_connections: int = 500
+    max_connections_per_ip: int = 10
+    max_message: int = 256 * 1024
+    doc_cache: int = 50                        # parsed documents per connection (desktop: 600)
+    host_rate: float = 5.0                     # outgoing requests per second per source host
+    host_parallel: int = 4                     # (net.MAX_PER_HOST, LEXNAV_MAX_PER_HOST)
+
+    @classmethod
+    def from_env(cls) -> "Config":
+        web = os.environ.get("LEXNAV_WEB_DIR")
+        origins = tuple(o.strip().rstrip("/") for o in os.environ.get("LEXNAV_ALLOWED_ORIGINS", "").split(",")
+                        if o.strip())
+        return cls(
+            data_dir=Path(os.environ.get("LEXNAV_DATA_DIR", "/data")),
+            web_dir=Path(web) if web else None,
+            host=os.environ.get("LEXNAV_HOST", "0.0.0.0"),
+            port=_int("LEXNAV_PORT", 8080),
+            allowed_origins=origins,
+            proxy_hops=_int("LEXNAV_PROXY_HOPS", 0),
+            limit_anon_day=_int("LEXNAV_LIMIT_ANON_DAY", 200),
+            limit_account_day=_int("LEXNAV_LIMIT_ACCOUNT_DAY", 2000),
+            max_connections=_int("LEXNAV_MAX_CONNECTIONS", 500),
+            max_connections_per_ip=_int("LEXNAV_MAX_CONNECTIONS_PER_IP", 10),
+            max_message=_int("LEXNAV_MAX_MESSAGE", 256 * 1024),
+            doc_cache=_int("LEXNAV_DOC_CACHE", 50),
+            host_rate=_float("LEXNAV_RATE_PER_HOST", 5.0),
+            host_parallel=net.MAX_PER_HOST,
+        )
+
+
+# ---------------------------------------------------------------------- outgoing HTTP
+class SourceGuard(httpx.AsyncBaseTransport):
+    """Innermost transport of the shared client: https + fixed hosts only, and at most
+    ``rate`` requests per second per host (slots are handed out in order, callers wait)."""
+
+    def __init__(self, inner: httpx.AsyncBaseTransport, rate: float = 5.0,
+                 hosts: frozenset[str] = SOURCE_HOSTS, clock=time.monotonic, sleep=asyncio.sleep):
+        self.inner = inner
+        self.interval = 1.0 / rate if rate > 0 else 0.0
+        self.hosts = hosts
+        self._next: dict[str, float] = defaultdict(float)
+        self._clock, self._sleep = clock, sleep
+
+    def allowed(self, url: httpx.URL) -> bool:
+        host = (url.host or "").lower()
+        return url.scheme == "https" and any(host == h or host.endswith("." + h) for h in self.hosts)
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if not self.allowed(request.url):
+            raise httpx.UnsupportedProtocol(f"Quelle nicht erlaubt: {request.url.host}", request=request)
+        if self.interval:
+            host = request.url.host
+            now = self._clock()
+            slot = max(now, self._next[host])
+            self._next[host] = slot + self.interval
+            if slot > now:
+                await self._sleep(slot - now)
+        return await self.inner.handle_async_request(request)
+
+    async def aclose(self) -> None:
+        await self.inner.aclose()
+
+
+def make_shared_client(cfg: Config, inner: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
+    """The one client for all connections: per-host limit/backoff (net) → guard (host check and
+    pacing right at the wire, retries included) → network."""
+    transport = net.LimitedTransport(SourceGuard(inner or httpx.AsyncHTTPTransport(), rate=cfg.host_rate))
+    return httpx.AsyncClient(transport=transport, headers={"User-Agent": USER_AGENT},
+                             timeout=httpx.Timeout(30.0, connect=10.0), follow_redirects=True)
+
+
+# ---------------------------------------------------------------------- limits
+def client_ip(conn: HTTPConnection, hops: int = 0) -> str:
+    """Client address; behind ``hops`` trusted proxies the entry they appended to X-Forwarded-For
+    (counted from the right, so a forged header on the left is ignored)."""
+    ip = conn.client.host if conn.client else "unknown"
+    if hops > 0:
+        parts = [p.strip() for p in conn.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(parts) >= hops:
+            ip = parts[-hops]
+    return ip
+
+
+def ip_key(ip: str) -> str:
+    """IPv6 per /64 (a device changes its address freely inside its prefix), IPv4 as is."""
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if isinstance(a, ipaddress.IPv6Address):
+        if a.ipv4_mapped:
+            return str(a.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{a}/64", strict=False).network_address)
+    return str(a)
+
+
+class DailyLimiter:
+    """Counts requests per key and day, in memory only. Keys are hashed with a salt that changes
+    every day, so nothing stored can be traced back to an address or account."""
+
+    def __init__(self, clock=time.time):
+        self._clock = clock
+        self._day = -1
+        self._salt = b""
+        self._n: dict[str, int] = {}
+
+    def _roll(self) -> None:
+        day = int(self._clock() // 86400)
+        if day != self._day:
+            self._day, self._salt, self._n = day, secrets.token_bytes(16), {}
+
+    def hit(self, key: str, limit: int) -> bool:
+        """Count one request; False if the limit for today is used up."""
+        self._roll()
+        h = hashlib.sha256(self._salt + key.encode()).hexdigest()[:24]
+        n = self._n.get(h, 0)
+        if n >= limit:
+            return False
+        self._n[h] = n + 1
+        return True
+
+
+# ---------------------------------------------------------------------- per-connection core
+class SharedNavigator(Navigator):
+    """Navigator on the server-wide HTTP client (must outlive the connection)."""
+
+    def __init__(self, store: Store, http: httpx.AsyncClient):
+        super().__init__(store, http)
+
+    async def aclose(self) -> None:
+        if hasattr(self.llm, "aclose"):
+            try:
+                await self.llm.aclose()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+class WebBridge(Bridge):
+    OPS = WEB_OPS
+
+    def __init__(self, nav: Navigator, account: str | None, doc_cache: int = 50):
+        super().__init__(nav)
+        self.account = account
+        self.doc_cache = doc_cache
+
+    def remember_doc(self, doc) -> None:
+        self.docs[doc.doc_id] = doc
+        self.docs.move_to_end(doc.doc_id)
+        while len(self.docs) > self.doc_cache:
+            self.docs.popitem(last=False)
+
+    async def dispatch(self, op: str, data: dict, emit):
+        if not isinstance(data, dict):
+            raise ValueError("data muss ein Objekt sein")
+        if self.account is None and (op in ACCOUNT_OPS or (
+                op == "projects" and data.get("op") in ACCOUNT_PROJECT_OPS)):
+            raise AccountRequired(MSG_ACCOUNT)
+        if op == "set_setting" and data.get("key") not in SETTING_KEYS:
+            raise ValueError("Einstellung nicht erlaubt")
+        res = await super().dispatch(op, data, emit)
+        if op == "hello":
+            res["db"] = ""        # never tell the browser where the server keeps its files
+            res["account"] = self.account is not None
+        return res
+
+
+class AccountRequired(Exception):
+    pass
+
+
+# ---------------------------------------------------------------------- app
+Resolver = Callable[[HTTPConnection], "str | None | Awaitable[str | None]"]
+
+
+class Headers(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        r = await call_next(request)
+        r.headers.setdefault("X-Content-Type-Options", "nosniff")
+        r.headers.setdefault("Referrer-Policy", "no-referrer")
+        r.headers.setdefault("X-Frame-Options", "DENY")
+        return r
+
+
+def create_app(cfg: Config | None = None, resolve_account: Resolver | None = None,
+               inner_transport: httpx.AsyncBaseTransport | None = None) -> Starlette:
+    cfg = cfg or Config.from_env()
+    os.environ.setdefault("RIS_NAVIGATOR_AI", "off")   # no AI costs on the server (3.2a decides)
+    net.setup_logging()
+    shared_db = cfg.data_dir / "cache.db"
+    users_dir = cfg.data_dir / "users"
+    http = make_shared_client(cfg, inner_transport)
+    daily = DailyLimiter()
+    conns = {"total": 0, "ip": defaultdict(int)}
+
+    def origin_ok(ws: WebSocket) -> bool:
+        origin = ws.headers.get("origin")
+        if not origin:
+            return False
+        origin = origin.rstrip("/")
+        if cfg.allowed_origins:
+            return origin in cfg.allowed_origins
+        host = ws.headers.get("host", "")
+        return origin in (f"https://{host}", f"http://{host}")
+
+    async def health(request):
+        return JSONResponse(dict(ok=True, protocol=PROTOCOL, version=VERSION,
+                                 sources_down=net.down_sources()))
+
+    async def rpc(ws: WebSocket):
+        if not origin_ok(ws):
+            await ws.close(code=1008)
+            return
+        ip = ip_key(client_ip(ws, cfg.proxy_hops))
+        if conns["total"] >= cfg.max_connections or conns["ip"][ip] >= cfg.max_connections_per_ip:
+            await ws.close(code=1013)
+            return
+        account = resolve_account(ws) if resolve_account else None
+        if asyncio.iscoroutine(account):
+            account = await account
+        if account is not None and not ACCOUNT_ID.match(account):
+            log.error("ungültige Konto-ID vom Resolver abgelehnt")
+            await ws.close(code=1011)
+            return
+        await ws.accept()
+        conns["total"] += 1
+        conns["ip"][ip] += 1
+        try:
+            if account:
+                store = Store(users_dir / f"{account}.db", shared=shared_db)
+            else:   # user data only in memory, gone when the connection closes
+                store = Store(":memory:", shared=shared_db)
+            bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache)
+            key, limit, msg = ((f"acc:{account}", cfg.limit_account_day, MSG_DAY_ACCOUNT) if account
+                               else (f"ip:{ip}", cfg.limit_anon_day, MSG_DAY_ANON))
+
+            async def send(line: str) -> None:
+                await ws.send_text(line)
+
+            queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+            def write_line(line: str) -> None:
+                queue.put_nowait(line)
+
+            async def pump_out() -> None:
+                while (line := await queue.get()) is not None:
+                    await send(line)
+
+            async def read_line() -> str:
+                while True:
+                    try:
+                        line = await ws.receive_text()
+                    except (WebSocketDisconnect, RuntimeError):
+                        return ""
+                    if len(line) > cfg.max_message:
+                        write_line(json.dumps(dict(id=None, error="Nachricht zu groß",
+                                                   error_type="ProtocolError")))
+                        continue
+                    try:
+                        req = json.loads(line)
+                    except json.JSONDecodeError:
+                        return line + "\n"      # serve() reports the protocol error
+                    if isinstance(req, dict) and "cancel" not in req and req.get("op") not in FREE_OPS:
+                        if not daily.hit(key, limit):
+                            write_line(json.dumps(dict(id=req.get("id"), error=msg,
+                                                       error_type="RateLimited"), ensure_ascii=False))
+                            continue
+                    return line + "\n"
+
+            out = asyncio.create_task(pump_out())
+            try:
+                await serve(read_line, write_line, bridge)
+            finally:
+                queue.put_nowait(None)
+                try:
+                    await out
+                except Exception:  # noqa: BLE001 – client already gone
+                    pass
+        finally:
+            conns["total"] -= 1
+            conns["ip"][ip] -= 1
+            if not conns["ip"][ip]:
+                del conns["ip"][ip]
+            try:
+                await ws.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    routes: list = [Route("/health", health), WebSocketRoute("/rpc", rpc)]
+    if cfg.web_dir and cfg.web_dir.is_dir():
+        routes.append(Mount("/", StaticFiles(directory=cfg.web_dir, html=True), name="web"))
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app):
+        yield
+        await http.aclose()
+
+    app = Starlette(routes=routes, lifespan=lifespan)
+    app.add_middleware(Headers)
+    app.state.config = cfg
+    app.state.http = http
+    app.state.daily = daily
+    return app
+
+
+def main() -> None:
+    import uvicorn
+
+    cfg = Config.from_env()
+    logging.basicConfig(level=os.environ.get("LEXNAV_LOG", "INFO"),
+                        format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    uvicorn.run(create_app(cfg), host=cfg.host, port=cfg.port, proxy_headers=False,
+                server_header=False, log_level="warning", access_log=False)
+
+
+if __name__ == "__main__":
+    main()

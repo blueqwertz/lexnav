@@ -305,7 +305,7 @@ Ausgangslage im Code: Der Renderer spricht nur über das Interface `Transport`
   bisherigen Renderer-Tests laufen mit beiden Hosts, Desktop-Smoke (`test/smoke-electron.sh`)
   weiter grün.
 
-### [ ] W.3 Kern als Web-Server 🤖
+### [x] W.3 Kern als Web-Server 🤖
 - `ris_core.web` (z. B. Starlette + uvicorn): WebSocket `/rpc` mit demselben Protokoll wie
   `serve()`, `GET /health`, statische Auslieferung des Web-Builds.
 - Nur erlaubte Ops (Allow-Liste); alles mit Dateisystem, Repo-Pfad oder Einstellungen des
@@ -733,3 +733,17 @@ Phase 6 wiederholen, statt zu launchen.
   `watch` (direkt über `store.db`) trennen, ein HTTP-Client je Quelle für den ganzen Server,
   `DOC_CACHE` je Verbindung verkleinern. Noch offen: `docs/legal/MAILS.md` (vor dem Versand, 1.6)
   und `DATENSCHUTZ.md`/AGB (W.4) um Server/Konten ergänzen.
+- **W.3 (20.11.2026):** `ris_core.web` (Starlette + uvicorn): `/rpc` (WebSocket, Protokoll wie
+  `serve()`, Origin-Prüfung), `/health`, statischer Web-Build aus `LEXNAV_WEB_DIR`. Allow-Liste
+  `WEB_OPS` (ohne `remember_law`, `set_setting` nur UI-Schlüssel, `hello` verrät keinen Pfad).
+  `Store(user.db, shared=cache.db)`: gemeinsamer Cache der Rechtsdaten als angehängte
+  Datenbank, Nutzerdaten je Konto in `users/<id>.db`, ohne Konto nur im Speicher (Ops, die
+  speichern, → „Konto nötig“). Ein HTTP-Client für den ganzen Server (`net` aus 4.x: Limit
+  je Host + Backoff; dazu Schutz auf feste https-Hosts und 5 Abrufe/s je Host). Limits:
+  Tageslimit je IP (IPv6 /64, 200) und je Konto (2000), Verbindungen gesamt/je IP, Nachrichtengröße,
+  `DOC_CACHE` 50. Konfiguration nur über `LEXNAV_*`-Variablen. Konten (W.4) hängen über
+  `create_app(resolve_account=…)` ein. Test: zwei Konten parallel ohne Datenmischung
+  (`tests/test_web.py`). Last-Test `scripts/loadtest_web.py`, Log `docs/logs/w3-loadtest.log`:
+  50 Nutzer/150 Suchen, je Quelle max. 1 parallel, max. 6 Abrufe/s (Grenze 4 bzw. 5+1). Alle
+  Kern-Tests grün (236). Wheel-Installation in sauberer venv + `/health` geprüft. **Nicht
+  geprüft:** `docker build` (auf diesem Rechner kein Docker-Zugriff) → in CI/bei QA bauen.
