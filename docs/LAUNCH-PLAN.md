@@ -290,7 +290,7 @@ Ausgangslage im Code: Der Renderer spricht nur über das Interface `Transport`
 - **Fertig, wenn:** E12–E15 eingetragen, `docs/WEBAPP.md` beschreibt das Zielbild in einer
   Skizze (Browser ↔ Server ↔ RIS/Findok/EUR-Lex/Parlament).
 
-### [ ] W.2 Renderer plattformneutral 🤖
+### [x] W.2 Renderer plattformneutral 🤖
 - Alle `window.ris`-Aufrufe hinter ein Interface `Host` (`src/renderer/src/lib/host.ts`) mit zwei
   Umsetzungen: Electron (wie heute) und Web (Zwischenablage über `navigator.clipboard`, Links per
   `window.open`, Drittlizenzen als Seite, kein `quit`/`restart`/`chooseRepo`, Menü-Befehle nur

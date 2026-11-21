@@ -17,7 +17,10 @@
     "smoke": "RIS_SMOKE=1 vitest run test/smoke.test.ts",
     "package": "electron-vite build && pnpm notices && electron-builder --dir",
     "dist": "electron-vite build && pnpm notices && electron-builder",
-    "notices": "cd ../.. && uv run python scripts/third_party_notices.py"
+    "notices": "cd ../.. && uv run python scripts/third_party_notices.py",
+    "dev:web": "pnpm build:web && vite --config vite.web.config.ts",
+    "build:web": "vite build --config vite.web.config.ts && cd ../.. && uv run --locked --extra web python scripts/third_party_notices.py --web",
+    "test:renderer": "LEXNAV_TEST_HOST=electron vitest run && LEXNAV_TEST_HOST=web vitest run"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

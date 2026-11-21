@@ -27,6 +27,11 @@ export function paneRef(p: Pane): PaneRef {
   return {}
 }
 
+export function openPaneRef(id: number, ref: PaneRef): Promise<void> | undefined {
+  if (ref.law) return openLaw(id, ref.law, null, ref.doc_id ?? '', !ref.doc_id)
+  if (ref.hit) return openDoc(id, ref.hit)
+}
+
 export function splitValue(): string {
   const s = get()
   if (s.panes.length < 2) return ''
@@ -129,11 +134,8 @@ export function restoreSplit(raw: string): boolean {
   const right = newPane()
   set({ panes: [left, right], focus: [left, right][Math.max(0, Math.min(1, st.focus ?? 0))].id, splitUsed: true })
   last = raw
-  ;[left, right].forEach((p, i) => {
-    const r = st.panes![i]
-    if (r.law) void openLaw(p.id, r.law, null, r.doc_id ?? '', !r.doc_id)
-    else if (r.hit) void openDoc(p.id, r.hit)
-  })
+  void openPaneRef(left.id, st.panes[0])
+  void openPaneRef(right.id, st.panes[1])
   return true
 }
 

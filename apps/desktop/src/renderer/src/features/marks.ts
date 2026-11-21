@@ -1,5 +1,6 @@
 // Markieren 1–4, entfernen, kopieren, Zitat – on the DOM selection or the cursor paragraph.
 
+import { host } from '@/lib/host'
 import { errText } from '@/lib/rpc'
 import { notify } from '@/lib/notify'
 import { cursorDoc, pane, rpc, updatePane } from '@/state/store'
@@ -86,7 +87,7 @@ export function copySelection(pid: number): void {
     text = d?.blocks[p!.cursor!.block]?.text ?? ''
   }
   if (!text) return
-  void window.ris.copy(text).then(() => notify('In Zwischenablage kopiert', 'info'))
+  copy(text, 'In Zwischenablage kopiert')
 }
 
 export function copyCitation(pid: number): void {
@@ -94,7 +95,7 @@ export function copyCitation(pid: number): void {
   const d = p ? cursorDoc(p) : null
   if (!d) return
   const c = d.citation || d.title
-  void window.ris.copy(c).then(() => notify(`Zitat kopiert: ${c}`, 'info'))
+  copy(c, `Zitat kopiert: ${c}`)
 }
 
 export function openBrowser(pid: number): void {
@@ -102,10 +103,13 @@ export function openBrowser(pid: number): void {
   const d = p ? cursorDoc(p) : null
   const url = d?.source
   if (!url) return
-  void window.ris.openExternal(url).then((ok) => {
-    if (!ok) {
-      void window.ris.copy(url)
-      notify('Browser nicht startbar – Link kopiert', 'warning')
-    }
+  void host().openExternal(url).then((ok) => {
+    if (!ok) copy(url, 'Browser nicht startbar – Link kopiert', true)
   })
+}
+
+function copy(text: string, message: string, warning = false): void {
+  void host().copy(text)
+    .then(() => notify(message, warning ? 'warning' : 'info'))
+    .catch((e) => notify(errText(e), 'error', 'Kopieren fehlgeschlagen'))
 }

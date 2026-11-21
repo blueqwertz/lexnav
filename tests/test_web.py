@@ -58,10 +58,14 @@ def _reset():
 def test_health_and_static(tmp_path):
     (tmp_path / "web").mkdir()
     (tmp_path / "web" / "index.html").write_text("<h1>LexNav</h1>")
+    (tmp_path / "web" / "drittlizenzen").write_text("Lizenztexte")
     with TestClient(app_for(tmp_path, web_dir=tmp_path / "web")) as c:
         r = c.get("/health")
         assert r.json()["ok"] is True and r.headers["x-content-type-options"] == "nosniff"
         assert "LexNav" in c.get("/").text
+        notices = c.get("/drittlizenzen")
+        assert notices.headers["content-type"] == "text/plain; charset=utf-8"
+        assert notices.text == "Lizenztexte"
 
 
 def test_hello_hides_server_paths_and_lists_allowlist(tmp_path):

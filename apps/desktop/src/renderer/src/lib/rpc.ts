@@ -1,5 +1,4 @@
-// Renderer side of the bridge: request ids, streaming events, cancel, timeouts. The transport
-// is window.ris (preload → main → bridge process); tests pass an in-memory fake.
+// Renderer side of the bridge: request IDs, streaming events, cancellation and timeouts.
 
 export interface Transport {
   call(rid: string, op: string, data: unknown): Promise<unknown>
@@ -45,6 +44,8 @@ export const STREAM_TIMEOUT = 10 * 60_000
 
 /** ipcRenderer.invoke rejects with "Error invoking remote method …: Error: {json}". */
 export function decodeError(e: unknown, op: string): Error {
+  if (e instanceof CancelledError) return e
+  if (e instanceof RpcError) return new RpcError(e.message, e.type, op)
   const msg = e instanceof Error ? e.message : String(e)
   const i = msg.indexOf('{')
   if (i >= 0) {

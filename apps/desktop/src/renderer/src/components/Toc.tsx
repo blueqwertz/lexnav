@@ -2,6 +2,9 @@
 // of the cursor's § is highlighted and kept centred – unless the TOC has the keyboard focus or
 // was just scrolled by hand.
 
+import { host } from '@/lib/host'
+import { notify } from '@/lib/notify'
+import { errText } from '@/lib/rpc'
 import { useEffect, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Columns2, Copy, ExternalLink } from 'lucide-react'
@@ -103,7 +106,7 @@ export function Toc({ pid }: { pid: number }) {
               <Columns2 /> In der anderen Seite öffnen
             </ContextMenuItem>
           )}
-          <ContextMenuItem onSelect={() => menuIdx.current >= 0 && void window.ris.copy(label(menuIdx.current))}>
+          <ContextMenuItem onSelect={() => menuIdx.current >= 0 && void host().copy(label(menuIdx.current)).catch((e) => notify(errText(e), 'error', 'Kopieren fehlgeschlagen'))}>
             <Copy /> Bezeichnung kopieren
           </ContextMenuItem>
         </ContextMenuContent>

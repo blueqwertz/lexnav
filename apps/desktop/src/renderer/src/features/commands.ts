@@ -1,6 +1,7 @@
 // Command dispatcher: key presses (via the shared keymap), native menu clicks, palette and
 // context menus all end up in run(id).
 
+import { host } from '@/lib/host'
 import { commandForKey, eventToSpec, type Ctx } from '@shared/keymap'
 import { platform } from '@/lib/platform'
 import { notify } from '@/lib/notify'
@@ -41,7 +42,7 @@ export function keyContext(p: Pane = focused()): Ctx {
 
 export function setMode(mode: 'dark' | 'light' | 'auto', announce = true): void {
   set({ theme: mode })
-  window.ris?.setTheme(mode === 'auto' ? 'system' : mode)
+  host().desktop?.setTheme(mode === 'auto' ? 'system' : mode)
   void rpc().call('set_setting', { key: 'theme', value: mode }).catch(() => {})
   if (announce) notify(`Darstellung: ${mode === 'auto' ? 'automatisch' : isDark() ? 'dunkel' : 'hell'}`, 'info')
 }
@@ -98,7 +99,14 @@ function escape(): void {
 
 // ---------------------------------------------------------------------- run
 
+const desktopCommands = new Set(['bridgeRestart', 'quit', 'dataExport', 'dataImport'])
+
+export function commandAvailable(id: string): boolean {
+  return !desktopCommands.has(id) || !!host().desktop
+}
+
 export function run(id: string): void {
+  if (!commandAvailable(id)) return
   const s = get()
   const p = focused()
   const pid = p.id
@@ -246,7 +254,7 @@ export function run(id: string): void {
       void importData()
       return
     case 'bridgeRestart':
-      void window.ris.restart().then((st) => {
+      void host().desktop?.restart().then((st) => {
         set({ bridge: st.alive ? null : st })
         notify(st.alive ? 'Bridge neu gestartet' : `Bridge: ${st.error}`, st.alive ? 'info' : 'error')
         if (st.alive) location.reload()
@@ -254,7 +262,7 @@ export function run(id: string): void {
       return
     case 'quit':
       saveSplit(true)
-      setTimeout(() => window.ris.quit(), 150)
+      setTimeout(() => host().desktop?.quit(), 150)
       return
   }
   if (/^griff[1-9]$/.test(id)) return openGriff(pid, Number(id.slice(5)) - 1)
@@ -385,7 +393,7 @@ export function onKeyDown(e: KeyboardEvent): void {
     return
   }
   const cmd = commandForKey(spec, platform, keyContext(), field || inDialog)
-  if (!cmd) return
+  if (!cmd || !commandAvailable(cmd.id)) return
   if (inDialog && !['quickSearch', 'palette', 'projects', 'watchlist', 'quit', 'settings', 'about'].includes(cmd.id)) return
   e.preventDefault()
   e.stopPropagation()
