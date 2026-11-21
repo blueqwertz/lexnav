@@ -99,6 +99,10 @@ class Accounts:
                 token TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id)
                     ON DELETE CASCADE, used INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS error_report_preferences (
+                account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+                preference TEXT NOT NULL CHECK(preference IN ('on', 'off'))
+            );
         """)
         if self.passkeys:
             self.passkeys.open()
@@ -113,6 +117,9 @@ class Accounts:
             Route("/account/export", self.export),
             Route("/account/delete", self.delete, methods=["POST"]),
         ]
+        if self.cfg.error_reports:
+            routes.append(Route("/account/error-reports", self.error_report_setting,
+                                methods=["GET", "POST"]))
 
         if self.passkeys:
             return routes + self.passkeys.routes()
@@ -161,8 +168,10 @@ class Accounts:
         if account := self.resolve(request):
             row = self.db.execute("SELECT email FROM accounts WHERE id = ?", (account,)).fetchone()
             passkey_link = '<p><a href="/account/passkey/add">Weiteren Passkey hinzufügen</a></p>' if self.passkeys else ""
+            reporting = self.error_report_form(account) if self.cfg.error_reports else ""
             return page("LexNav-Konto", f'<p>{html.escape(row["email"])}</p>{passkey_link}'
                         '<p><a href="/account/export">Nutzerdaten als JSON exportieren</a></p>'
+                        f'{reporting}'
                         '<form method="post" action="/account/logout"><button>Abmelden</button></form>'
                         '<form method="post" action="/account/delete"><p><label>'
                         '<input type="checkbox" name="confirm" value="yes" required> '
@@ -173,6 +182,46 @@ class Accounts:
         return page("Anmelden", '<form method="post" action="/account/link"><label>E-Mail '
                     '<input type="email" name="email" required maxlength="254" autocomplete="email">'
                     '</label> <button>Anmeldelink senden</button></form>')
+
+    def error_report_preference(self, account):
+        row = self.db.execute("SELECT preference FROM error_report_preferences WHERE account = ?",
+                              (account,)).fetchone()
+        return row["preference"] if row else "undecided"
+
+    def error_report_form(self, account):
+        enabled = self.error_report_preference(account) == "on"
+        status = "Eingeschaltet" if enabled else "Ausgeschaltet"
+        value = "off" if enabled else "on"
+        label = "Fehlerberichte ausschalten" if enabled else "Fehlerberichte einschalten"
+        return (
+            '<section><h2>Freiwillige Fehlerberichte</h2>'
+            '<p>Hilf uns, technische Fehler in der privaten Vorschau zu erkennen. Berichte enthalten '
+            'feste Fehlercodes, die Komponente und die Serverversion. Suchbegriffe, Dokumentinhalte '
+            'und Angaben zu deinem Konto werden weggelassen.</p>'
+            f'<p>Für dieses Konto: {status}.</p>'
+            '<form method="post" action="/account/error-reports">'
+            f'<button name="preference" value="{value}">{label}</button></form></section>'
+        )
+
+    async def error_report_setting(self, request):
+        if request.method == "POST":
+            form = await self.form(request, max_bytes=32)
+            if form is None:
+                return page("Ungültige Anfrage", "", 403)
+            if set(form) != {"preference"} or form["preference"] not in {"on", "off"}:
+                return page("Ungültige Einstellung", "", 400)
+        account = self.resolve(request, touch=False)
+        if account is None:
+            return JSONResponse({"preference": "off"}, status_code=401)
+        if request.method == "POST":
+            with self.db:
+                self.db.execute("""
+                    INSERT INTO error_report_preferences (account, preference) VALUES (?, ?)
+                    ON CONFLICT (account) DO UPDATE SET preference = excluded.preference
+                """, (account, form["preference"]))
+            if request.headers.get("accept") != "application/json":
+                return RedirectResponse("/account", 303)
+        return JSONResponse({"preference": self.error_report_preference(account)})
 
     def allow_attempt(self, ip, email, *, limit=5, namespace="mail"):
         hour = int(self.clock() // 3600)

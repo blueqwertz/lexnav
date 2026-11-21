@@ -37,6 +37,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -46,7 +47,7 @@ import httpx
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import HTTPConnection
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -54,6 +55,7 @@ from starlette.websockets import WebSocket, WebSocketDisconnect
 from . import net
 from .accounts import Accounts, Connection, page
 from .bridge import PROTOCOL, VERSION, Bridge, serve
+from .error_reports import BROWSER_EVENTS, ErrorReports
 from .service import Navigator
 from .store import Store
 from .useragent import USER_AGENT
@@ -139,6 +141,7 @@ class Config:
     host_parallel: int = 4                     # (net.MAX_PER_HOST, LEXNAV_MAX_PER_HOST)
 
     metrics: bool = False
+    error_reports: bool = False
     cache_log_interval: int = 0
     account_origin: str = ""
     passkey_rp_id: str = ""
@@ -169,6 +172,7 @@ class Config:
             host_rate=_float("LEXNAV_RATE_PER_HOST", 5.0),
             host_parallel=net.MAX_PER_HOST,
             metrics=os.environ.get("LEXNAV_METRICS") == "1",
+            error_reports=os.environ.get("LEXNAV_ERROR_REPORTS") == "1",
             cache_log_interval=_int("LEXNAV_CACHE_LOG_INTERVAL", 0),
             account_origin=os.environ.get("LEXNAV_ACCOUNT_ORIGIN", "").rstrip("/"),
             passkey_rp_id=os.environ.get("LEXNAV_PASSKEY_RP_ID", ""),
@@ -290,10 +294,12 @@ class SharedNavigator(Navigator):
 class WebBridge(Bridge):
     OPS = WEB_OPS
 
-    def __init__(self, nav: Navigator, account: str | None, doc_cache: int = 50):
+    def __init__(self, nav: Navigator, account: str | None, doc_cache: int = 50, *,
+                 report_failure: Callable[[], None] | None = None):
         super().__init__(nav)
         self.account = account
         self.doc_cache = doc_cache
+        self.report_failure = report_failure
 
     def remember_doc(self, doc) -> None:
         self.docs[doc.doc_id] = doc
@@ -312,10 +318,18 @@ class WebBridge(Bridge):
             raise AccountRequired(MSG_ACCOUNT)
         if op == "set_setting" and data.get("key") not in SETTING_KEYS:
             raise ValueError("Einstellung nicht erlaubt")
-        res = await super().dispatch(op, data, emit)
+        try:
+            res = await super().dispatch(op, data, emit)
+        except Exception as exc:
+            if (self.report_failure and op in self.OPS and not isinstance(exc, RPC_INPUT_ERRORS)
+                    and not isinstance(exc.__cause__, net.SourceUnavailable)):
+                self.report_failure()
+            raise
         if op == "hello":
             res["db"] = ""        # never tell the browser where the server keeps its files
             res["account"] = self.account is not None
+            if self.report_failure:
+                res["error_reports"] = True
         return res
 
 
@@ -336,6 +350,8 @@ class Headers(BaseHTTPMiddleware):
             r = JSONResponse({"error": "Interner Serverfehler"}, status_code=500)
         if r.status_code >= 500:
             request.app.state.errors["http"] += 1
+            if request.url.path not in REPORT_PATHS:
+                request.app.state.report_error(request, "server_http_error")
         r.headers.setdefault("X-Content-Type-Options", "nosniff")
         r.headers.setdefault("Referrer-Policy", "no-referrer")
         r.headers.setdefault("X-Frame-Options", "DENY")
@@ -351,6 +367,13 @@ class Headers(BaseHTTPMiddleware):
         if request.url.path == "/account" or request.url.path.startswith("/account/"):
             r.headers["Cache-Control"] = "no-store"
         return r
+
+
+REPORT_PREFERENCE_PATH = "/account/error-reports"
+REPORT_EVENT_PATH = "/account/error-reports/events"
+REPORT_DASHBOARD_PATH = "/ops/error-reports"
+REPORT_PATHS = {REPORT_PREFERENCE_PATH, REPORT_EVENT_PATH, REPORT_DASHBOARD_PATH}
+RPC_INPUT_ERRORS = (ValueError, KeyError, net.SourceUnavailable, httpx.HTTPError)
 
 
 def create_app(cfg: Config | None = None, resolve_account: Resolver | None = None,
@@ -370,6 +393,29 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     conns = {"total": 0, "ip": defaultdict(int)}
     accounts = (Accounts(cfg, lambda conn: ip_key(client_ip(conn, cfg.proxy_hops)))
                 if cfg.account_origin and resolve_account is None else None)
+    reports = ErrorReports(cfg.data_dir) if cfg.error_reports and accounts else None
+    report_limit = DailyLimiter()
+
+    def report_error(conn: HTTPConnection, event: str) -> None:
+        if reports is None:
+            return
+        try:
+            account = accounts.resolve(conn, touch=False)
+            if (account and accounts.error_report_preference(account) == "on"
+                    and report_limit.hit(f"{event}:{account}", 20)):
+                reports.record(event)
+        except sqlite3.Error:
+            # Diagnostics must fail closed without affecting the original request.
+            return
+
+    async def browser_error(request):
+        form = await accounts.form(request, max_bytes=40)
+        if form is None:
+            return Response(status_code=403)
+        if set(form) != {"event"} or form["event"] not in BROWSER_EVENTS:
+            return Response(status_code=400)
+        report_error(request, form["event"])
+        return Response(status_code=204)
 
     def origin_ok(ws: HTTPConnection) -> bool:
         origin = ws.headers.get("origin")
@@ -427,7 +473,9 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             # Guest user data lives only for the duration of the connection.
             user_db = users_dir / f"{account}.db" if account else ":memory:"
             store = Store(user_db, shared=shared_db, cache_stats=cache_stats)
-            bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache)
+            bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache,
+                               report_failure=(lambda: report_error(ws, "server_rpc_error"))
+                               if reports and account else None)
             key, limit, msg = ((f"acc:{account}", cfg.limit_account_day, MSG_DAY_ACCOUNT) if account
                                else (f"ip:{ip}", cfg.limit_anon_day, MSG_DAY_ANON))
 
@@ -501,6 +549,9 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                     await out
                 except (Exception, asyncio.CancelledError):  # noqa: BLE001 – client already gone
                     pass
+        except Exception:
+            report_error(ws, "server_rpc_error")
+            raise
         finally:
             if connection:
                 accounts.sockets[account].remove(connection)
@@ -526,6 +577,11 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             return page("Anmeldung ist hier nicht eingerichtet", "<p>Suche und Lesen sind als Gast verfügbar.</p>")
 
         routes.append(Route("/account", unavailable))
+    if reports:
+        routes.extend([
+            Route(REPORT_EVENT_PATH, browser_error, methods=["POST"]),
+            Route(REPORT_DASHBOARD_PATH, reports.dashboard),
+        ])
     if cfg.web_dir and cfg.web_dir.is_dir():
         notices = cfg.web_dir / "drittlizenzen"
         if notices.is_file():
@@ -544,18 +600,27 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             cache_log.info("cache_stats interval_seconds=%d hits=%d misses=%d stale=%d hit_rate=%s",
                            cfg.cache_log_interval, hits, misses, stale, hit_rate)
 
+    async def prune_reports():
+        while True:
+            await asyncio.sleep(3600)
+            reports.prune()
+
     @contextlib.asynccontextmanager
     async def lifespan(app):
         if accounts:
             accounts.open()
-        reporter = asyncio.create_task(report_cache()) if cfg.cache_log_interval > 0 else None
+        jobs = []
+        if cfg.cache_log_interval > 0:
+            jobs.append(asyncio.create_task(report_cache()))
+        if reports:
+            reports.prune()
+            jobs.append(asyncio.create_task(prune_reports()))
         try:
             yield
         finally:
-            if reporter is not None:
-                reporter.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await reporter
+            for job in jobs:
+                job.cancel()
+            await asyncio.gather(*jobs, return_exceptions=True)
             await http.aclose()
             if accounts:
                 accounts.db.close()
@@ -567,6 +632,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     app.state.http = http
     app.state.daily = daily
     app.state.accounts = accounts
+    app.state.report_error = report_error
     return app
 
 
