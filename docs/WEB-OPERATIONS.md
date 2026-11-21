@@ -180,6 +180,34 @@ Vorschau nehmen.
   Aufbewahrung der Logs und Backups muss vor Nutzung mit echten Konten
   eingerichtet und in den Datenschutzhinweisen beschrieben sein.
 
+### Cache-Trefferquote der Tailnet-Vorschau
+
+`LEXNAV_CACHE_LOG_INTERVAL=60` schreibt alle 60 Sekunden eine Zeile
+`cache_stats` in das Journal von `lexnav-preview.service`. Der Wert bezeichnet
+Sekunden. `0` (Standard) deaktiviert die Ausgabe. Die Vorschau aktiviert nur
+den Cache-Logger auf `INFO` und behält für das allgemeine Log `WARNING` bei.
+
+```bash
+journalctl -u lexnav-preview.service --grep='cache_stats interval_seconds=' --no-pager -n 5
+```
+
+Die Zähler summieren die Lookups der gemeinsamen SQLite-Cachetabelle über
+Gast- und Kontoverbindungen seit dem Prozessstart. `hits` zählt gelieferte
+Einträge, `misses` fehlende Schlüssel und `stale` vorhandene Einträge, deren
+Alter die für den Abruf geltende Frist überschreitet. Ein abgelaufener Eintrag
+gilt für die Quote als Fehlschlag. Die Trefferquote ist
+`hits / (hits + misses + stale)`. Bei null Lookups steht `hit_rate=n/a`.
+Ein kalter Dokumentabruf kann mehrere Lookups auslösen, etwa vor und nach
+einem Lock. Andere SQLite-Tabellen und der Reader-Speicher je Verbindung
+fließen nicht in die Zähler ein. Ein Neustart setzt die Zähler zurück.
+Gespeicherte Cache-Einträge bleiben dabei auf der Festplatte erhalten.
+
+Die Zeile enthält ausschließlich aggregierte Werte und das Messintervall.
+Suchbegriffe, Dokumentkennungen, Inhalte und Kontokennungen fehlen. Zugriff
+auf das Journal haben die über Hostrechte berechtigten Betriebskonten.
+Die Cache-Zahlen sind nur im Journal abrufbar. Die Vorschau hat `/metrics`
+deaktiviert und die WebSocket-Operation `sources` liefert den Quellenstatus.
+
 ### Ausfallalarm für die Tailnet-Vorschau
 
 Führe `ops/probe.sh` regelmäßig von einem freigegebenen Tailnet-Rechner

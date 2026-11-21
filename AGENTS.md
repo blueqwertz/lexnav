@@ -137,6 +137,9 @@ Den Prüfpunkt und den Webhook nach dem
 [Ausfallalarm-Runbook](docs/WEB-OPERATIONS.md#ausfallalarm-für-die-tailnet-vorschau)
 konfigurieren.
 
+Die Vorschau meldet Cache-Zähler im systemd-Journal. Den Abruf der Logzeilen
+und die Zählweise beschreibt [Cache-Trefferquote der Tailnet-Vorschau](docs/WEB-OPERATIONS.md#cache-trefferquote-der-tailnet-vorschau).
+
 ```bash
 scripts/deploy-preview.sh
 systemctl cat lexnav-preview.service

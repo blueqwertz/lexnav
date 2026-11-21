@@ -314,8 +314,8 @@ die HTTPS-Domain und die rechtliche Freigabe der Web-Texte offen.
 
 `uv run --locked --extra web python scripts/loadtest_web.py --users 50` verwendet lokale
 Testtransporte für RIS, Findok, EUR-Lex und Parlament. Der Test misst ausgehende Abrufstarts
-und parallele Abrufe an diesen Transporten. Die echten Cache-Trefferquoten in 4.3 brauchen
-repräsentative Nutzungsdaten und bleiben separat offen.
+und parallele Abrufe an diesen Transporten. Die Vorschau protokolliert die
+[Cache-Trefferquote im internen Journal](WEB-OPERATIONS.md#cache-trefferquote-der-tailnet-vorschau).
 
 ## PWA auf iPhone und Android abnehmen
 
