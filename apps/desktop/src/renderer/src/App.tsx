@@ -29,6 +29,7 @@ import { compactWeb, useCompactWeb, useTouchWeb } from './lib/responsive'
 import { OfflineReading, WebSourceStatus, WebUpdate } from './components/WebPwa'
 import { OFFLINE_SEARCH, rememberPublicDocument } from './lib/offline'
 import { WebFooter } from './components/WebFooter'
+import { WebErrorReports } from './components/WebErrorReports'
 import { closeDialog, cursorDoc, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
 
@@ -132,6 +133,7 @@ export function App() {
   const touch = useTouchWeb()
   const focus = useApp((s) => s.focus)
   const ready = useApp((s) => !!s.hello)
+  const errorReports = useApp((s) => s.hello?.error_reports)
   const sidebarOpen = useApp((s) => s.sidebarOpen)
   const panes = useApp((s) => s.panes)
   const rightVisible = useApp((s) => s.rightOpen)
@@ -219,6 +221,7 @@ export function App() {
       <div className="app-shell flex h-screen flex-col bg-background text-foreground">
         {desktop && <TitleBar />}
         {!desktop && <WebUpdate />}
+        {!desktop && errorReports && <WebErrorReports />}
         {!desktop && searchUnavailable && <OfflineReading online={online} />}
         {!desktop && online && connection === 'connecting' && (
           <div role="status" className="border-b bg-muted px-3 py-2 text-sm">

@@ -248,6 +248,7 @@ export interface Hello {
   settings: Record<string, string | null>
   db?: string
   account?: boolean
+  error_reports?: boolean
 }
 
 export interface Version {
