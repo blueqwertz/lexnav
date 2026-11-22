@@ -306,6 +306,58 @@ auf das Journal haben die über Hostrechte berechtigten Betriebskonten.
 Die Cache-Zahlen sind nur im Journal abrufbar. Die Vorschau hat `/metrics`
 deaktiviert und die WebSocket-Operation `sources` liefert den Quellenstatus.
 
+### Quellenlast und Quellenfehler der Tailnet-Vorschau
+
+Auf dem Vorschauhost liest der Betrieb mit einem für das systemd-Journal
+berechtigten Konto (etwa `ubuntu`) die Zeilen `source_stats`. Das Deployment
+setzt `LEXNAV_SOURCE_LOG_INTERVAL=60`. Jede Zeile enthält eine JSON-Messung
+für RIS, Findok, EUR-Lex und Parlament. `0` deaktiviert die Ausgabe und ist
+außerhalb der Vorschau der Standard. `/metrics` bleibt in der Vorschau deaktiviert.
+
+```bash
+invocation=$(systemctl show lexnav-preview.service -p InvocationID --value)
+journalctl -u lexnav-preview.service "_SYSTEMD_INVOCATION_ID=$invocation" \
+  --grep='source_stats ' --utc -o short-iso --no-pager -n 5
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `requests` | HTTP-Versuche an die Quelle einschließlich Wiederholungen. Cache-Treffer lösen keinen Quellenabruf aus. |
+| `retries` | Wiederholungen nach HTTP 429 oder 503. |
+| `failures` | Abrufe, die wegen eines Transportfehlers oder mit HTTP 429, 502, 503 oder 504 endgültig fehlschlagen. Erschöpfte Wiederholungen zählen als ein Fehlschlag. |
+| `down` | Mindestens ein Host der Quelle meldete in den letzten zwei Minuten einen solchen Fehlschlag und hat sich seither noch nicht erholt. |
+
+Die Zähler summieren alle Hostnamen der jeweiligen Quelle seit Prozessstart.
+Die Zeilen enthalten Quellennamen, Zähler und Status. Direkt nach dem Start
+stehen die Zähler auf null. `down=false` bedeutet auch dann keinen gemeldeten
+Ausfall, wenn die Quelle bisher unbenutzt ist oder das Fehlerfenster ablief.
+`/health` zeigt unter `sources_down` die aktuell als ausgefallen erkannten
+Quellen.
+
+Ziehe für jedes Zählerfeld den älteren vom neueren Wert derselben Quelle und
+derselben systemd-Invocation ab. Steigt `requests` zwischen zwei 60 Sekunden
+auseinanderliegenden Messungen von 120 auf 150, waren es 30 HTTP-Versuche
+im Intervall, im Mittel 0,5 pro Sekunde. Verwende den tatsächlichen Abstand der
+Journalzeitstempel. Prozessneustarts und Deployments setzen die Zähler zurück.
+Bei einer neuen Invocation beginne mit dem ersten Messpunkt des neuen Laufs.
+Berechne bei einem laufübergreifenden Zeitraum die Differenzen je Lauf separat
+und markiere nicht gemessene Abschnitte rund um den Neustart als Lücke.
+
+Steigen `retries` oder `failures`, vergleiche die vier Quellen im selben
+Zeitfenster und prüfe `down` sowie `/health`. Bei der betroffenen Quelle helfen
+die Warnungen von `ris_core.net` im selben Journal, etwa HTTP 503 oder ein
+Verbindungsfehler. Beobachte nach einer erfolgreichen Abfrage den nächsten
+Messpunkt. `down` wechselt nach Erholung auf `false`, der kumulierte Fehlerzähler
+bleibt erhalten. Der isolierte Test stellt Findok auf HTTP 503 und zurück
+und prüft dabei alle vier Quellen.
+
+```bash
+uv run --locked --extra web pytest -q tests/test_web.py::test_preview_source_counters_isolate_failure_and_recovery
+curl -sS -o /dev/null -w '%{http_code}\n' https://preview.example.ts.net:8443/metrics
+```
+
+Die zweite Prüfung ergibt über die Vorschau-Adresse HTTP 404.
+
 ### Ausfallalarm für die Tailnet-Vorschau
 
 Führe `ops/probe.sh` regelmäßig von einem freigegebenen Tailnet-Rechner

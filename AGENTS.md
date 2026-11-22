@@ -176,6 +176,8 @@ konfigurieren.
 
 Die Vorschau meldet Cache-Zähler im systemd-Journal. Den Abruf der Logzeilen
 und die Zählweise beschreibt [Cache-Trefferquote der Tailnet-Vorschau](docs/WEB-OPERATIONS.md#cache-trefferquote-der-tailnet-vorschau).
+Den Abruf der Quellenzähler und den isolierten Fehlertest beschreibt
+[Quellenlast und Quellenfehler der Tailnet-Vorschau](docs/WEB-OPERATIONS.md#quellenlast-und-quellenfehler-der-tailnet-vorschau).
 
 ```bash
 scripts/deploy-preview.sh
