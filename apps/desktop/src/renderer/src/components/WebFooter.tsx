@@ -17,6 +17,7 @@ export function WebFooter({ ready, offline, touch = false }: { ready: boolean; o
       <div className="flex flex-wrap">
         <Button size="sm" variant="ghost" disabled={!ready && !offline} onClick={() => run('quickSearch')}>Quick Search</Button>
         {!touch && <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('palette')}>Befehle</Button>}
+        <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => pushDialog({ type: 'webHelp' })}>Hilfe</Button>
         <div className="hidden flex-wrap min-[768px]:max-[1024px]:flex">
           <Button size="sm" variant="ghost" aria-pressed={sidebar} onClick={() => run('sidebarToggle')}>Bibliothek</Button>
           <Button size="sm" variant="ghost" aria-pressed={toc} onClick={() => run('tocToggle')}>Inhalt</Button>

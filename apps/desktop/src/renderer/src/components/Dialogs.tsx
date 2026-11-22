@@ -39,6 +39,7 @@ import { acknowledgeBrowserNotice } from '@/lib/browser-notice'
 import IMPRINT_TEXT from '@legal/IMPRESSUM.md?raw'
 import PRIVACY_TEXT from '@legal/DATENSCHUTZ-WEB.md?raw'
 import { legalTitles } from './WebFooter'
+import { WebHelp } from './WebHelp'
 
 export function Dialogs() {
   const top = useApp((s) => s.dialogs[s.dialogs.length - 1])
@@ -74,6 +75,14 @@ function DialogBody({ top }: { top: DialogT }) {
       return <Highlights key={top.id} id={top.id} rows={top.rows} />
     case 'help':
       return <Help key={top.id} id={top.id} />
+    case 'webHelp':
+      return <Shell key={top.id} id={top.id} title="Hilfe" className="max-w-xl"
+        titleClassName="px-4 pt-4 pr-12 text-xl font-semibold leading-tight sm:px-6 sm:pt-5">
+        <WebHelp onSearch={(initial) => {
+          closeDialog(top.id)
+          pushDialog({ type: 'quick', pane: get().focus, initial })
+        }} />
+      </Shell>
     case 'palette':
       return <Palette key={top.id} id={top.id} />
     case 'date':
@@ -96,6 +105,7 @@ function DialogBody({ top }: { top: DialogT }) {
 function Shell({
   id,
   title,
+  titleClassName = 'sr-only',
   hints,
   children,
   className,
@@ -103,6 +113,7 @@ function Shell({
 }: {
   id: number
   title: ReactNode
+  titleClassName?: string
   hints?: ReactNode
   children: ReactNode
   className?: string
@@ -114,7 +125,7 @@ function Shell({
   if (compact) {
     return (
       <>
-        <DrawerTitle className="sr-only">{label}</DrawerTitle>
+        <DrawerTitle className={titleClassName}>{label}</DrawerTitle>
         {children}
       </>
     )
@@ -131,7 +142,7 @@ function Shell({
     >
       <DialogContent className={cn('gap-0 overflow-hidden p-0 [&>*]:min-w-0', className)} aria-describedby={undefined}
         onOpenAutoFocus={touch ? (e) => e.preventDefault() : undefined}>
-        <DialogTitle className="sr-only">{label}</DialogTitle>
+        <DialogTitle className={titleClassName}>{label}</DialogTitle>
         {children}
         {hints && !touch && (
           <div className="flex min-h-9 items-center border-t bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">

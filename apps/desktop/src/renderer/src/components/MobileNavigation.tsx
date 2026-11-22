@@ -68,6 +68,7 @@ export function MobileNavigation({ ready, searchUnavailable }: { ready: boolean;
           {canRead && <Button variant="ghost" onClick={() => action('find')}>Im Dokument suchen</Button>}
           {canRead && <Button variant="ghost" onClick={() => action('addToProject')}>Ins Griffband</Button>}
           <Button variant="ghost" disabled={!ready} onClick={() => action('settings')}>Einstellungen</Button>
+          <Button variant="ghost" aria-haspopup="dialog" onClick={() => closeAndRun(() => pushDialog({ type: 'webHelp' }))}>Hilfe</Button>
           <Button variant="ghost" asChild><a href="/account">Konto</a></Button>
           {Object.entries(legalTitles).map(([page, title]) => (
             <Button key={page} variant="ghost" onClick={() => closeAndRun(() => {
