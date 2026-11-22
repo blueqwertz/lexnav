@@ -94,6 +94,20 @@ Mit `LEXNAV_TEST_URL=https://preview.example.ts.net:8443 pnpm test:outage`
 läuft die Abnahme gegen die private Vorschau. Der Browser liest dabei live aus
 EUR-Lex und trennt nur seinen eigenen WebSocket.
 
+## Browser-Abnahme der freiwilligen Fehlerberichte
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der isolierte Server
+stellt Passkey-Einladungen und einen kontrollierten HTTP-Fehler bereit.
+Headless-Chromium prüft die Zustimmung und den Widerruf, Browser- und
+HTTP-Fehler sowie die geschützte Betriebsansicht. Der Test entfernt seine
+Daten automatisch.
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:error-reports
+```
+
 ## Kontoabnahme in der Vorschau
 
 Die [Einladung für ein neues Wegwerfkonto](docs/passkeys-tailnet.md#einladung-und-wiederherstellung)

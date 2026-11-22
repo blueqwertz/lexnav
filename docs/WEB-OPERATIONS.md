@@ -44,6 +44,49 @@ dem Checkout, aus dem es gestartet wurde.
 Der gemeinsam verwendete Tailnet-Hostname bleibt gemäß Betreiberentscheidung
 ohne HSTS. HSTS ist für den Betrieb mit eigener Domain vorgesehen.
 
+### Freiwillige Fehlerberichte der Tailnet-Vorschau
+
+Das Vorschau-Deployment setzt `LEXNAV_ERROR_REPORTS=1`. Im übrigen Webbetrieb
+ist die Funktion standardmäßig abgeschaltet. Nach der Anmeldung erscheint bei
+der ersten Nutzung eine freiwillige Abfrage. Die Wahl gilt für das Konto und
+kann unter „Konto“ geändert werden. Bis zum Einschalten bleibt die Erfassung
+aus. Beim Widerruf gilt die Einstellung sofort serverseitig, auch für bereits
+offene WebSockets. Bei einem Browserfehler fragt der Browser die Einstellung
+vor dem Versand erneut ab.
+
+Die Betriebsansicht liegt unter
+[Fehlerberichte der Vorschau](https://preview.example.ts.net:8443/ops/error-reports).
+Der erste Aufruf verlangt eine separate Anmeldung. Der Benutzername lautet
+`lexnav`. Das zufällige Passwort wird beim ersten Zugriff erzeugt und liegt in
+`/var/lib/lexnav-preview/error-reports-password` mit Modus 0600. Zugriff hat
+das Betriebspersonal mit Zugang zum Dienstkonto auf dem Vorschauhost. Lies das
+Passwort dort in einer privaten Sitzung und verwende es im Anmeldedialog der
+HTTPS-Ansicht. Zum Wechseln des Passworts entfernt der Betrieb die Datei auf
+dem Host und ruft die Ansicht erneut auf. Die Ansicht ist nur lesbar und wird
+vom Browser und von Proxys nicht zwischengespeichert.
+
+Die separate Datenbank `/var/lib/lexnav-preview/error-reports.db` enthält
+ausschließlich Zähler nach UTC-Tag, festem Fehlercode, Komponente und
+Serverversion. Der Browser meldet unbehandelte JavaScript-Fehler und
+Promise-Ablehnungen. Der Server zählt HTTP-Antworten ab 500 und unerwartete
+WebSocket-RPC-Fehler bei gültiger Sitzung und aktivierter Einstellung. Die
+Berichte enthalten keine Suchbegriffe, Dokumentinhalte, Kontokennungen,
+Sitzungsdaten, IP-Adressen, vollständigen URLs, Fehlermeldungen oder Stacks.
+Die Sitzung dient nur zur Prüfung der Zustimmung. Pro Konto, Fehlercode und
+UTC-Tag werden bis zu 20 Ereignisse gezählt.
+
+Die Ansicht zeigt den aktuellen UTC-Tag und die 13 vorausgehenden Tage. Der
+Dienst löscht ältere Tage beim Start und anschließend stündlich. Die
+Berichtsdatenbank und das Passwort sind vom Vorschau-Backup ausgenommen. Ein
+Widerruf stoppt neue Berichte. Bereits gezählte Ereignisse bleiben bis zum
+Ablauf ihrer Frist in den Tageszählern.
+
+Ist die Zustimmung nicht prüfbar oder die Erfassung nicht verfügbar, entfällt
+der Bericht. Browser und Server puffern keine Berichte zur späteren Zustellung.
+Suche, Reader und Kontozugriff laufen weiter. Eine nicht lesbare Berichtsdatenbank
+zeigt in der Betriebsansicht eine Meldung zur vorübergehenden Nichtverfügbarkeit.
+Die Datenschutzerklärung folgt mit der gesonderten Freigabe.
+
 ### Sicherung und Restore der Tailnet-Vorschau
 
 `lexnav-preview-backup.timer` läuft täglich um 03:30 UTC. Die SQLite-Backup-API
