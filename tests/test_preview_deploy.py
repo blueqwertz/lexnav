@@ -1,6 +1,8 @@
 import os
 import shlex
 import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -8,6 +10,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 SERVICE = "lexnav-preview.service"
 SHA = "a" * 40
+OLD_SHA = "b" * 40
 
 
 @pytest.fixture
@@ -36,6 +39,11 @@ def deployment(tmp_path):
     template = (REPO / "ops/preview" / SERVICE).read_text()
     (release / "ops/preview").mkdir(parents=True)
     (release / "ops/preview" / SERVICE).write_text(template)
+    old_release = release.with_name(OLD_SHA)
+    old_release.mkdir()
+    for entry in (".venv", "apps", ".build-complete", "ops"):
+        (old_release / entry).symlink_to(release / entry)
+    (tmp_path / "active").write_text(str(release) + "\n")
 
     stubs = tmp_path / "stubs.sh"
     stubs.write_text(
@@ -43,26 +51,68 @@ def deployment(tmp_path):
         git() {
             case "${*:3}" in
                 'rev-parse --show-toplevel') echo "$TEST_REPO" ;;
-                'rev-parse --verify --end-of-options '*) echo "$TEST_SHA" ;;
+                'fetch origin main') : ;;
+                "rev-parse --verify --end-of-options origin/main^{commit}"|\
+                "rev-parse --verify --end-of-options ${TEST_SHA}^{commit}") echo "$TEST_SHA" ;;
+                "rev-parse --verify --end-of-options ${TEST_OLD_SHA}^{commit}") echo "$TEST_OLD_SHA" ;;
+                "merge-base --is-ancestor $TEST_OLD_SHA $TEST_SHA") : ;;
+                "merge-base --is-ancestor $TEST_SHA $TEST_OLD_SHA") return 1 ;;
+                'ls-remote --exit-code origin refs/heads/main')
+                    head=$TEST_SHA
+                    if [[ $TEST_MOVE_MAIN == immediately ||
+                          ( $TEST_MOVE_MAIN == after-check && -e "$TEST_HOME/main-checked" ) ]]; then
+                        head=$TEST_OLD_SHA
+                    fi
+                    touch "$TEST_HOME/main-checked"
+                    printf '%s\trefs/heads/main\n' "$head" ;;
                 *) return 1 ;;
+            esac
+        }
+        gh() {
+            [[ $* == "run list --workflow ci.yml --branch main --event push --commit $TEST_SHA --limit 1 --json headSha,status,conclusion" ]] || return 1
+            echo checked >> "$TEST_HOME/ci-checks"
+            case "$TEST_CI" in
+                error) return 1 ;;
+                missing) echo '[]' ;;
+                queued|in_progress) printf '[{"headSha":"%s","status":"%s","conclusion":""}]\n' "$TEST_SHA" "$TEST_CI" ;;
+                stale) printf '[{"headSha":"%s","status":"completed","conclusion":"success"}]\n' "$TEST_OLD_SHA" ;;
+                *) printf '[{"headSha":"%s","status":"completed","conclusion":"%s"}]\n' "$TEST_SHA" "$TEST_CI" ;;
             esac
         }
         id() { echo ubuntu; }
         getent() { echo "ubuntu:x:1000:1000::${TEST_HOME}:/bin/bash"; }
         sudo() { shift; "$@"; }
+        flock() {
+            if [[ $TEST_SIGNAL_LOCK == 1 ]]; then
+                touch "$TEST_HOME/locking"
+            fi
+            command flock "$@"
+        }
         systemctl() {
             case "$*" in
                 'show lexnav-preview.service -p User --value') echo ubuntu ;;
-                'show lexnav-preview.service -p WorkingDirectory --value') echo "$TEST_RELEASE" ;;
-                'is-active --quiet lexnav-preview.service'|'daemon-reload') return 0 ;;
-                'restart lexnav-preview.service') echo restarted >> "$TEST_HOME/restarts" ;;
+                'show lexnav-preview.service -p WorkingDirectory --value') cat "$TEST_HOME/active" ;;
+                'is-active --quiet lexnav-preview.service') return 0 ;;
+                'daemon-reload')
+                    active=$(sed -n 's/^WorkingDirectory=//p' "$TEST_UNIT.d/release.conf")
+                    printf '%s\n' "${active:-$TEST_RELEASE}" > "$TEST_HOME/active" ;;
+                'restart lexnav-preview.service')
+                    echo restarted >> "$TEST_HOME/restarts"
+                    if [[ $TEST_BLOCK_RESTART == 1 ]]; then
+                        touch "$TEST_HOME/restarting"
+                        while [[ ! -e "$TEST_HOME/allow-restart" ]]; do
+                            command sleep .02
+                        done
+                    fi ;;
                 *) return 1 ;;
             esac
         }
         curl() {
-            if [[ ${TEST_FAIL_HEALTH:-} == 1 ]] && ! cmp -s "$TEST_UNIT" "$TEST_HOME/legacy-unit"; then
-                return 22
-            fi
+            case "$TEST_FAIL_HEALTH" in
+                legacy) cmp -s "$TEST_UNIT" "$TEST_HOME/legacy-unit" || return 22 ;;
+                candidate) [[ $(cat "$TEST_HOME/active") != "$TEST_RELEASE" ]] || return 22 ;;
+                both) return 22 ;;
+            esac
             echo '{"ok":true}'
         }
         sleep() { :; }
@@ -75,14 +125,22 @@ def deployment(tmp_path):
         "TEST_HOME": str(tmp_path),
         "TEST_REPO": str(REPO),
         "TEST_SHA": SHA,
+        "TEST_OLD_SHA": OLD_SHA,
         "TEST_RELEASE": str(release),
         "TEST_UNIT": str(unit),
     }
 
-    def deploy(*, fail_health=False):
+    def deploy(target=SHA, *, fail_health="", ci="success", move_main="", block_restart=False, signal_lock=False):
         return subprocess.run(
-            ["bash", script, SHA],
-            env={**env, "TEST_FAIL_HEALTH": str(int(fail_health))},
+            ["bash", script, target],
+            env={
+                **env,
+                "TEST_FAIL_HEALTH": fail_health,
+                "TEST_CI": ci,
+                "TEST_MOVE_MAIN": move_main,
+                "TEST_BLOCK_RESTART": str(int(block_restart)),
+                "TEST_SIGNAL_LOCK": str(int(signal_lock)),
+            },
             capture_output=True,
             text=True,
             timeout=10,
@@ -129,9 +187,114 @@ def test_failed_cutover_restores_legacy_unit_and_dropins(deployment, tmp_path):
     for name, content in previous.items():
         (dropins / name).write_text(content)
 
-    failed = deploy(fail_health=True)
+    failed = deploy(fail_health="legacy")
     assert failed.returncode != 0
     assert "Previous preview passed both health checks." in failed.stderr
     assert unit.read_text() == legacy
     assert {path.name: path.read_text() for path in dropins.iterdir()} == previous
     assert (tmp_path / "restarts").read_text().splitlines() == ["restarted", "restarted"]
+
+
+@pytest.fixture
+def older_preview(deployment, tmp_path):
+    deploy, _, _, release, _ = deployment
+    result = deploy(OLD_SHA)
+    assert result.returncode == 0, result.stderr
+    (tmp_path / "restarts").unlink()
+    pause = release.parents[1] / "auto-deploy.paused"
+    pause.unlink()
+    return deploy, release, pause
+
+
+@pytest.mark.parametrize("ci", ["missing", "queued", "in_progress", "failure", "cancelled", "stale", "error"])
+def test_automatic_deploy_waits_for_green_main(older_preview, tmp_path, ci):
+    deploy, release, _ = older_preview
+    result = deploy("--auto", ci=ci)
+    assert result.returncode == int(ci == "error"), result.stderr
+    assert not (tmp_path / "restarts").exists()
+    assert (tmp_path / "active").read_text().strip() == str(release.with_name(OLD_SHA))
+
+
+@pytest.mark.parametrize("move_main", ["immediately", "after-check"])
+def test_automatic_deploy_skips_commit_when_main_moves(older_preview, tmp_path, move_main):
+    deploy, release, _ = older_preview
+    result = deploy("--auto", move_main=move_main)
+    assert result.returncode == 0, result.stderr
+    assert "because main moved" in result.stdout
+    assert not (tmp_path / "restarts").exists()
+    assert (tmp_path / "active").read_text().strip() == str(release.with_name(OLD_SHA))
+
+
+def test_automatic_deploy_rolls_back_retries_and_skips_active_release(older_preview, tmp_path):
+    deploy, release, pause = older_preview
+    active = tmp_path / "active"
+    restarts = tmp_path / "restarts"
+    failed = deploy("--auto", fail_health="candidate")
+    assert failed.returncode != 0
+    assert "Previous preview passed both health checks." in failed.stderr
+    assert active.read_text().strip() == str(release.with_name(OLD_SHA))
+    assert not pause.exists()
+    assert restarts.read_text().splitlines() == ["restarted", "restarted"]
+
+    assert deploy("--auto").returncode == 0
+    assert active.read_text().strip() == str(release)
+    assert restarts.read_text().splitlines() == ["restarted"] * 3
+    assert deploy("--auto", ci="error").returncode == 0
+    assert restarts.read_text().splitlines() == ["restarted"] * 3
+
+
+def test_automatic_deploy_pauses_when_rollback_health_fails(older_preview, tmp_path):
+    deploy, _, pause = older_preview
+    failed = deploy("--auto", fail_health="both")
+    assert failed.returncode != 0
+    assert "Rollback failed" in failed.stderr
+    assert "rollback health check failed" in pause.read_text()
+    assert deploy("--auto", ci="error").returncode == 0
+    assert (tmp_path / "restarts").read_text().splitlines() == ["restarted"] * 2
+
+
+def test_manual_rollback_pauses_automatic_deploy_until_resumed(older_preview, tmp_path):
+    deploy, release, pause = older_preview
+    active = tmp_path / "active"
+    assert deploy("--auto").returncode == 0
+    assert deploy(OLD_SHA).returncode == 0
+    assert active.read_text().strip() == str(release.with_name(OLD_SHA))
+    assert f"manual rollback from {SHA} to {OLD_SHA}" in pause.read_text()
+
+    assert deploy("--auto", ci="error").returncode == 0
+    assert active.read_text().strip() == str(release.with_name(OLD_SHA))
+    assert (tmp_path / "restarts").read_text().splitlines() == ["restarted"] * 2
+
+    assert deploy("--resume-auto").returncode == 0
+    assert not pause.exists()
+    assert deploy("--pause-auto").returncode == 0
+    assert "paused by operator" in pause.read_text()
+    assert deploy("--resume-auto").returncode == 0
+    assert deploy("--auto").returncode == 0
+    assert active.read_text().strip() == str(release)
+
+
+def test_automatic_deploy_waits_for_manual_deploy_lock(older_preview, tmp_path):
+    deploy, release, _ = older_preview
+
+    def wait_for(path):
+        deadline = time.monotonic() + 3
+        while not path.exists() and time.monotonic() < deadline:
+            time.sleep(.02)
+        assert path.exists()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        manual = pool.submit(deploy, SHA, block_restart=True)
+        try:
+            wait_for(tmp_path / "restarting")
+            automatic = pool.submit(deploy, "--auto", signal_lock=True)
+            wait_for(tmp_path / "locking")
+            assert not automatic.done()
+            assert not (tmp_path / "ci-checks").exists()
+        finally:
+            (tmp_path / "allow-restart").touch()
+        assert manual.result().returncode == 0
+        assert "Preview already active" in automatic.result().stdout
+
+    assert (tmp_path / "active").read_text().strip() == str(release)
+    assert (tmp_path / "restarts").read_text().splitlines() == ["restarted"]
