@@ -106,6 +106,72 @@ def test_operational_metrics_and_logs_exclude_request_contents(tmp_path, caplog)
         assert secret not in caplog.text
 
 
+def test_preview_source_counters_isolate_failure_and_recovery(tmp_path, monkeypatch, caplog):
+    monkeypatch.setenv("LEXNAV_SOURCE_LOG_INTERVAL", "1")
+    caplog.set_level("INFO", logger="ris_core.web.sources")
+    findok_unavailable = False
+    query = "synthetic-private-query"
+    attempts = []
+
+    def source(request):
+        attempts.append(request.url.host)
+        if request.url.host == "findok.bmf.gv.at":
+            assert request.url.params["suchbegriff"].startswith(query)
+            if findok_unavailable:
+                return httpx.Response(503, headers={"Retry-After": "0"})
+            event = {"registerName": "BFG", "pageResults": {"totalSize": 1, "searchResults": [
+                {"dokumentId": "synthetic-document", "title": "Testdokument"},
+            ]}}
+            return httpx.Response(200, text=f"data: {json.dumps(event)}\n\n")
+        return httpx.Response(200)
+
+    config = Config.from_env()
+    config.data_dir = tmp_path
+    config.host_rate = 0
+    app = create_app(config, inner_transport=httpx.MockTransport(source))
+
+    async def wait_for_report(findok):
+        async with asyncio.timeout(5):
+            while True:
+                for record in caplog.records:
+                    if record.name == "ris_core.web.sources":
+                        snapshot = json.loads(record.getMessage().removeprefix("source_stats "))
+                        if snapshot["Findok"] == findok:
+                            return snapshot
+                await asyncio.sleep(0.05)
+
+    def counters(requests=0, retries=0, failures=0, down=False):
+        return dict(requests=requests, retries=retries, failures=failures, down=down)
+
+    with TestClient(app) as client, connect(client) as ws:
+        rpc = Rpc(ws)
+        for host in ("data.bka.gv.at", "www.ris.bka.gv.at",
+                     "publications.europa.eu", "www.parlament.gv.at"):
+            assert client.portal.call(app.state.http.get, f"https://{host}/").status_code == 200
+        baseline = {"RIS": counters(2), "Findok": counters(),
+                    "EUR-Lex": counters(1), "Parlament": counters(1)}
+        assert client.portal.call(wait_for_report, counters()) == baseline
+        assert client.get("/metrics").status_code == 404
+
+        findok_unavailable = True
+        attempts.clear()
+        failure = rpc.call("search", text=f"findok {query}", ai=False)["result"]
+        assert failure["ok"] is False
+        assert attempts == ["findok.bmf.gv.at"] * 4
+        failed = counters(4, 3, 1, True)
+        assert client.portal.call(wait_for_report, failed) == {**baseline, "Findok": failed}
+        assert client.get("/health").json()["sources_down"] == ["Findok"]
+
+        findok_unavailable = False
+        recovered = rpc.call("search", text=f"findok {query}-recovery", ai=False)["result"]
+        assert recovered["ok"] is True
+        healthy = counters(5, 3, 1)
+        assert client.portal.call(wait_for_report, healthy) == {**baseline, "Findok": healthy}
+        assert client.get("/health").json()["sources_down"] == []
+        assert all(query not in record.getMessage() for record in caplog.records
+                   if record.name == "ris_core.web.sources")
+
+
 @pytest.mark.parametrize("expired", [False, True])
 def test_shared_document_cache_is_reported_only_in_log(tmp_path, monkeypatch, caplog, expired):
     monkeypatch.setenv("LEXNAV_CACHE_LOG_INTERVAL", "1")
