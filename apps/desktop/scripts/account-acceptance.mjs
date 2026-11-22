@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { chromium, devices } from 'playwright'
 import { enroll, longPress, readInvite, virtualAuthenticator } from './preview-acceptance.mjs'
 
@@ -13,12 +14,15 @@ const account = new URL('/account', base).href
 const cookieName = '__Host-lexnav_session'
 const query = '533 abgb'
 const paragraphText = 'Das Erbrecht gründet sich'
+const searchLimitMs = 120_000
+const screenshots = process.env.LEXNAV_TEST_SCREENSHOTS
+if (screenshots) await mkdir(screenshots, { recursive: true })
 
 const browser = await chromium.launch()
 console.log('Headless Chromium %s · %s', browser.version(), base.origin)
 try {
-  const phone = await browser.newPage(devices['iPhone 13'])
-  const desktop = await browser.newPage(devices['Desktop Chrome'])
+  const phone = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } })
+  const desktop = await browser.newPage({ ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } })
   phone.setDefaultTimeout(15000)
   desktop.setDefaultTimeout(15000)
   const first = await virtualAuthenticator(phone)
@@ -50,7 +54,8 @@ try {
     await longPress(phone, paragraph)
     await phone.getByRole('dialog', { name: 'Absatz markieren' })
       .getByRole('button', { name: 'gelb', exact: true }).tap()
-    await paragraph.locator('[data-hl]').first().waitFor()
+    const highlight = await readHighlight(paragraph)
+    await screenshot(phone, 'mobil')
 
     // Simulate a synced passkey with its current signature counter. The new
     // context authenticates independently and never receives the first cookie.
@@ -60,8 +65,10 @@ try {
     const desktopSession = await sessionCookie(desktop)
     assert.ok(desktopSession !== phoneSession, 'Die Browser-Kontexte müssen getrennte Sitzungen haben.')
     const desktopParagraph = await openParagraph(desktop, false)
-    await desktopParagraph.locator('[data-hl]').first().waitFor()
-    console.log('OK Markierung im Reader in zwei getrennten Browser-Kontexten sichtbar')
+    assert.deepEqual(await readHighlight(desktopParagraph), highlight,
+      'Im Desktop-Reader muss dieselbe Markierung wie im mobilen Reader sichtbar sein.')
+    await screenshot(desktop, 'desktop')
+    console.log('OK Dieselbe Markierung in zwei getrennten Browser-Kontexten sichtbar')
 
     await confirmAccount(desktop)
     const [download] = await Promise.all([
@@ -145,16 +152,42 @@ async function deleteAccount(page) {
 async function openParagraph(page, phone) {
   const button = (name) => page.getByRole('button', { name, exact: true })
   await page.goto(base.href)
-  await button('Weiter zur Suche').click()
+  const start = button('Weiter zur Suche')
+  await start.waitFor()
+  const startedAt = performance.now()
+  const remaining = () => ({ timeout: Math.max(1, searchLimitMs - (performance.now() - startedAt)) })
+  const act = (locator) => phone ? locator.tap(remaining()) : locator.click(remaining())
+  await act(start)
   const search = phone
     ? page.getByRole('textbox', { name: 'Schnellsuche' })
     : page.getByRole('combobox', { name: 'Suchbegriff' })
-  await search.fill(query)
-  await (phone ? button('Suchen') : page.getByRole('option', { name: 'Suchen: ' + query })).click()
+  await search.fill(query, remaining())
+  await act(phone ? button('Suchen') : page.getByRole('option', { name: 'Suchen: ' + query }))
   const paragraph = page.locator('.reader-scroll [data-doc][data-block]').filter({ hasText: paragraphText }).first()
-  await paragraph.waitFor()
-  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  await paragraph.waitFor(remaining())
+  await page.getByRole('dialog').waitFor({ ...remaining(), state: 'hidden' })
+  const elapsed = performance.now() - startedAt
+  const { width, height } = page.viewportSize()
+  const label = `${phone ? 'Mobil' : 'Desktop'} ${width}×${height}`
+  assert.ok(elapsed <= searchLimitMs, `${label}: Suche dauerte ${Math.round(elapsed)} ms (Grenze ${searchLimitMs} ms).`)
+  console.log('OK %s · § 533 ABGB in %d ms geöffnet · Grenze %d ms', label, Math.round(elapsed), searchLimitMs)
   return paragraph
+}
+
+async function readHighlight(paragraph) {
+  const highlight = paragraph.locator('[data-hl]').first()
+  await highlight.waitFor()
+  return { id: await highlight.getAttribute('data-hl'), text: await highlight.textContent() }
+}
+
+async function screenshot(page, label) {
+  if (!screenshots) return
+  const { width, height } = page.viewportSize()
+  await page.screenshot({
+    path: resolve(screenshots, `lexnav-gate-2w-${label}-${width}x${height}.png`),
+    animations: 'disabled',
+    scale: 'css'
+  })
 }
 
 function verifyExport(data) {

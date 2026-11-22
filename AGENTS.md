@@ -138,8 +138,16 @@ CI=true LEXNAV_TEST_EMAIL=lexnav-account-beispiel@example.invalid \
 
 Der Lauf prüft Login und Logout mit virtuellem Passkey, die Markierung in zwei
 separaten Browser-Kontexten, den JSON-Download mit dem Desktop-Importer und die
-Ungültigkeit der Sitzungen und des Passkeys nach der Kontolöschung. Die
-Einladungsdatei nach dem Lauf entfernen. Der Python-Test
+Ungültigkeit der Sitzungen und des Passkeys nach der Kontolöschung.
+
+Für Gate 2W misst derselbe Lauf auf 390 × 844 und 1440 × 900 vom sichtbaren
+Startbildschirm bis zum geöffneten § 533 ABGB im Reader. Pro Suche gelten
+höchstens 120 Sekunden. Der Lauf gleicht die mobile Markierung mit der
+Markierung im separat angemeldeten Desktop-Kontext ab. Beide Messwerte stehen
+in der Ausgabe. `LEXNAV_TEST_SCREENSHOTS` legt optional ein Ausgabeverzeichnis
+für beide Reader-Ansichten mit sichtbarer Markierung fest.
+
+Die Einladungsdatei nach dem Lauf entfernen. Der Python-Test
 `tests/test_passkeys.py::test_passkey_account_lifecycle` prüft die Inaktivitätsfrist
 mit kontrollierter Uhr.
 
