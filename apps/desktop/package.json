@@ -24,6 +24,7 @@
     "test:account": "node scripts/account-acceptance.mjs",
     "test:outage": "node scripts/outage-acceptance.mjs",
     "test:error-reports": "node scripts/error-reports-acceptance.mjs",
+    "test:help": "node scripts/help-acceptance.mjs",
     "test:renderer": "LEXNAV_TEST_HOST=electron vitest run && LEXNAV_TEST_HOST=web vitest run"
   },
   "devDependencies": {
