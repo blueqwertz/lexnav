@@ -1,0 +1,10 @@
+[Unit]
+Description=Check CI for LexNav Tailnet preview deployments
+
+[Timer]
+OnActiveSec=30s
+OnUnitInactiveSec=2min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

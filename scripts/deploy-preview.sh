@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 if (( $# > 1 )); then
-    echo "Usage: $0 [commit]" >&2
+    echo "Usage: $0 [commit | --auto | --pause-auto | --resume-auto]" >&2
     exit 2
 fi
 
@@ -27,12 +27,70 @@ mkdir -p "$releases"
 exec 9>"$preview/deploy.lock"
 flock 9
 
-if (( $# == 0 )); then
+pause_file="$preview/auto-deploy.paused"
+pause_auto() {
+    printf '%s\n' "$1" > "$pause_file"
+    printf 'Automatic preview deployment paused: %s\n' "$1"
+}
+
+case ${1:-} in
+    --pause-auto)
+        pause_auto "paused by operator"
+        exit 0
+        ;;
+    --resume-auto)
+        rm -f -- "$pause_file"
+        echo "Automatic preview deployment resumed."
+        exit 0
+        ;;
+    --auto)
+        if [[ -f $pause_file ]]; then
+            printf 'Automatic preview deployment paused: %s\n' "$(cat "$pause_file")"
+            exit 0
+        fi
+        ;;
+esac
+
+target=${1:-origin/main}
+if (( $# == 0 )) || [[ $target == --auto ]]; then
     git -C "$repo" fetch origin main
+    target=origin/main
 fi
-sha=$(git -C "$repo" rev-parse --verify --end-of-options "${1:-origin/main}^{commit}")
+sha=$(git -C "$repo" rev-parse --verify --end-of-options "$target^{commit}")
 release="$releases/$sha"
 previous=$(systemctl show "$service" -p WorkingDirectory --value)
+
+require_green_main() {
+    local runs head
+    runs=$(cd "$repo" && gh run list --workflow ci.yml --branch main --event push \
+        --commit "$sha" --limit 1 --json headSha,status,conclusion)
+    if ! jq -e --arg sha "$sha" '.[0] | .headSha == $sha and
+            .status == "completed" and .conclusion == "success"' <<< "$runs" >/dev/null; then
+        echo "Waiting for successful main CI for $sha."
+        exit 0
+    fi
+    head=$(git -C "$repo" ls-remote --exit-code origin refs/heads/main)
+    if [[ $head != "$sha"$'\t'refs/heads/main ]]; then
+        echo "Skipping $sha because main moved."
+        exit 0
+    fi
+}
+
+if [[ ${1:-} == --auto ]]; then
+    if [[ $release == "$previous" ]]; then
+        echo "Preview already active: $sha"
+        exit 0
+    fi
+    require_green_main
+elif (( $# )); then
+    previous_sha=${previous##*/}
+    if [[ $previous == "$releases/$previous_sha" && $previous_sha =~ ^[0-9a-f]{40}$ &&
+          $previous_sha != "$sha" ]] &&
+        ! git -C "$repo" merge-base --is-ancestor "$previous_sha" "$sha"; then
+        pause_auto "manual rollback from $previous_sha to $sha"
+    fi
+fi
+
 managed=(release.conf preview.conf egress.conf logging.conf release-lex15.conf zz-lex17-search-read.conf)
 obsolete=(logging.conf release-lex15.conf zz-lex17-search-read.conf)
 egress_tool="$release/scripts/preview-egress.py"
@@ -112,6 +170,7 @@ cleanup() {
             echo "Previous preview passed both health checks." >&2
         else
             echo "Rollback failed. Systemd configuration backups are in $scratch/previous." >&2
+            pause_auto "rollback health check failed"
             return "$status"
         fi
     fi
@@ -215,6 +274,11 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
         sudo -n systemd-run --quiet --wait --pipe --collect -p "User=$service_user" \
             -p "IPAddressAllow=$allowed" -p IPAddressDeny=any \
             "$release/.venv/bin/python" "$egress_tool" tls
+    fi
+    if [[ ${1:-} == --auto ]]; then
+        # Building and checking source connectivity can take longer than a CI push.
+        require_green_main
+        echo "Deploying green main commit $sha."
     fi
     mkdir -- "$scratch/previous"
     if [[ -f $unit_path ]]; then
