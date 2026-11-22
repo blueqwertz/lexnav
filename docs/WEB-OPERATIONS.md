@@ -44,6 +44,61 @@ dem Checkout, aus dem es gestartet wurde.
 Der gemeinsam verwendete Tailnet-Hostname bleibt gemäß Betreiberentscheidung
 ohne HSTS. HSTS ist für den Betrieb mit eigener Domain vorgesehen.
 
+### Automatische Auslieferung der Tailnet-Vorschau
+
+`lexnav-preview-deploy.timer` startet die erste Prüfung nach 30 Sekunden und
+prüft zwei Minuten nach jedem abgeschlossenen Versuch erneut. Der Befehl
+verwendet den aktuellen Commit von GitHubs `main`, prüft den jüngsten
+Push-Lauf von `ci.yml` für diesen SHA und baut das Release nur bei
+`completed / success`. Vor dem Umschalten prüft er CI und Branch-Spitze
+erneut. Ein bereits aktiver SHA wird übersprungen. Manuelle und automatische
+Deployments teilen sich dieselbe Sperre.
+
+Die Systemd-Units verwenden den festen Betriebs-Checkout
+`/home/ubuntu/projects/ris-navigator`. Die folgende Einrichtung als `ubuntu`
+ausführen, sobald der Commit mit der Automatik auf `main` grün ist. Bei
+Änderungen am Deploy-Skript oder an den Units den Betriebs-Checkout und die
+Units über dieselben Schritte aktualisieren.
+
+```bash
+cd /home/ubuntu/projects/ris-navigator
+gh auth status
+git config --local credential.https://github.com.helper '!gh auth git-credential'
+git pull --ff-only
+systemd-analyze verify ops/preview/lexnav-preview-deploy.{service,timer}
+sudo -n install -m 0644 ops/preview/lexnav-preview-deploy.{service,timer} /etc/systemd/system/
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable --now lexnav-preview-deploy.timer
+```
+
+Der Dienst verwendet den vorhandenen GitHub-Zugang von `ubuntu` für
+Git-Fetch und CI-Abfragen. Der aktive Commit und das Ergebnis der letzten
+Auslieferung stehen in den folgenden Ausgaben.
+
+```bash
+systemctl list-timers --all lexnav-preview-deploy.timer
+journalctl -u lexnav-preview-deploy.service -n 30 --no-pager
+systemctl show lexnav-preview.service -p WorkingDirectory --value
+curl -fsS https://preview.example.ts.net:8443/health
+```
+
+Zur Pause im Betriebs-Checkout `scripts/deploy-preview.sh --pause-auto`
+ausführen. Der Befehl wartet auf ein laufendes Deployment. Ein manueller
+Rücksprung per `scripts/deploy-preview.sh <sha>` setzt dieselbe Pause, wenn der
+gewählte Commit den aktiven Stand nicht fortsetzt. Die Pause bleibt über
+Neustarts hinweg in `~/.local/share/lexnav-preview/auto-deploy.paused`
+gespeichert. `scripts/deploy-preview.sh --resume-auto` gibt die nächste
+Timerprüfung frei. Für eine sofortige Prüfung zusätzlich
+`sudo -n systemctl start lexnav-preview-deploy.service` ausführen.
+
+Scheitert der Healthcheck nach dem Umschalten, stellt der Deploy-Befehl das
+vorige Release wieder her. Bei erfolgreichem Rücksprung prüft der nächste
+Timerlauf erneut, ob der Kandidat weiterhin der grüne Stand von `main` ist.
+Scheitert auch der Healthcheck des wiederhergestellten Stands, hält die
+Automatik bis zur manuellen Prüfung und Wiederaufnahme an. Der unabhängige
+Ausfallalarm bleibt im [eigenen Runbook](#ausfallalarm-für-die-tailnet-vorschau)
+beschrieben.
+
 ### Freiwillige Fehlerberichte der Tailnet-Vorschau
 
 Das Vorschau-Deployment setzt `LEXNAV_ERROR_REPORTS=1`. Im übrigen Webbetrieb

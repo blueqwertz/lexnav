@@ -185,6 +185,11 @@ gh run watch "$run_id" --exit-status
 Wenn GitHub noch keine Lauf-ID liefert, wiederhole die Abfrage nach kurzer Zeit.
 Ein fehlgeschlagener Lauf hat Vorrang vor neuer Arbeit. Behebe den Fehler und prüfe den Lauf für den Korrektur-Commit.
 
+Der private Vorschauserver prüft `main` nach grüner CI automatisch. Prüfe
+anschließend den ausgelieferten SHA und den Healthcheck gemäß
+[Betriebshandbuch](docs/WEB-OPERATIONS.md#automatische-auslieferung-der-tailnet-vorschau).
+Der manuelle Rücksprung aus dem festen Betriebs-Checkout pausiert die Automatik.
+
 ## Definition von fertig
 
 - Die zutreffenden Tests, Typprüfung und der Web-Build sind grün.
