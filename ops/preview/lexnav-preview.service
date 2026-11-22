@@ -7,6 +7,7 @@ Wants=network-online.target
 Type=simple
 User=ubuntu
 Environment=LEXNAV_DATA_DIR=/var/lib/lexnav-preview
+Environment=LEXNAV_SOURCE_LOG_INTERVAL=60
 StateDirectory=lexnav-preview
 StateDirectoryMode=0700
 UMask=0077

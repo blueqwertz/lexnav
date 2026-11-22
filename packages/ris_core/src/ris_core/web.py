@@ -62,6 +62,7 @@ from .useragent import USER_AGENT
 
 log = logging.getLogger("ris_core.web")
 cache_log = log.getChild("cache")
+source_log = log.getChild("sources")
 
 # ---------------------------------------------------------------------- allow-list
 # Review new core operations before exposing them to the browser.
@@ -104,6 +105,7 @@ MSG_BUSY = "Zu viele Anfragen auf einmal – bitte kurz warten."
 
 # fixed source hosts (SSRF guard) – everything else is refused by the outgoing client
 SOURCE_HOSTS = frozenset(net.SOURCES) - {"api.shrinkwrap.legal"}
+WEB_SOURCES = sorted({net.SOURCES[host] for host in SOURCE_HOSTS})
 ACCOUNT_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
 
@@ -143,6 +145,7 @@ class Config:
     metrics: bool = False
     error_reports: bool = False
     cache_log_interval: int = 0
+    source_log_interval: int = 0
     account_origin: str = ""
     passkey_rp_id: str = ""
     smtp_host: str = ""
@@ -174,6 +177,7 @@ class Config:
             metrics=os.environ.get("LEXNAV_METRICS") == "1",
             error_reports=os.environ.get("LEXNAV_ERROR_REPORTS") == "1",
             cache_log_interval=_int("LEXNAV_CACHE_LOG_INTERVAL", 0),
+            source_log_interval=_int("LEXNAV_SOURCE_LOG_INTERVAL", 0),
             account_origin=os.environ.get("LEXNAV_ACCOUNT_ORIGIN", "").rstrip("/"),
             passkey_rp_id=os.environ.get("LEXNAV_PASSKEY_RP_ID", ""),
             smtp_host=os.environ.get("LEXNAV_SMTP_HOST", ""),
@@ -433,15 +437,18 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
         return JSONResponse(dict(ok=True, protocol=PROTOCOL, version=VERSION,
                                  sources_down=net.down_sources()))
 
-    async def metrics(request):
+    def source_metrics(names):
         observed = net.status()
-        sources = {}
         defaults = dict(requests=0, retries=0, failures=0, down=False)
-        for name in sorted(set(net.SOURCES.values())):
-            stats = observed.get(name, {})
-            sources[name] = {key: stats.get(key, default) for key, default in defaults.items()}
+        return {
+            name: {key: observed.get(name, {}).get(key, default) for key, default in defaults.items()}
+            for name in names
+        }
+
+    async def metrics(request):
         return JSONResponse(dict(uptime_seconds=time.monotonic() - started,
-                                 connections=conns["total"], errors=errors, sources=sources))
+                                 connections=conns["total"], errors=errors,
+                                 sources=source_metrics(sorted(set(net.SOURCES.values())))))
 
     def rpc_error():
         errors["rpc"] += 1
@@ -600,6 +607,11 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             cache_log.info("cache_stats interval_seconds=%d hits=%d misses=%d stale=%d hit_rate=%s",
                            cfg.cache_log_interval, hits, misses, stale, hit_rate)
 
+    async def report_sources():
+        while True:
+            await asyncio.sleep(cfg.source_log_interval)
+            source_log.info("source_stats %s", json.dumps(source_metrics(WEB_SOURCES)))
+
     async def prune_reports():
         while True:
             await asyncio.sleep(3600)
@@ -612,6 +624,8 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
         jobs = []
         if cfg.cache_log_interval > 0:
             jobs.append(asyncio.create_task(report_cache()))
+        if cfg.source_log_interval > 0:
+            jobs.append(asyncio.create_task(report_sources()))
         if reports:
             reports.prune()
             jobs.append(asyncio.create_task(prune_reports()))
@@ -644,6 +658,8 @@ def main() -> None:
                         format="%(asctime)s %(name)s %(levelname)s %(message)s")
     if cfg.cache_log_interval > 0:
         cache_log.setLevel(logging.INFO)
+    if cfg.source_log_interval > 0:
+        source_log.setLevel(logging.INFO)
     # httpx INFO includes full outbound URLs, which may contain search terms.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
