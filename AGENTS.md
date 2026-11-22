@@ -108,6 +108,21 @@ pnpm exec playwright install chromium
 LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:error-reports
 ```
 
+## Browser-Abnahme der Web-Hilfe
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Headless-Chromium prüft
+FAQ, Tastaturbedienung und Suchbeispiele auf iPhone-Größe und am Desktop.
+Der lokale Lauf verwendet einen isolierten LexNav-Server mit Testantworten.
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:help
+```
+
+Mit `LEXNAV_TEST_URL=https://preview.example.ts.net:8443` prüft derselbe Lauf
+die Vorschau mit Live-Quellen. Die Bilder nach dem Anhängen an das Issue entfernen.
+
 ## Kontoabnahme in der Vorschau
 
 Die [Einladung für ein neues Wegwerfkonto](docs/passkeys-tailnet.md#einladung-und-wiederherstellung)
