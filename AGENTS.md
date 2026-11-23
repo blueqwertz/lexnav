@@ -161,6 +161,10 @@ Benutzernamen fragt, den vorhandenen Zugang für den jeweiligen Git-Aufruf nutze
 zum Beispiel mit
 `git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' pull --ff-only`.
 
+Falls fremde lokale Änderungen den Fast-Forward blockieren, in einem separaten
+Worktree von `origin/main` arbeiten und den geprüften Commit mit
+`git push origin HEAD:main` integrieren.
+
 Auf dem Vorschauserver als Dienstbenutzer `ubuntu` mit eingerichtetem GitHub-Zugang
 (`gh auth setup-git` für HTTPS, falls nötig) und `sudo -n` für systemd und die
 Drop-ins ausführen. Der Befehl lädt `origin/main` und prüft `/health` lokal
@@ -201,6 +205,9 @@ Der private Vorschauserver prüft `main` nach grüner CI automatisch. Prüfe
 anschließend den ausgelieferten SHA und den Healthcheck gemäß
 [Betriebshandbuch](docs/WEB-OPERATIONS.md#automatische-auslieferung-der-tailnet-vorschau).
 Der manuelle Rücksprung aus dem festen Betriebs-Checkout pausiert die Automatik.
+Nach einem automatischen Rücksprung gilt die Sperre für den fehlerhaften SHA.
+Die gezielte Freigabe im Betriebs-Checkout erfolgt mit
+`scripts/deploy-preview.sh --resume-auto <sha>`.
 
 ## Definition von fertig
 

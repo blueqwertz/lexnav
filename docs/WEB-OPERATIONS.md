@@ -92,12 +92,30 @@ Timerprüfung frei. Für eine sofortige Prüfung zusätzlich
 `sudo -n systemctl start lexnav-preview-deploy.service` ausführen.
 
 Scheitert der Healthcheck nach dem Umschalten, stellt der Deploy-Befehl das
-vorige Release wieder her. Bei erfolgreichem Rücksprung prüft der nächste
-Timerlauf erneut, ob der Kandidat weiterhin der grüne Stand von `main` ist.
-Scheitert auch der Healthcheck des wiederhergestellten Stands, hält die
-Automatik bis zur manuellen Prüfung und Wiederaufnahme an. Der unabhängige
-Ausfallalarm bleibt im [eigenen Runbook](#ausfallalarm-für-die-tailnet-vorschau)
-beschrieben.
+vorige Release wieder her. Nach einem erfolgreichen automatischen Rücksprung
+legt er unter `~/.local/share/lexnav-preview/auto-deploy.blocked/` eine Datei
+mit dem vollständigen SHA des gesperrten Kandidaten an. Im Journal steht
+`Automatic preview deployment blocked for <sha> after rollback`. Solange
+dieser SHA an der Spitze von `main` steht, meldet der Timer
+`Skipping blocked preview commit <sha> after automatic rollback` und
+überspringt den Dienstneustart. Ein anderer grüner SHA durchläuft den
+regulären Rollout.
+
+Nach Behebung der Ursache kann der Betrieb im festen Checkout mit
+`scripts/deploy-preview.sh --resume-auto <sha>` genau diesen Kandidaten
+wieder freigeben und eine etwaige globale Pause aufheben. Ohne SHA hebt
+`--resume-auto` nur die globale Pause auf. Für eine sofortige Prüfung kann
+der Betrieb den Deploy-Dienst wie oben starten. Der Timer prüft vor dem
+erneuten Ausrollen CI und Branch-Spitze.
+
+Scheitert die Wiederherstellung oder lässt sich die Sperrdatei nach dem
+Rücksprung nicht anlegen, hält die Automatik bis zur manuellen Prüfung und
+Wiederaufnahme an. Der unabhängige Ausfallalarm ist im
+[eigenen Runbook](#ausfallalarm-für-die-tailnet-vorschau) beschrieben.
+
+Der isolierte Nachweis für Rücksprung, SHA-Sperre, neuen grünen Kandidaten
+und manuelle Freigabe läuft mit
+`uv run --locked --extra web pytest -q tests/test_preview_deploy.py`.
 
 ### Kontodrosselung der Tailnet-Vorschau
 
