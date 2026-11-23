@@ -11,6 +11,7 @@ REPO = Path(__file__).resolve().parents[1]
 SERVICE = "lexnav-preview.service"
 SHA = "a" * 40
 OLD_SHA = "b" * 40
+NEW_SHA = "c" * 40
 
 
 @pytest.fixture
@@ -39,10 +40,11 @@ def deployment(tmp_path):
     template = (REPO / "ops/preview" / SERVICE).read_text()
     (release / "ops/preview").mkdir(parents=True)
     (release / "ops/preview" / SERVICE).write_text(template)
-    old_release = release.with_name(OLD_SHA)
-    old_release.mkdir()
-    for entry in (".venv", "apps", ".build-complete", "ops"):
-        (old_release / entry).symlink_to(release / entry)
+    for sha in (OLD_SHA, NEW_SHA):
+        other_release = release.with_name(sha)
+        other_release.mkdir()
+        for entry in (".venv", "apps", ".build-complete", "ops"):
+            (other_release / entry).symlink_to(release / entry)
     (tmp_path / "active").write_text(str(release) + "\n")
 
     stubs = tmp_path / "stubs.sh"
@@ -110,7 +112,7 @@ def deployment(tmp_path):
         curl() {
             case "$TEST_FAIL_HEALTH" in
                 legacy) cmp -s "$TEST_UNIT" "$TEST_HOME/legacy-unit" || return 22 ;;
-                candidate) [[ $(cat "$TEST_HOME/active") != "$TEST_RELEASE" ]] || return 22 ;;
+                candidate) [[ $(cat "$TEST_HOME/active") != "${TEST_RELEASE%/*}/$TEST_SHA" ]] || return 22 ;;
                 both) return 22 ;;
             esac
             echo '{"ok":true}'
@@ -124,17 +126,18 @@ def deployment(tmp_path):
         "BASH_ENV": str(stubs),
         "TEST_HOME": str(tmp_path),
         "TEST_REPO": str(REPO),
-        "TEST_SHA": SHA,
         "TEST_OLD_SHA": OLD_SHA,
         "TEST_RELEASE": str(release),
         "TEST_UNIT": str(unit),
     }
 
-    def deploy(target=SHA, *, fail_health="", ci="success", move_main="", block_restart=False, signal_lock=False):
+    def deploy(target=SHA, *args, main=SHA, fail_health="", ci="success", move_main="",
+               block_restart=False, signal_lock=False):
         return subprocess.run(
-            ["bash", script, target],
+            ["bash", script, target, *args],
             env={
                 **env,
+                "TEST_SHA": main,
                 "TEST_FAIL_HEALTH": fail_health,
                 "TEST_CI": ci,
                 "TEST_MOVE_MAIN": move_main,
@@ -225,22 +228,57 @@ def test_automatic_deploy_skips_commit_when_main_moves(older_preview, tmp_path, 
     assert (tmp_path / "active").read_text().strip() == str(release.with_name(OLD_SHA))
 
 
-def test_automatic_deploy_rolls_back_retries_and_skips_active_release(older_preview, tmp_path):
+def test_automatic_deploy_blocks_rolled_back_commit_and_deploys_new_main(older_preview, tmp_path):
     deploy, release, pause = older_preview
     active = tmp_path / "active"
     restarts = tmp_path / "restarts"
     failed = deploy("--auto", fail_health="candidate")
     assert failed.returncode != 0
     assert "Previous preview passed both health checks." in failed.stderr
+    assert f"Automatic preview deployment blocked for {SHA}" in failed.stderr
     assert active.read_text().strip() == str(release.with_name(OLD_SHA))
     assert not pause.exists()
-    assert restarts.read_text().splitlines() == ["restarted", "restarted"]
+    assert restarts.read_text().splitlines() == ["restarted"] * 2
 
-    assert deploy("--auto").returncode == 0
-    assert active.read_text().strip() == str(release)
+    for _ in range(2):
+        skipped = deploy("--auto", ci="error")
+        assert skipped.returncode == 0, skipped.stderr
+        assert f"Skipping blocked preview commit {SHA}" in skipped.stdout
+        assert active.read_text().strip() == str(release.with_name(OLD_SHA))
+        assert restarts.read_text().splitlines() == ["restarted"] * 2
+
+    newer = deploy("--auto", main=NEW_SHA)
+    assert newer.returncode == 0, newer.stderr
+    assert active.read_text().strip() == str(release.with_name(NEW_SHA))
     assert restarts.read_text().splitlines() == ["restarted"] * 3
-    assert deploy("--auto", ci="error").returncode == 0
+    assert deploy("--auto", main=NEW_SHA, ci="error").returncode == 0
+    assert f"Skipping blocked preview commit {SHA}" in deploy("--auto").stdout
     assert restarts.read_text().splitlines() == ["restarted"] * 3
+
+
+def test_operator_can_release_a_specific_commit_for_automatic_retry(older_preview, tmp_path):
+    deploy, release, _ = older_preview
+    assert deploy("--auto", fail_health="candidate").returncode != 0
+    assert deploy("--auto", main=NEW_SHA, fail_health="candidate").returncode != 0
+
+    assert deploy("--resume-auto").returncode == 0
+    assert f"Skipping blocked preview commit {SHA}" in deploy("--auto").stdout
+
+    resumed = deploy("--resume-auto", SHA)
+    assert resumed.returncode == 0, resumed.stderr
+    assert f"unblocked for {SHA}" in resumed.stdout
+    assert f"Skipping blocked preview commit {NEW_SHA}" in deploy("--auto", main=NEW_SHA).stdout
+
+    waiting = deploy("--auto", ci="queued")
+    assert waiting.returncode == 0, waiting.stderr
+    assert f"Waiting for successful main CI for {SHA}" in waiting.stdout
+    restarts = tmp_path / "restarts"
+    assert restarts.read_text().splitlines() == ["restarted"] * 4
+
+    retried = deploy("--auto")
+    assert retried.returncode == 0, retried.stderr
+    assert (tmp_path / "active").read_text().strip() == str(release)
+    assert restarts.read_text().splitlines() == ["restarted"] * 5
 
 
 def test_automatic_deploy_pauses_when_rollback_health_fails(older_preview, tmp_path):
@@ -249,6 +287,19 @@ def test_automatic_deploy_pauses_when_rollback_health_fails(older_preview, tmp_p
     assert failed.returncode != 0
     assert "Rollback failed" in failed.stderr
     assert "rollback health check failed" in pause.read_text()
+    assert deploy("--auto", ci="error").returncode == 0
+    assert (tmp_path / "restarts").read_text().splitlines() == ["restarted"] * 2
+
+
+def test_automatic_deploy_pauses_when_commit_block_cannot_be_saved(older_preview, tmp_path):
+    deploy, release, pause = older_preview
+    pause.with_name("auto-deploy.blocked").touch()
+
+    failed = deploy("--auto", fail_health="candidate")
+    assert failed.returncode != 0
+    assert "Previous preview passed both health checks." in failed.stderr
+    assert f"could not block preview commit {SHA}" in pause.read_text()
+    assert (tmp_path / "active").read_text().strip() == str(release.with_name(OLD_SHA))
     assert deploy("--auto", ci="error").returncode == 0
     assert (tmp_path / "restarts").read_text().splitlines() == ["restarted"] * 2
 
