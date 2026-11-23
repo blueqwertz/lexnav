@@ -99,6 +99,46 @@ Automatik bis zur manuellen Prüfung und Wiederaufnahme an. Der unabhängige
 Ausfallalarm bleibt im [eigenen Runbook](#ausfallalarm-für-die-tailnet-vorschau)
 beschrieben.
 
+### Kontodrosselung der Tailnet-Vorschau
+
+Die Vorschau verwendet Tailscale Serve auf Port 8443 ohne Funnel. Serve
+leitet auf den lokalen Webdienst weiter und ersetzt dabei
+`X-Forwarded-For` mit der Quelladresse aus seiner Tailnet-Verbindung.
+Geprüft für Serve 1.104.6.
+[Tailscale-Quellcode der installierten Version](https://github.com/tailscale/tailscale/blob/3b273a64cef3fe6d3d495afae7bb6a553344ce64/ipn/ipnlocal/serve.go#L1144-L1152).
+
+Die Vorschau-Unit aktiviert `LEXNAV_TAILSCALE_SERVE=1`. LexNav übernimmt
+genau eine gültige Tailnet-Adresse aus diesem Header, wenn der direkte
+Socket-Peer der IPv4-Loopback-Proxy ist. Bei fehlenden, mehrdeutigen oder
+ungültigen Angaben zählt die Socket-Adresse. Der Webdienst bleibt an
+IPv4-Loopback gebunden. Prozesse mit lokalem Zugriff auf den Backend-Port
+gehören zur Vertrauensgrenze. Vor einer Änderung an Listener, Proxy-Kette
+oder Serve-Konfiguration den Adressübergang erneut prüfen.
+
+Vor der Korrektur zählte der Webdienst die Loopback-Adresse des Proxys.
+Für weitergeleitete Tailnet-IPv6-Adressen verwendet er jetzt die volle
+Adresse, weil mehrere Geräte im selben /64 liegen können. Gezählt wird
+pro Quelladresse. IPv4 und IPv6 eines Geräts bilden eigene Schlüssel.
+Das gemeinsame Passkey-Limit für Optionen und Verifikation bleibt bei
+60 Anfragen pro Schlüssel und Stunde. Mit derselben Adresszuordnung
+zählen auch die IP-basierten WebSocket-Limits.
+
+Die Drosselgrenze nur in einer isolierten Umgebung mit temporären
+Testdaten prüfen. Für LEX-43 liefen zwei getrennte Tailscale-Testknoten
+über Serve 1.104.6 im HTTP-Modus und einen LexNav-Backend-Listener auf
+IPv4-Loopback. Serve lieferte für beide Knoten jeweils genau deren eigene
+Adresse. Beide erhielten je 60 erfolgreiche Passkey-Antworten und danach
+HTTP 429, jeweils über IPv4 und über IPv6 im selben /64. Mitgelieferte
+Adress-Header änderten den Schlüssel und die Drosselung nicht.
+
+Die Regressionstests prüfen die beiden Budgets, den Socket-Peer und den
+Proxy-Header. Für Betriebsnachweise nur Statuswerte und Zählerstände
+festhalten. Die Freigabe weiterer Testpersonen erfolgt separat.
+
+```bash
+uv run --locked --extra web pytest -q tests/test_passkeys.py::test_tailnet_passkey_rate_limit_per_device tests/test_web.py::test_tailnet_client_key
+```
+
 ### Freiwillige Fehlerberichte der Tailnet-Vorschau
 
 Das Vorschau-Deployment setzt `LEXNAV_ERROR_REPORTS=1`. Im übrigen Webbetrieb
