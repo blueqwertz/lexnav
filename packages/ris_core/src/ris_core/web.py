@@ -132,6 +132,7 @@ class Config:
     port: int = 8080
     allowed_origins: tuple[str, ...] = ()      # empty: Origin host must equal Host header
     proxy_hops: int = 0                        # trusted reverse proxies in front (X-Forwarded-For)
+    tailscale_serve: bool = False              # private Tailscale Serve on IPv4 loopback
     limit_anon_day: int = 200                  # requests per day and IP without account
     limit_account_day: int = 2000              # requests per day and account
     limit_exempt_read_ops: bool = False
@@ -165,6 +166,7 @@ class Config:
             port=_int("LEXNAV_PORT", 8080),
             allowed_origins=origins,
             proxy_hops=_int("LEXNAV_PROXY_HOPS", 0),
+            tailscale_serve=os.environ.get("LEXNAV_TAILSCALE_SERVE") == "1",
             limit_anon_day=_int("LEXNAV_LIMIT_ANON_DAY", 200),
             limit_account_day=_int("LEXNAV_LIMIT_ACCOUNT_DAY", 2000),
             limit_exempt_read_ops=os.environ.get("LEXNAV_LIMIT_EXEMPT_READ_OPS") == "1",
@@ -230,6 +232,10 @@ def make_shared_client(cfg: Config, inner: httpx.AsyncBaseTransport | None = Non
 
 
 # ---------------------------------------------------------------------- limits
+TAILSCALE_IPV4 = ipaddress.ip_network("100.64.0.0/10")
+TAILSCALE_IPV6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")
+
+
 def client_ip(conn: HTTPConnection, hops: int = 0) -> str:
     """Client address; behind ``hops`` trusted proxies the entry they appended to X-Forwarded-For
     (counted from the right, so a forged header on the left is ignored)."""
@@ -252,6 +258,25 @@ def ip_key(ip: str) -> str:
             return str(a.ipv4_mapped)
         return str(ipaddress.ip_network(f"{a}/64", strict=False).network_address)
     return str(a)
+
+
+def client_key(conn: HTTPConnection, cfg: Config) -> str:
+    if not cfg.tailscale_serve:
+        return ip_key(client_ip(conn, cfg.proxy_hops))
+    if conn.client and conn.client.host == "127.0.0.1":
+        # Serve replaces X-Forwarded-For with the tailnet source address. The preview
+        # backend is reachable only on loopback, within the trusted preview host.
+        forwarded = conn.headers.getlist("x-forwarded-for")
+        if len(forwarded) == 1 and "%" not in forwarded[0]:
+            try:
+                address = ipaddress.ip_address(forwarded[0])
+            except ValueError:
+                pass
+            else:
+                if address in TAILSCALE_IPV4 or address in TAILSCALE_IPV6:
+                    # Multiple tailnet devices can share a /64.
+                    return str(address)
+    return ip_key(client_ip(conn))
 
 
 class DailyLimiter:
@@ -395,7 +420,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     started = time.monotonic()
     errors = {"http": 0, "rpc": 0}
     conns = {"total": 0, "ip": defaultdict(int)}
-    accounts = (Accounts(cfg, lambda conn: ip_key(client_ip(conn, cfg.proxy_hops)))
+    accounts = (Accounts(cfg, lambda conn: client_key(conn, cfg))
                 if cfg.account_origin and resolve_account is None else None)
     reports = ErrorReports(cfg.data_dir) if cfg.error_reports and accounts else None
     report_limit = DailyLimiter()
@@ -457,7 +482,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
         if not origin_ok(ws):
             await ws.close(code=1008)
             return
-        ip = ip_key(client_ip(ws, cfg.proxy_hops))
+        ip = client_key(ws, cfg)
         if conns["total"] >= cfg.max_connections or conns["ip"][ip] >= cfg.max_connections_per_ip:
             await ws.close(code=1013)
             return
