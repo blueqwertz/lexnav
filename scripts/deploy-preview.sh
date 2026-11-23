@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-if (( $# > 1 )); then
-    echo "Usage: $0 [commit | --auto | --pause-auto | --resume-auto]" >&2
+if (( $# > 2 )) || { (( $# == 2 )) && [[ $1 != --resume-auto ]]; }; then
+    echo "Usage: $0 [commit | --auto | --pause-auto | --resume-auto [commit]]" >&2
     exit 2
 fi
 
@@ -28,17 +28,24 @@ exec 9>"$preview/deploy.lock"
 flock 9
 
 pause_file="$preview/auto-deploy.paused"
+blocked_dir="$preview/auto-deploy.blocked"
 pause_auto() {
     printf '%s\n' "$1" > "$pause_file"
     printf 'Automatic preview deployment paused: %s\n' "$1"
 }
 
-case ${1:-} in
+mode=${1:-}
+case $mode in
     --pause-auto)
         pause_auto "paused by operator"
         exit 0
         ;;
     --resume-auto)
+        if (( $# == 2 )); then
+            sha=$(git -C "$repo" rev-parse --verify --end-of-options "$2^{commit}")
+            rm -f -- "$blocked_dir/$sha"
+            printf 'Automatic preview deployment unblocked for %s.\n' "$sha"
+        fi
         rm -f -- "$pause_file"
         echo "Automatic preview deployment resumed."
         exit 0
@@ -76,9 +83,13 @@ require_green_main() {
     fi
 }
 
-if [[ ${1:-} == --auto ]]; then
+if [[ $mode == --auto ]]; then
     if [[ $release == "$previous" ]]; then
         echo "Preview already active: $sha"
+        exit 0
+    fi
+    if [[ -f "$blocked_dir/$sha" ]]; then
+        printf 'Skipping blocked preview commit %s after automatic rollback.\n' "$sha"
         exit 0
     fi
     require_green_main
@@ -168,6 +179,13 @@ cleanup() {
         echo "Deployment failed. Restoring $previous." >&2
         if restore_unit; then
             echo "Previous preview passed both health checks." >&2
+            if [[ $mode == --auto ]]; then
+                if mkdir -p -- "$blocked_dir" && touch -- "$blocked_dir/$sha"; then
+                    printf 'Automatic preview deployment blocked for %s after rollback.\n' "$sha" >&2
+                else
+                    pause_auto "could not block preview commit $sha after rollback"
+                fi
+            fi
         else
             echo "Rollback failed. Systemd configuration backups are in $scratch/previous." >&2
             pause_auto "rollback health check failed"
@@ -275,7 +293,7 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
             -p "IPAddressAllow=$allowed" -p IPAddressDeny=any \
             "$release/.venv/bin/python" "$egress_tool" tls
     fi
-    if [[ ${1:-} == --auto ]]; then
+    if [[ $mode == --auto ]]; then
         # Building and checking source connectivity can take longer than a CI push.
         require_green_main
         echo "Deploying green main commit $sha."
