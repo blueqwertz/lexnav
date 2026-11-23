@@ -6,6 +6,7 @@ import os
 import sqlite3
 
 import cbor2
+import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from starlette.testclient import TestClient
@@ -149,3 +150,30 @@ def test_passkey_rate_limit(tmp_path):
         for _ in range(60):
             assert post(client, "options", mode="login").status_code == 200
         assert post(client, "verify", challenge="invalid").status_code == 429
+
+
+@pytest.mark.parametrize(("first", "second"), [
+    ("100.64.0.1", "100.64.0.2"),
+    ("fd7a:115c:a1e0::1", "fd7a:115c:a1e0::2"),
+])
+def test_tailnet_passkey_rate_limit_per_device(tmp_path, monkeypatch, first, second):
+    monkeypatch.setenv("LEXNAV_TAILSCALE_SERVE", "1")
+    monkeypatch.setenv("LEXNAV_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LEXNAV_ACCOUNT_ORIGIN", ORIGIN)
+    monkeypatch.setenv("LEXNAV_PASSKEY_RP_ID", RP)
+    app = create_app(Config.from_env())
+    monkeypatch.setattr(app.state.accounts, "clock", lambda: 100 * 86400)
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 12000)) as client:
+        client.headers["x-forwarded-for"] = first
+        for _ in range(60):
+            assert post(client, "options", mode="login").status_code == 200
+        client.headers["forwarded"] = f'for="{second}"'
+        client.headers["x-real-ip"] = second
+        assert post(client, "verify", challenge="invalid").status_code == 429
+
+        client.headers["x-forwarded-for"] = second
+        for _ in range(60):
+            assert post(client, "options", mode="login").status_code == 200
+        assert post(client, "verify", challenge="invalid").status_code == 429
+        client.headers["x-forwarded-for"] = first
+        assert post(client, "options", mode="login").status_code == 429

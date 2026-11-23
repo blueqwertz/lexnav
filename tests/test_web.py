@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 import httpx
 import pytest
+from starlette.requests import HTTPConnection
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -376,6 +377,23 @@ def test_ip_key_and_forwarded_for():
         headers = {"x-forwarded-for": "6.6.6.6, 1.2.3.4"}
     assert web.client_ip(C, 0) == "10.0.0.1"
     assert web.client_ip(C, 1) == "1.2.3.4"          # the forged left entry is ignored
+
+
+@pytest.mark.parametrize(("peer", "values", "expected"), [
+    ("127.0.0.1", [b"100.64.0.1"], "100.64.0.1"),
+    ("127.0.0.1", [b"fd7a:115c:a1e0:0::1"], "fd7a:115c:a1e0::1"),
+    ("127.0.0.1", [], "127.0.0.1"),
+    ("127.0.0.1", [b"invalid"], "127.0.0.1"),
+    ("127.0.0.1", [b"192.0.2.5"], "127.0.0.1"),
+    ("127.0.0.1", [b"fd7a:115c:a1e0::1%test"], "127.0.0.1"),
+    ("127.0.0.1", [b"100.64.0.1, 100.64.0.2"], "127.0.0.1"),
+    ("127.0.0.1", [b"100.64.0.1", b"100.64.0.2"], "127.0.0.1"),
+    ("192.0.2.5", [b"100.64.0.1"], "192.0.2.5"),
+])
+def test_tailnet_client_key(peer, values, expected):
+    conn = HTTPConnection({"type": "http", "client": (peer, 12000),
+                           "headers": [(b"x-forwarded-for", value) for value in values]})
+    assert web.client_key(conn, Config(tailscale_serve=True, proxy_hops=1)) == expected
 
 
 def test_daily_limiter_resets_next_day():
