@@ -447,6 +447,36 @@ Vorschau nehmen.
   Aufbewahrung der Logs und Backups muss vor Nutzung mit echten Konten
   eingerichtet und in den Datenschutzhinweisen beschrieben sein.
 
+### Inhaltsfreie Betriebslogs der Tailnet-Vorschau
+
+Stand der aktiven Vorschau (geprüft am 2026-11-26, [LEX-37](/LEX/issues/LEX-37)):
+
+- **Wege der Logs.** `lexnav-preview.service` schreibt auf stderr ins
+  systemd-Journal (`LEXNAV_LOG=WARNING`, dazu die Zähler von
+  `LEXNAV_CACHE_LOG_INTERVAL` und `LEXNAV_SOURCE_LOG_INTERVAL`). Uvicorn-Zugriffslogs
+  und Tracebacks sind abgeschaltet. Tailscale Serve ist der Proxy und schreibt
+  nur Verbindungsmeldungen von `tailscaled` ins Journal (keine Pfade, keine Inhalte).
+  `ForwardToSyslog=yes` leitet das Journal zusätzlich an rsyslog (`/var/log/syslog`) weiter.
+- **Feste Einträge.** `HTTP-Anfrage fehlgeschlagen` (HTTP 5xx),
+  `rpc_error error_type=<Klasse> source=<Quelle|->` (jeder fehlgeschlagene RPC-Aufruf,
+  ohne Meldungstext, Anfragedaten oder Traceback) und
+  `<host> (<Quelle>) nicht erreichbar: <Ausnahmeklasse|HTTP-Status>`.
+- **Rotation und Aufbewahrung.** Journal: keine eigene Konfiguration, daher
+  journald-Standard (`SystemMaxUse` 10 % des Dateisystems, `SystemKeepFree` 15 %,
+  keine zeitliche Grenze). Stand: 99 MB seit 2026-11-22. rsyslog-Kopie: `logrotate`
+  wöchentlich, vier Rotationen, komprimiert (`/etc/logrotate.d/rsyslog`), also rund
+  fünf Wochen. Eine zeitliche Löschgrenze für das Journal (`MaxRetentionSec`) ist
+  noch nicht gesetzt und bleibt vor echten Konten offen.
+- **Betriebszugriff.** Nur per SSH über das Tailnet als `ubuntu` (Gruppe `adm`):
+  `sudo -n journalctl -u lexnav-preview -u tailscaled --no-pager` und
+  `/var/log/syslog*`. Ein anderer Weg ist nicht eingerichtet.
+- **Abnahme.** `cd apps/desktop && pnpm test:logs` startet eine isolierte Instanz mit
+  INFO-Logging und Wegwerfkonto (Passkey), durchläuft Suche und Dokumentöffnung und löst
+  HTTP-, RPC- und Quellenfehler aus. Der Lauf scheitert, wenn Suchbegriffe, Fehlertexte,
+  Adresse, Einladungstoken oder Anmeldebegriffe im Log stehen oder wenn feste Fehlercodes
+  und Quellenstatus fehlen. Der Proxy ist im isolierten Lauf nicht dabei; seine Meldungen
+  wurden am Live-Journal geprüft. Reale Konten und Verlaufsdaten bleiben unberührt.
+
 ### Cache-Trefferquote der Tailnet-Vorschau
 
 `LEXNAV_CACHE_LOG_INTERVAL=60` schreibt alle 60 Sekunden eine Zeile

@@ -108,6 +108,20 @@ pnpm exec playwright install chromium
 LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:error-reports
 ```
 
+## Browser-Abnahme der Betriebslogs
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der isolierte Server loggt auf
+INFO-Ebene mit Wegwerfkonto und synthetischen Werten. Der Lauf prüft, dass nach Suche,
+Dokumentöffnung und kontrollierten HTTP-, RPC- und Quellenfehlern keine Suchbegriffe,
+Fehlertexte oder Zugangswerte im Log stehen, feste Fehlercodes aber sichtbar bleiben.
+Aktive Rotation und Zugriffe: [Betriebshandbuch](docs/WEB-OPERATIONS.md#inhaltsfreie-betriebslogs-der-tailnet-vorschau).
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+pnpm test:logs
+```
+
 ## Browser-Abnahme der Web-Hilfe
 
 Nach dem Web-Build im Desktop-Verzeichnis ausführen. Headless-Chromium prüft
