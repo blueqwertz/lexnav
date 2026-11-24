@@ -455,3 +455,31 @@ async def test_source_parallel_cap_includes_streamed_responses():
             assert await first.aread() == b"body"
         assert (await asyncio.wait_for(second, timeout=1)).content == b"body"
         assert second_started.is_set()
+
+
+def test_rpc_errors_log_only_fixed_codes(tmp_path, monkeypatch, caplog):
+    secret = "synthetic-lex37-query"
+    caplog.set_level("INFO", logger="ris_core")
+
+    def source_failure(request):
+        raise httpx.ConnectError(secret, request=request)
+
+    async def boom(self, op, data, emit):
+        if op == "hello":
+            return {}
+        if data.get("query") == "source":
+            raise net.SourceUnavailable("RIS", secret)
+        raise RuntimeError(secret)
+
+    app = app_for(tmp_path, handler=source_failure)
+    with TestClient(app) as client:
+        with connect(client) as ws:
+            rpc = Rpc(ws)
+            monkeypatch.setattr("ris_core.bridge.Bridge.dispatch", boom)
+            assert rpc.call("search", query=secret)["error_type"] == "RuntimeError"
+            reply = rpc.call("search", query="source")
+            assert reply["error_type"] == "SourceUnavailable" and secret not in json.dumps(reply)
+    assert secret not in caplog.text
+    lines = [m for m in caplog.messages if m.startswith("rpc_error")]
+    assert "rpc_error error_type=RuntimeError source=-" in lines
+    assert "rpc_error error_type=SourceUnavailable source=RIS" in lines
