@@ -475,8 +475,13 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                                  connections=conns["total"], errors=errors,
                                  sources=source_metrics(sorted(set(net.SOURCES.values())))))
 
-    def rpc_error():
+    def rpc_error(exc: BaseException | None = None):
         errors["rpc"] += 1
+        if exc is not None:
+            # Fixed codes only: never the message, request data or traceback.
+            src = exc if isinstance(exc, net.SourceUnavailable) else exc.__cause__
+            log.warning("rpc_error error_type=%s source=%s", type(exc).__name__,
+                        src.source if isinstance(src, net.SourceUnavailable) else "-")
 
     async def rpc(ws: WebSocket):
         if not origin_ok(ws):

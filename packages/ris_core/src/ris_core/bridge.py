@@ -1064,7 +1064,7 @@ async def serve(reader_stream, write_line, bridge: Bridge | None = None, *, on_e
             pass
         except Exception as exc:  # noqa: BLE001 – every error goes back to the client
             if on_error is not None:
-                on_error()
+                on_error(exc)
             reply = dict(id=rid, error=str(exc) or type(exc).__name__, error_type=type(exc).__name__)
             src = exc if isinstance(exc, SourceUnavailable) else exc.__cause__
             if isinstance(src, SourceUnavailable):
