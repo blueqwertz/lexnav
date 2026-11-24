@@ -107,6 +107,8 @@ obsolete=(logging.conf release-lex15.conf zz-lex17-search-read.conf)
 egress_tool="$release/scripts/preview-egress.py"
 backup_unit=lexnav-preview-backup.service
 backup_timer=lexnav-preview-backup.timer
+storage_unit=lexnav-preview-storage.service
+storage_timer=lexnav-preview-storage.timer
 scratch=$(mktemp -d "$preview/.deploy.XXXXXXXX")
 changing_unit=0
 created_release=0
@@ -151,6 +153,23 @@ configure_backup() {
         sudo -n systemctl daemon-reload
     fi
     sudo -n systemctl enable --now "$backup_timer"
+    configure_storage_check
+}
+
+configure_storage_check() {
+    local template="$release/ops/preview/$storage_unit.in"
+    local link="$preview/backup-release"
+    [[ -f $template ]] || return 0
+    sed "s|@SCRIPT@|$link/scripts/preview-storage.py|g" "$template" > "$scratch/$storage_unit"
+    cp -- "$release/ops/preview/$storage_timer" "$scratch/$storage_timer"
+    if ! cmp -s "$scratch/$storage_unit" "$system_units/$storage_unit" ||
+        ! cmp -s "$scratch/$storage_timer" "$system_units/$storage_timer"; then
+        systemd-analyze verify "$scratch/$storage_unit" "$scratch/$storage_timer"
+        write_config "$scratch/$storage_unit" "$system_units/$storage_unit"
+        write_config "$scratch/$storage_timer" "$system_units/$storage_timer"
+        sudo -n systemctl daemon-reload
+    fi
+    sudo -n systemctl enable --now "$storage_timer"
 }
 
 restore_config() {

@@ -1,0 +1,12 @@
+[Unit]
+Description=Check free storage of the LexNav Tailnet preview
+
+[Service]
+Type=oneshot
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadOnlyPaths=/var/lib/lexnav-preview /var/backups/lexnav-preview
+ExecStart=/usr/bin/python3 -I @SCRIPT@ --releases /home/ubuntu/.local/share/lexnav-preview/releases
