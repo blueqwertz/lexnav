@@ -109,6 +109,8 @@ backup_unit=lexnav-preview-backup.service
 backup_timer=lexnav-preview-backup.timer
 storage_unit=lexnav-preview-storage.service
 storage_timer=lexnav-preview-storage.timer
+cert_unit=lexnav-preview-cert.service
+cert_timer=lexnav-preview-cert.timer
 scratch=$(mktemp -d "$preview/.deploy.XXXXXXXX")
 changing_unit=0
 created_release=0
@@ -170,6 +172,23 @@ configure_storage_check() {
         sudo -n systemctl daemon-reload
     fi
     sudo -n systemctl enable --now "$storage_timer"
+    configure_cert_check
+}
+
+configure_cert_check() {
+    local template="$release/ops/preview/$cert_unit.in"
+    local link="$preview/backup-release"
+    [[ -f $template ]] || return 0
+    sed "s|@SCRIPT@|$link/scripts/preview-cert.py|g" "$template" > "$scratch/$cert_unit"
+    cp -- "$release/ops/preview/$cert_timer" "$scratch/$cert_timer"
+    if ! cmp -s "$scratch/$cert_unit" "$system_units/$cert_unit" ||
+        ! cmp -s "$scratch/$cert_timer" "$system_units/$cert_timer"; then
+        systemd-analyze verify "$scratch/$cert_unit" "$scratch/$cert_timer"
+        write_config "$scratch/$cert_unit" "$system_units/$cert_unit"
+        write_config "$scratch/$cert_timer" "$system_units/$cert_timer"
+        sudo -n systemctl daemon-reload
+    fi
+    sudo -n systemctl enable --now "$cert_timer"
 }
 
 restore_config() {

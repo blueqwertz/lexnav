@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the TLS certificate of the LexNav Tailnet preview
+
+[Service]
+Type=oneshot
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+NoNewPrivileges=yes
+ExecStart=/usr/bin/python3 -I @SCRIPT@
