@@ -111,6 +111,8 @@ storage_unit=lexnav-preview-storage.service
 storage_timer=lexnav-preview-storage.timer
 cert_unit=lexnav-preview-cert.service
 cert_timer=lexnav-preview-cert.timer
+cleanup_unit=lexnav-preview-cleanup.service
+cleanup_timer=lexnav-preview-cleanup.timer
 scratch=$(mktemp -d "$preview/.deploy.XXXXXXXX")
 changing_unit=0
 created_release=0
@@ -189,6 +191,23 @@ configure_cert_check() {
         sudo -n systemctl daemon-reload
     fi
     sudo -n systemctl enable --now "$cert_timer"
+    configure_cleanup
+}
+
+configure_cleanup() {
+    local template="$release/ops/preview/$cleanup_unit.in"
+    local link="$preview/backup-release"
+    [[ -f $template ]] || return 0
+    sed "s|@SCRIPT@|$link/scripts/preview-cleanup.py|g" "$template" > "$scratch/$cleanup_unit"
+    cp -- "$release/ops/preview/$cleanup_timer" "$scratch/$cleanup_timer"
+    if ! cmp -s "$scratch/$cleanup_unit" "$system_units/$cleanup_unit" ||
+        ! cmp -s "$scratch/$cleanup_timer" "$system_units/$cleanup_timer"; then
+        systemd-analyze verify "$scratch/$cleanup_unit" "$scratch/$cleanup_timer"
+        write_config "$scratch/$cleanup_unit" "$system_units/$cleanup_unit"
+        write_config "$scratch/$cleanup_timer" "$system_units/$cleanup_timer"
+        sudo -n systemctl daemon-reload
+    fi
+    sudo -n systemctl enable --now "$cleanup_timer"
 }
 
 configure_watchdog() {
