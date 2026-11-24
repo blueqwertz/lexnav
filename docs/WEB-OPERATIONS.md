@@ -234,6 +234,52 @@ wird nach dem Test entfernt.
 )
 ```
 
+### Speicherreserve der Tailnet-Vorschau
+
+`lexnav-preview-storage.timer` startet alle sechs Stunden (00:15, 06:15, 12:15,
+18:15 UTC) `lexnav-preview-storage.service`. Der Dienst läuft schreibgeschützt
+und ohne Netz und führt `scripts/preview-storage.py` aus. Das Skript misst mit
+`statvfs` den freien Platz der Dateisysteme für App-Daten
+(`/var/lib/lexnav-preview`), Sicherungen (`/var/backups/lexnav-preview`) und
+Releases (`~/.local/share/lexnav-preview/releases`). Es schreibt nichts und
+löscht nichts. Der Auslieferungsdienst installiert Dienst und Timer mit der
+Sicherung. Meldeort ist das systemd-Journal des Dienstes; ein Zustand außer `OK`
+beendet den Dienst mit Fehlercode und erscheint in `systemctl --failed`. Die
+Zeile enthält nur Pfadnamen, freie MiB und Prozent.
+
+| Zustand | Bedingung (je Dateisystem) | Exitcode |
+| --- | --- | --- |
+| `OK` | frei ≥ 3 GiB und ≥ 12 % | 0 |
+| `WARN` | frei < 3 GiB oder < 12 % | 1 |
+| `CRIT` | frei < 1,5 GiB oder < 6 % | 2 |
+| `UNKNOWN` | Pfad oder Messwert nicht lesbar | 3 |
+
+Begründung der Grenzen: Ein Release-Bau braucht etwa 1 GiB Arbeitsplatz, jedes
+behaltene Release rund 0,2 GiB (drei Releases ≈ 0,6 GiB), und Sicherung sowie
+SQLite-Kopie brauchen etwa das Doppelte der größten Datenbank (heute 17 MB).
+3 GiB lassen einen Bau samt Sicherung mit Reserve zu; 1,5 GiB ist die
+Untergrenze für einen einzelnen Bau. Die Prozentgrenzen fangen kleine
+Datenträger ab. Bei mehreren Messwerten gilt der schlechteste, wobei `CRIT` vor
+`UNKNOWN` vor `WARN` steht.
+
+Vorgehen bei `WARN`: innerhalb eines Werktags Platz schaffen (Journal mit
+`journalctl --vacuum-size=500M`, Docker-Reste, `/tmp`, Releases außer den
+behaltenen). Bei `CRIT` sofort handeln und die Auslieferung nicht anstoßen,
+bevor wieder Platz frei ist. Sicherungen nicht von Hand löschen; die
+Aufbewahrung räumt der Sicherungsdienst. Bei `UNKNOWN` Pfad und Rechte prüfen.
+
+```bash
+python3 -I ~/.local/share/lexnav-preview/backup-release/scripts/preview-storage.py \
+  --releases ~/.local/share/lexnav-preview/releases   # Backups: sudo -n davor
+sudo -n systemctl start lexnav-preview-storage.service
+sudo -n journalctl -u lexnav-preview-storage.service -n 5 --no-pager
+systemctl list-timers lexnav-preview-storage.timer --all
+uv run --locked --extra web pytest -q tests/test_preview_storage.py
+```
+
+Die Tests ersetzen `statvfs` durch Testwerte für ausreichende, knappe und
+kritische Reserve sowie für einen fehlenden Pfad. Sie füllen keinen Datenträger.
+
 ### Wiederherstellungsprobe im Browser
 
 `pnpm test:restore` (siehe `AGENTS.md`) prüft, dass wiederhergestellte Daten in
