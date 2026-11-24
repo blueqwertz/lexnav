@@ -280,6 +280,54 @@ uv run --locked --extra web pytest -q tests/test_preview_storage.py
 Die Tests ersetzen `statvfs` durch Testwerte für ausreichende, knappe und
 kritische Reserve sowie für einen fehlenden Pfad. Sie füllen keinen Datenträger.
 
+### Zertifikatsablauf der Tailnet-Vorschau
+
+`lexnav-preview-cert.timer` startet alle sechs Stunden (00:45, 06:45, 12:45,
+18:45 UTC) `lexnav-preview-cert.service`. Der Dienst läuft schreibgeschützt und
+führt `scripts/preview-cert.py` aus. Das Skript baut zur tatsächlich
+ausgelieferten Adresse (`https://preview.example.ts.net:8443`) einen TLS-
+Handshake auf, prüft Vertrauenskette und Hostnamen mit dem Systemspeicher und
+liest das Ablaufdatum des ausgelieferten Zertifikats. Es sendet keine HTTP-
+Anfrage, ändert keine TLS-Konfiguration und liest keine Schlüssel. Der
+Auslieferungsdienst installiert Dienst und Timer zusammen mit der Sicherung.
+Meldeort ist das systemd-Journal des Dienstes; ein Zustand außer `OK` beendet
+den Dienst mit Fehlercode und erscheint in `systemctl --failed`. Die Zeile
+enthält nur Hostname, Ablaufdatum und Resttage. Der unabhängige
+Erreichbarkeitsalarm bleibt bei [LEX-32](/LEX/issues/LEX-32).
+
+| Zustand | Bedingung | Exitcode |
+| --- | --- | --- |
+| `OK` | gültige Kette und Hostname, Rest ≥ 14 Tage | 0 |
+| `WARN` | Rest < 14 Tage | 1 |
+| `CRIT` | Rest < 5 Tage, abgelaufen, Kette nicht vertrauenswürdig oder Hostname passt nicht | 2 |
+| `UNKNOWN` | Endpunkt nicht erreichbar oder keine HTTPS-Adresse | 3 |
+
+Begründung der Warnfrist: Tailscale-Zertifikate sind Let's-Encrypt-Zertifikate
+mit 90 Tagen Laufzeit, `tailscaled` erneuert sie rund 30 Tage vor Ablauf. Bei
+weniger als 14 Tagen Rest ist die Erneuerung seit über zwei Wochen
+fehlgeschlagen. Das lässt noch zwei Prüfwochen für die Behebung. Unter 5 Tagen
+bleibt kein Wochenende mehr Puffer. Bei sechsstündigem Takt wird ein Problem
+spätestens nach einem Tag gemeldet.
+
+Vorgehen bei `WARN`: innerhalb eines Werktags `tailscale status`,
+`journalctl -u tailscaled` und `tailscale serve status` prüfen (HTTPS-
+Zertifikate in der Tailnet-Admin-Konsole aktiviert, Serve aktiv, Host online).
+Bei `CRIT` sofort handeln, da Browser die Vorschau bald oder bereits ablehnen.
+Bei `UNKNOWN` zuerst `/health` und `lexnav-preview.service` prüfen. Danach den
+Dienst erneut starten und das Ergebnis im Journal bestätigen.
+
+```bash
+python3 -I ~/.local/share/lexnav-preview/backup-release/scripts/preview-cert.py
+sudo -n systemctl start lexnav-preview-cert.service
+sudo -n journalctl -u lexnav-preview-cert.service -n 5 --no-pager
+systemctl list-timers lexnav-preview-cert.timer --all
+uv run --locked --extra web pytest -q tests/test_preview_cert.py
+```
+
+Die Tests starten lokale TLS-Server mit eigener Test-CA für gültiges
+Zertifikat, nahen und überschrittenen Ablauf, falschen Hostnamen, fremde Kette
+und nicht erreichbaren Port. Sie berühren die aktive TLS-Konfiguration nicht.
+
 ### Wiederherstellungsprobe im Browser
 
 `pnpm test:restore` (siehe `AGENTS.md`) prüft, dass wiederhergestellte Daten in
