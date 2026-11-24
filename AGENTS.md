@@ -123,6 +123,22 @@ LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:help
 Mit `LEXNAV_TEST_URL=https://preview.example.ts.net:8443` prüft derselbe Lauf
 die Vorschau mit Live-Quellen. Die Bilder nach dem Anhängen an das Issue entfernen.
 
+## Browser-Abnahme der Wiederherstellung
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der Lauf startet eine
+isolierte Instanz, legt für zwei synthetische Konten je zwei Projekte an,
+sichert die Daten mit `scripts/preview-backup.py`, stellt sie in ein neues
+Verzeichnis wieder her und startet dort eine frische Instanz. Beide Konten
+melden sich per Passkey an und müssen genau ihre eigenen Projekte sehen.
+Fehlende oder fremde Projekte beenden den Lauf mit Fehler. Die Testdaten werden
+automatisch entfernt, die Live-Daten der Vorschau bleiben unberührt.
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:restore
+```
+
 ## Kontoabnahme in der Vorschau
 
 Die [Einladung für ein neues Wegwerfkonto](docs/passkeys-tailnet.md#einladung-und-wiederherstellung)

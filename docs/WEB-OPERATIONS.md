@@ -234,6 +234,23 @@ wird nach dem Test entfernt.
 )
 ```
 
+### Wiederherstellungsprobe im Browser
+
+`pnpm test:restore` (siehe `AGENTS.md`) prüft, dass wiederhergestellte Daten in
+der laufenden App nutzbar sind. Ablauf: Quellinstanz mit eigenem Datenverzeichnis
+und zwei synthetischen Konten (`lexnav-restore-<a|b>-<kennung>@example.invalid`),
+Passkey-Einladung, je zwei Projekte im Browser anlegen, `preview-backup.py backup`,
+Quellinstanz stoppen, `preview-backup.py restore` in ein neues Verzeichnis
+(`integrity_check`), frische Instanz auf neuem Port starten, beide Konten mit dem
+gesicherten Passkey anmelden und die Projektliste prüfen. Jedes Konto muss
+genau seine zwei Projekte sehen und keines des anderen Kontos.
+
+Prüfbeleg ist die Ausgabe mit den `OK`-Zeilen (Datenbankzahl, Konten, Projektnamen)
+samt Bildern der beiden Anmeldungen. Es werden nur Wegwerfdaten in `/tmp`
+verwendet; das Skript löscht sie am Ende. Die Live-Daten der Vorschau und das
+Verzeichnis unter `/var/backups` bleiben unberührt. Headless-Chromium mit
+virtuellem Authenticator; ein echtes Gerät ist dafür nicht nötig.
+
 ## Docker/Caddy für späteres Staging und Produktion
 
 Das Compose-Staging auf dem Arbeitsserver ist außer Betrieb. Die Container
