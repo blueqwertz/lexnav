@@ -191,6 +191,22 @@ configure_cert_check() {
     sudo -n systemctl enable --now "$cert_timer"
 }
 
+configure_watchdog() {
+    local template="$release/ops/preview/lexnav-preview-watchdog.service.in"
+    local wd_unit=lexnav-preview-watchdog.service wd_timer=lexnav-preview-watchdog.timer
+    [[ -f $template ]] || return 0
+    sed "s|@SCRIPT@|$preview/backup-release/scripts/preview-watchdog.sh|g" "$template" > "$scratch/$wd_unit"
+    cp -- "$release/ops/preview/$wd_timer" "$scratch/$wd_timer"
+    if ! cmp -s "$scratch/$wd_unit" "$system_units/$wd_unit" ||
+        ! cmp -s "$scratch/$wd_timer" "$system_units/$wd_timer"; then
+        systemd-analyze verify "$scratch/$wd_unit" "$scratch/$wd_timer"
+        write_config "$scratch/$wd_unit" "$system_units/$wd_unit"
+        write_config "$scratch/$wd_timer" "$system_units/$wd_timer"
+        sudo -n systemctl daemon-reload
+    fi
+    sudo -n systemctl enable --now "$wd_timer"
+}
+
 restore_config() {
     local target=$1 snapshot="$scratch/previous/${1##*/}"
     if [[ -f $snapshot ]]; then
@@ -373,6 +389,7 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
 fi
 created_release=0
 configure_backup
+configure_watchdog
 
 # The legacy rollback still needs this package until the first healthy cutover.
 if [[ -e "$legacy_patch" ]]; then
