@@ -633,3 +633,59 @@ erreichbaren Vorschau sind folgende Punkte für den konkreten Zielhost zu belege
 | Alarmziel | Verantwortliche Person benennt Kanal oder Bereitschaft und bestätigt den Testeingang vom unabhängigen Monitor. Kontrollierten Ausfall und Wiederanlauf am tatsächlichen Ziel testen. |
 | DNS und TLS | Freigegebenen Staging-Namen auflösen und öffentlich vertrauenswürdiges Zertifikat prüfen. Für das Produktionsprofil `app.<domain>` und eine ACME-Kontaktadresse setzen. Caddy braucht für die TLS-ALPN-Challenge öffentlich erreichbares TCP 443. |
 | Betrieb | Freigegebenen SMTP-Relay, tägliche Backup-Ausführung, geschützten Speicher, Aufbewahrungsfristen und Wiederherstellung auf dem Zielhost bestätigen. Produktion erst nach der gesonderten Launchfreigabe ausrollen. |
+### Lokaler Wächter der Tailnet-Vorschau
+
+`lexnav-preview-watchdog.timer` startet zwei Minuten nach dem Boot und eine
+Minute nach jedem abgeschlossenen Lauf `scripts/preview-watchdog.sh check`
+([LEX-51](/LEX/issues/LEX-51)). Das Skript fragt
+`http://127.0.0.1:18711/health` ab und erwartet `ok: true`. Es prüft bei
+Misserfolg zweimal im Abstand von 5 Sekunden. Bleibt `/health` aus, startet es
+`lexnav-preview.service` neu, wartet bis zu 30 Sekunden auf eine gesunde
+Antwort und wiederholt den Neustart höchstens zweimal. Läuft gerade ein
+Deployment (`deploy.lock` gehalten), greift der Wächter nicht ein. Der Dienst
+läuft als root, damit `systemctl restart` ohne Passwort funktioniert.
+`scripts/deploy-preview.sh` installiert und aktiviert Units und Timer; die
+Skriptpfade zeigen auf den aktiven Release.
+
+Das Journal des Dienstes `lexnav-preview-watchdog.service` enthält nur
+inhaltsfreie Zeilen ohne Suchbegriffe oder Nutzerdaten:
+
+```text
+lexnav-watchdog event=outage result=recovered attempts=1
+lexnav-watchdog event=outage result=failed attempts=2
+lexnav-watchdog event=skipped reason=deploy
+```
+
+`attempts` zählt die Neustarts. Gesunde Läufe schreiben nichts
+(`LEXNAV_WATCHDOG_LOG_OK=1` aktiviert eine Zeile je Prüfung). Bei `failed`
+endet der Lauf mit Fehlercode und der Dienst steht in `systemctl --failed`.
+
+Ausfälle der letzten 24 Stunden für den Tagesbericht:
+
+```bash
+scripts/preview-watchdog.sh report
+```
+
+Die Ausgabe zeigt die Journalzeilen mit Zeitstempel und am Ende
+`Ausfaelle: <Anzahl>, davon nicht behoben: <Anzahl>`. Ohne Ausfall steht dort
+`Keine Ausfaelle seit '24 hours ago'.` Das Journal braucht Leserechte
+(Gruppe `systemd-journal` oder `sudo -n`). `LEXNAV_WATCHDOG_SINCE` ändert den
+Zeitraum.
+
+Konfiguration über Umgebungsvariablen, bei Bedarf per Drop-in
+(`systemctl edit lexnav-preview-watchdog.service`): `LEXNAV_WATCHDOG_URL`,
+`LEXNAV_WATCHDOG_SERVICE`, `LEXNAV_WATCHDOG_CHECKS`,
+`LEXNAV_WATCHDOG_CHECK_DELAY`, `LEXNAV_WATCHDOG_RESTARTS`,
+`LEXNAV_WATCHDOG_RECOVERY_WAIT`, `LEXNAV_WATCHDOG_LOCK`.
+
+Isolierte Probe ohne Eingriff in die echte Vorschau: ein Wegwerf-Dienst
+(`python3 -m http.server` mit einer `health`-Datei) wird gestoppt und der
+Wächter per `systemd-run --wait --unit=lexnav-wdtest-watchdog` mit
+`LEXNAV_WATCHDOG_URL` und `LEXNAV_WATCHDOG_SERVICE` auf diesen Dienst
+gerichtet. Erwartet werden Neustart, `result=recovered attempts=1` im Journal
+und eine gesunde Antwort danach. `tests/test_preview_watchdog.py` deckt
+Neustart, Misserfolg, Deployment-Sperre und den Bericht ab. Der Wächter
+erkennt keinen Ausfall des ganzen Hosts oder des Tailnet-Zugangs. Dafür bleibt
+der [unabhängige Alarm](#ausfallalarm-für-die-tailnet-vorschau) (LEX-32)
+zuständig.
+
