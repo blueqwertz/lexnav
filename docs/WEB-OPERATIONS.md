@@ -280,6 +280,49 @@ uv run --locked --extra web pytest -q tests/test_preview_storage.py
 Die Tests ersetzen `statvfs` durch Testwerte für ausreichende, knappe und
 kritische Reserve sowie für einen fehlenden Pfad. Sie füllen keinen Datenträger.
 
+### Wochenwartung des Speichers der Tailnet-Vorschau
+
+Die [Speicherreserve-Prüfung](#speicherreserve-der-tailnet-vorschau) meldet nur.
+`lexnav-preview-cleanup.timer` startet sonntags 03:30 UTC
+`lexnav-preview-cleanup.service` (Benutzer `ubuntu`, `ProtectSystem=strict`,
+beschreibbar nur `/tmp` und das Vorschau-Verzeichnis, ohne Netz) und führt
+`scripts/preview-cleanup.py` aus. Der Dienst überspringt den Lauf, solange eine
+Auslieferung die `deploy.lock` hält. Die Auslieferung installiert Dienst und Timer.
+
+Entfernt wird ausschließlich LexNav-Eigenes:
+
+| Ziel | Regel |
+| --- | --- |
+| `/tmp/lexnav-*` | eigener Benutzer, älter als 24 h (`--min-age-hours`), Symlinks werden gelöscht, nie verfolgt |
+| `~/.local/share/lexnav-preview/.deploy.*` | liegengebliebene Auslieferungs-Arbeitsverzeichnisse, älter als 24 h |
+| `releases/<40-Hex-SHA>` | alles außer den drei jüngsten und dem Ziel von `backup-release` |
+| Docker | beendete Container und ungenutzte Images, deren Name mit `lexnav` beginnt |
+
+Alles andere (andere Präfixe, fremde Docker-Objekte, Daten, Sicherungen, Journal)
+bleibt unberührt. Ist Docker nicht erreichbar, steht `docker=skipped` im Journal.
+
+Journal (`journalctl -u lexnav-preview-cleanup.service`): eine Kopfzeile
+`storage-cleanup before=X% after=Y% limit=75% removed=N freed=M MiB`, dann je
+entferntem Eintrag eine Zeile (Art, Name, Größe), keine Inhalte. Liegt die
+Belegung des Wurzeldateisystems nach dem Aufräumen über 75 %, folgt eine
+Zeile `WARNING` (Journal-Priorität warning) und der Dienst endet mit Exitcode 1;
+er erscheint in `systemctl --failed` und im Tagesbericht. Dann von Hand Platz
+schaffen (Journal `--vacuum-size`, große fremde Arbeitsverzeichnisse prüfen),
+fremde Dateien nur nach Rücksprache mit dem Eigentümer.
+
+```bash
+python3 -I ~/.local/share/lexnav-preview/backup-release/scripts/preview-cleanup.py --dry-run
+sudo -n systemctl start lexnav-preview-cleanup.service
+sudo -n journalctl -u lexnav-preview-cleanup.service -n 20 --no-pager
+systemctl list-timers lexnav-preview-cleanup.timer --all
+uv run --locked --extra web pytest -q tests/test_preview_cleanup.py
+```
+
+Die Tests legen in einem isolierten Verzeichnis LexNav-Reste neben fremden
+Dateien, Look-alikes, einem Symlink nach außen und einem festgehaltenen Release
+an und belegen, dass nur die LexNav-Reste verschwinden. Ein Fake-`docker`
+belegt dasselbe für Container und Images.
+
 ### Zertifikatsablauf der Tailnet-Vorschau
 
 `lexnav-preview-cert.timer` startet alle sechs Stunden (00:45, 06:45, 12:45,

@@ -258,4 +258,10 @@ Die gezielte Freigabe im Betriebs-Checkout erfolgt mit
   Headless-Browser- sowie Renderer-Tests als solche kennzeichnen.
 - Quellcode bleibt im Repo. Die versionierten Releases baut das Deployment aus
   Git-Commits. Konfiguration erfolgt über Umgebungsvariablen.
-- Temporäre Dateien und Verzeichnisse unter `/tmp` nach der Arbeit entfernen.
+- Temporäre Dateien und Verzeichnisse unter `/tmp` am Ende jeder Aufgabe löschen
+  (auch bei Abbruch). Arbeitsverzeichnisse immer als `/tmp/lexnav-<kennung>-XXXX`
+  anlegen und mit `trap 'rm -rf -- "$dir"' EXIT` absichern; nur dieses Präfix
+  erkennt die Wochenwartung als LexNav-eigen. Fremde Dateien nie anfassen.
+  Zum Nachräumen: `python3 -I scripts/preview-cleanup.py --dry-run --min-age-hours 0`
+  zeigen, ohne `--dry-run` löschen. Der Speicher soll unter 75 % bleiben
+  ([Wochenwartung](docs/WEB-OPERATIONS.md#wochenwartung-des-speichers-der-tailnet-vorschau)).
