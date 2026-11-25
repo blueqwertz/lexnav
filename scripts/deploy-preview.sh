@@ -226,6 +226,20 @@ configure_watchdog() {
     sudo -n systemctl enable --now "$wd_timer"
 }
 
+configure_journal_retention() {
+    local source="$release/ops/preview/journald-lexnav.conf"
+    local dir=/etc/systemd/journald.conf.d target=/etc/systemd/journald.conf.d/zz-lexnav-retention.conf
+    [[ -f $source ]] || return 0
+    if ! cmp -s "$source" "$target"; then
+        sudo -n install -d -o root -g root -m 0755 "$dir"
+        write_config "$source" "$target"
+        sudo -n systemctl restart systemd-journald
+    fi
+    # Fail loudly if the effective journald configuration lacks the limit.
+    systemd-analyze cat-config systemd/journald.conf 2>/dev/null |
+        grep -Eq '^MaxRetentionSec=30day$'
+}
+
 restore_config() {
     local target=$1 snapshot="$scratch/previous/${1##*/}"
     if [[ -f $snapshot ]]; then
@@ -409,6 +423,7 @@ fi
 created_release=0
 configure_backup
 configure_watchdog
+configure_journal_retention
 
 # The legacy rollback still needs this package until the first healthy cutover.
 if [[ -e "$legacy_patch" ]]; then
