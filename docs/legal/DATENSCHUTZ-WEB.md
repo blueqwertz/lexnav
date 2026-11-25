@@ -26,3 +26,8 @@ nur Hashwerte der Anmelde- und Sitzungstoken.
 Markierungen, Projekte, Watchlist, Verlauf und Einstellungen werden je Konto gespeichert.
 Im Kontomenü kannst du die Nutzerdaten exportieren, dich abmelden und dein Konto mit seinen
 gespeicherten Nutzerdaten löschen.
+
+Der Server schreibt Betriebsprotokolle ohne Suchbegriffe, Dokumentinhalte oder Kontodaten
+(nur Fehlerklassen, Quellenstatus und Zähler). Sie liegen im Systemprotokoll des Servers und
+werden nach 30 Tagen automatisch gelöscht; eine Kopie im Syslog des Servers rotiert
+spätestens nach 35 Tagen aus. Zugriff hat nur der Betrieb.
