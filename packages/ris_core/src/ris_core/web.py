@@ -57,6 +57,8 @@ from . import net
 from .accounts import Accounts, Connection, page
 from .bridge import PROTOCOL, VERSION, Bridge, serve
 from .error_reports import BROWSER_EVENTS, ErrorReports
+from .licensing import PRO_KINDS, Licenses, ProRequired
+from .query import parse
 from .service import Navigator
 from .store import Store
 from .useragent import USER_AGENT
@@ -76,7 +78,7 @@ WEB_OPS = (
     "item_open", "item_move", "item_copy", "context", "record_position", "norm_info",
     "norm_history", "norm_version", "norm_diff", "law_at", "judikatur", "watch_add",
     "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
-    "sources", "data_export", "data_import",
+    "sources", "data_export", "data_import", "plan",
 )
 
 # Client-writable settings (UI state). Everything else ("pos:…", "doc:…", "project") is written by
@@ -102,6 +104,7 @@ READ_OPS = frozenset({
 MSG_ACCOUNT = "Dafür braucht es ein kostenloses Konto."
 MSG_DAY_ANON = "Tageslimit ohne Konto erreicht – mit kostenlosem Konto weiterarbeiten."
 MSG_DAY_ACCOUNT = "Tageslimit erreicht – bitte morgen wieder versuchen."
+MSG_PRO_SOURCE = "Findok und EU-Recht sind Pro-Funktionen. RIS-Suche und Lesen bleiben frei."
 MSG_BUSY = "Zu viele Anfragen auf einmal – bitte kurz warten."
 
 # fixed source hosts (SSRF guard) – everything else is refused by the outgoing client
@@ -154,6 +157,9 @@ class Config:
     smtp_port: int = 25
     smtp_starttls: bool = False
     mail_from: str = "lexnav@localhost"
+    billing_secret: str = ""                   # webhook signature secret (licensing.py)
+    pro_enforce: bool = False                  # off: every visitor keeps all functions (beta)
+    pro_grace_days: int = 3
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -187,6 +193,9 @@ class Config:
             smtp_port=_int("LEXNAV_SMTP_PORT", 25),
             smtp_starttls=os.environ.get("LEXNAV_SMTP_STARTTLS") == "1",
             mail_from=os.environ.get("LEXNAV_MAIL_FROM", "lexnav@localhost"),
+            billing_secret=os.environ.get("LEXNAV_BILLING_SECRET", ""),
+            pro_enforce=os.environ.get("LEXNAV_PRO_ENFORCE") == "1",
+            pro_grace_days=_int("LEXNAV_PRO_GRACE_DAYS", 3),
         )
 
 
@@ -325,9 +334,11 @@ class WebBridge(Bridge):
     OPS = WEB_OPS
 
     def __init__(self, nav: Navigator, account: str | None, doc_cache: int = 50, *,
-                 report_failure: Callable[[], None] | None = None):
+                 report_failure: Callable[[], None] | None = None,
+                 licenses: Licenses | None = None):
         super().__init__(nav)
         self.account = account
+        self.licenses = licenses
         self.doc_cache = doc_cache
         self.report_failure = report_failure
 
@@ -340,9 +351,29 @@ class WebBridge(Bridge):
     async def op_sources(self, data, emit):
         return dict(down=net.down_sources(), sources=net.status())
 
+    async def op_plan(self, data, emit):
+        return self.licenses.plan(self.account) if self.licenses else Licenses.BETA
+
+    def check_pro(self, op: str, data: dict) -> None:
+        """Server-side Free/Pro cut: checked per request, so a purchase or expiry applies at once."""
+        if self.licenses is None:
+            return
+        self.licenses.check(self.account, op, data)
+        if op in ("search", "run_query") and not self.licenses.is_pro(self.account):
+            data["ai"] = False        # KI-Suche (Jev) is Pro; Free gets rules + full text
+            if op == "run_query":
+                kinds = [data.get("query", {}).get("kind")]
+            else:
+                text = data.get("text")
+                kinds = [q.kind.value for q in parse(text)[:1]] if isinstance(text, str) else []
+            if any(k in PRO_KINDS for k in kinds):
+                raise ProRequired(MSG_PRO_SOURCE)
+
     async def dispatch(self, op: str, data: dict, emit):
         if not isinstance(data, dict):
             raise ValueError("data muss ein Objekt sein")
+        if op in self.OPS:
+            self.check_pro(op, data)
         if self.account is None and (op in ACCOUNT_OPS or (
                 op == "projects" and data.get("op") in ACCOUNT_PROJECT_OPS)):
             raise AccountRequired(MSG_ACCOUNT)
@@ -358,6 +389,7 @@ class WebBridge(Bridge):
         if op == "hello":
             res["db"] = ""        # never tell the browser where the server keeps its files
             res["account"] = self.account is not None
+            res["plan"] = self.licenses.plan(self.account) if self.licenses else Licenses.BETA
             if self.report_failure:
                 res["error_reports"] = True
         return res
@@ -433,6 +465,8 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     conns = {"total": 0, "ip": defaultdict(int)}
     accounts = (Accounts(cfg, lambda conn: client_key(conn, cfg))
                 if cfg.account_origin and resolve_account is None else None)
+    licenses = Licenses(cfg.data_dir / "billing.db", secret=cfg.billing_secret,
+                        enforce=cfg.pro_enforce, grace_days=cfg.pro_grace_days)
     reports = ErrorReports(cfg.data_dir) if cfg.error_reports and accounts else None
     report_limit = DailyLimiter()
 
@@ -522,6 +556,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             user_db = users_dir / f"{account}.db" if account else ":memory:"
             store = Store(user_db, shared=shared_db, cache_stats=cache_stats)
             bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache,
+                               licenses=licenses,
                                report_failure=(lambda: report_error(ws, "server_rpc_error"))
                                if reports and account else None)
             key, limit, msg = ((f"acc:{account}", cfg.limit_account_day, MSG_DAY_ACCOUNT) if account
@@ -618,6 +653,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     routes: list = [Route("/health", health), WebSocketRoute("/rpc", rpc)]
     if cfg.metrics:
         routes.append(Route("/metrics", metrics))
+    routes.extend(licenses.routes())
     if accounts:
         routes.extend(accounts.routes())
     else:
@@ -662,6 +698,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     async def lifespan(app):
         if accounts:
             accounts.open()
+        licenses.open()
         jobs = []
         if cfg.cache_log_interval > 0:
             jobs.append(asyncio.create_task(report_cache()))
@@ -677,6 +714,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 job.cancel()
             await asyncio.gather(*jobs, return_exceptions=True)
             await http.aclose()
+            licenses.close()
             if accounts:
                 accounts.db.close()
 
@@ -688,6 +726,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     app.state.http = http
     app.state.daily = daily
     app.state.accounts = accounts
+    app.state.licenses = licenses
     app.state.report_error = report_error
     return app
 
