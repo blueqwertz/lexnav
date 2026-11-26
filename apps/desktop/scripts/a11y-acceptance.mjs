@@ -79,7 +79,9 @@ async function scan(page, view, profile, scheme) {
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
     .map((animation) => animation.finished.catch(() => undefined))))
-  const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze()
+  const { violations } = await new AxeBuilder({ page }).withTags(tags)
+    // Sonner-Hinweise blenden sich zeitgesteuert ein und aus; ihre Kontraste hängen vom Animationsstand ab.
+    .exclude('[data-sonner-toaster]').analyze()
   for (const v of violations) {
     findings.push({
       view: label, rule: v.id, impact: v.impact ?? 'minor', help: v.help,
