@@ -1,6 +1,7 @@
 // Opening things and keeping the reading stream filled – port of apps/tui/internal/ui/flows.go.
 // Every function takes the id of the pane that asks; answers go to that pane only.
 
+import { proGate } from '@/lib/pro'
 import { errText, isCancel, SEARCH_TIMEOUT } from '@/lib/rpc'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { host } from '@/lib/host'
@@ -514,7 +515,7 @@ export function syncGriff(): void {
 
 export function addToProject(pid: number): void {
   const p = pane(pid)
-  if (!p) return
+  if (!p || !proGate('griff')) return
   const data: Record<string, unknown> = {}
   if (p.vview?.law) data.key = p.vview.law.key
   else if (p.session) data.key = p.session.key
