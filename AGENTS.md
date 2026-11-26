@@ -172,6 +172,21 @@ pnpm exec playwright install chromium
 LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:restore
 ```
 
+## Browser-Abnahme des Free/Pro-Schnitts
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der isolierte Server schaltet den Schnitt
+ein (`LEXNAV_PRO_ENFORCE=1`) und stellt einen Fake-Zahlungsserver bereit, der signierte Webhooks
+an `/billing/webhook` schickt. Headless-Chromium prüft Free-Hinweis, Testkauf → Pro und
+Ablauf → Free (Markierung bleibt lesbar) auf iPhone- und Desktop-Größe. Der Schnitt steht in
+`apps/desktop/src/shared/features.ts`, die Serverseite in `ris_core/licensing.py`
+(`tests/test_licensing.py` gleicht beide ab). Umgebung: `LEXNAV_BILLING_SECRET` (Webhook-Signatur),
+`LEXNAV_PRO_ENFORCE`, `LEXNAV_PRO_GRACE_DAYS` (Standard 3). Ohne `LEXNAV_PRO_ENFORCE=1` bleibt alles frei (Beta).
+
+```bash
+cd apps/desktop
+LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:pro
+```
+
 ## Kontoabnahme in der Vorschau
 
 Die [Einladung für ein neues Wegwerfkonto](docs/passkeys-tailnet.md#einladung-und-wiederherstellung)
