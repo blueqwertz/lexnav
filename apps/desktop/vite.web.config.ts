@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { createReadStream, existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, cpSync, createReadStream, existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
@@ -10,6 +10,29 @@ const notices = resolve(outDir, 'drittlizenzen')
 
 const branding = resolve('../../docs/marketing/assets/web')
 const icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
+
+// Landing page draft (launch plan 5.2): static files from apps/landing plus the logo assets,
+// served by ris_core.web under /landing/ (and /bot). Copied after the bundle so the service
+// worker does not precache them.
+const landingAssets = [
+  ['web/favicon.svg', 'favicon.svg'], ['web/favicon.ico', 'favicon.ico'],
+  ['web/apple-touch-icon.png', 'apple-touch-icon.png'], ['web/og-image.png', 'og-image.png'],
+  ['logo/logo-mark.svg', 'logo-mark.svg'], ['logo/logo-mark-inverse.svg', 'logo-mark-inverse.svg']
+]
+
+function landing(): Plugin {
+  return {
+    name: 'lexnav-landing',
+    apply: 'build',
+    closeBundle() {
+      const target = resolve(outDir, 'landing')
+      cpSync(resolve('../landing'), target, { recursive: true })
+      for (const [from, to] of landingAssets) {
+        copyFileSync(resolve(branding, '..', from), resolve(target, to))
+      }
+    }
+  }
+}
 
 function pwa(): Plugin {
   return {
@@ -80,6 +103,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     pwa(),
+    landing(),
     bundledPackages('web', resolve('dist/web-bundled-packages.json')),
     {
       name: 'lexnav-web-html',

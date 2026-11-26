@@ -673,6 +673,12 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 return FileResponse(notices, media_type="text/plain")
 
             routes.append(Route("/drittlizenzen", third_party_notices))
+        bot = cfg.web_dir / "landing" / "bot" / "index.html"
+        if bot.is_file():
+            async def bot_page(request):
+                return FileResponse(bot, media_type="text/html")
+
+            routes.append(Route("/bot", bot_page))
         routes.append(Mount("/", StaticFiles(directory=cfg.web_dir, html=True), name="web"))
 
     async def report_cache():
