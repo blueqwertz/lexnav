@@ -79,6 +79,17 @@ def test_health_and_static(tmp_path):
         assert notices.text == "Lizenztexte"
 
 
+def test_assets_are_compressed_but_account_pages_are_not(tmp_path):
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "index.html").write_text("<h1>LexNav</h1>" + "x" * 5000)
+    with TestClient(app_for(tmp_path, web_dir=tmp_path / "web")) as c:
+        shell = c.get("/", headers={"accept-encoding": "gzip"})
+        assert shell.headers["content-encoding"] == "gzip" and shell.text.endswith("x" * 5000)
+        assert shell.headers["content-security-policy"] and shell.headers["cache-control"] == "no-cache"
+        assert "content-encoding" not in c.get("/", headers={"accept-encoding": "identity"}).headers
+        assert "content-encoding" not in c.get("/account/unknown", headers={"accept-encoding": "gzip"}).headers
+
+
 def test_operational_metrics_and_logs_exclude_request_contents(tmp_path, caplog):
     secret = "synthetic-private-query"
 

@@ -46,6 +46,7 @@ from typing import Awaitable, Callable
 import httpx
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import HTTPConnection
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route, WebSocketRoute
@@ -370,6 +371,16 @@ class AccountRequired(Exception):
 Resolver = Callable[[HTTPConnection], "str | None | Awaitable[str | None]"]
 
 
+class StaticGzip(GZipMiddleware):
+    """Compress the app shell and its assets; account pages carry secrets and stay uncompressed."""
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and (scope["path"] == "/account" or scope["path"].startswith("/account/")):
+            await self.app(scope, receive, send)
+        else:
+            await super().__call__(scope, receive, send)
+
+
 class Headers(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         try:
@@ -671,6 +682,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
 
     app = Starlette(routes=routes, lifespan=lifespan)
     app.add_middleware(Headers)
+    app.add_middleware(StaticGzip, minimum_size=1024)
     app.state.errors = errors
     app.state.config = cfg
     app.state.http = http
