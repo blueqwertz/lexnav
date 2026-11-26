@@ -57,7 +57,7 @@ export function StatusBar({ shortcuts = true, sourceWarnings = true }: { shortcu
           {down} derzeit nicht erreichbar
         </span>
       )}
-      {source && <span className={`${down ? '' : 'ml-auto '}pl-3 text-muted-foreground/70`}>Quelle: {source}</span>}
+      {source && <span className={`${down ? '' : 'ml-auto '}pl-3 text-muted-foreground`}>Quelle: {source}</span>}
     </div>
   )
 }

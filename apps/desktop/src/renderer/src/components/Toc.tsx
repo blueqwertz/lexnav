@@ -45,7 +45,7 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
 
   return (
     <div className={cn('flex h-full flex-col', keyFocus && 'ring-1 ring-inset ring-ring/50')}>
-      <div className="flex h-8 shrink-0 items-center px-3 text-xs font-medium text-sidebar-foreground/70">
+      <div className="flex h-8 shrink-0 items-center px-3 text-xs font-medium text-sidebar-foreground/80">
         <span className="truncate">{title}</span>
       </div>
       {n === 0 && <div className="px-3 text-xs text-muted-foreground">keine Gliederung</div>}
