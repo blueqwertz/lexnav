@@ -115,6 +115,8 @@ cleanup_unit=lexnav-preview-cleanup.service
 cleanup_timer=lexnav-preview-cleanup.timer
 scratch=$(mktemp -d "$preview/.deploy.XXXXXXXX")
 changing_unit=0
+changing_units=0
+prev_link=
 created_release=0
 
 sources_healthy() {
@@ -140,90 +142,98 @@ write_config() {
         sudo -n mv -fT -- "$target.next" "$target"
 }
 
-configure_backup() {
-    local template="$release/ops/preview/$backup_unit.in"
-    local link="$preview/backup-release"
-    [[ -f $template ]] || return 0
-    sed "s|@SCRIPT@|$link/scripts/preview-backup.py|g" "$template" > "$scratch/$backup_unit"
-    cp -- "$release/ops/preview/$backup_timer" "$scratch/$backup_timer"
-    sudo -n install -d -o root -g root -m 0700 /var/backups/lexnav-preview
+# Install every ops/preview timer pair of the release (new ones included).
+# <name>.service.in is rendered with @SCRIPT@ -> scripts/preview-<name>.{py,sh};
+# plain <name>.service files are copied. Previous files are snapshotted into
+# $scratch/units-previous so a failure can restore them (see restore_units).
+sync_units() {
+    local link="$preview/backup-release" src base name timer script unit
+    local -a names=() staged=() changed=()
     ln -s -- "$release" "$scratch/backup-release"
+    mkdir -p -- "$scratch/units" "$scratch/units-previous"
+    for src in "$release"/ops/preview/lexnav-preview-*.service.in "$release"/ops/preview/lexnav-preview-*.service; do
+        [[ -f $src ]] || continue
+        base=${src##*/}
+        name=${base%.in}; name=${name%.service}
+        [[ $name == lexnav-preview-* && -f "$release/ops/preview/$name.timer" ]] || continue
+        if [[ $src == *.in ]]; then
+            script=${name#lexnav-}
+            script=scripts/${script}
+            for unit in "$script.py" "$script.sh"; do
+                [[ -f "$release/$unit" ]] && script=$unit
+            done
+            sed "s|@SCRIPT@|$link/$script|g" "$src" > "$scratch/units/$name.service"
+        else
+            cp -- "$src" "$scratch/units/$name.service"
+        fi
+        cp -- "$release/ops/preview/$name.timer" "$scratch/units/$name.timer"
+        names+=("$name")
+    done
+    (( ${#names[@]} )) || return 0
+    for name in "${names[@]}"; do
+        for unit in "$name.service" "$name.timer"; do
+            if ! cmp -s "$scratch/units/$unit" "$system_units/$unit"; then
+                changed+=("$unit")
+            fi
+        done
+    done
+    sudo -n install -d -o root -g root -m 0700 /var/backups/lexnav-preview
+    changing_units=1
+    prev_link=$(readlink "$link" || true)
     mv -fT -- "$scratch/backup-release" "$link"
-    if ! cmp -s "$scratch/$backup_unit" "$system_units/$backup_unit" ||
-        ! cmp -s "$scratch/$backup_timer" "$system_units/$backup_timer"; then
-        systemd-analyze verify "$scratch/$backup_unit" "$scratch/$backup_timer"
-        write_config "$scratch/$backup_unit" "$system_units/$backup_unit"
-        write_config "$scratch/$backup_timer" "$system_units/$backup_timer"
+    if (( ${#changed[@]} )); then
+        for name in "${names[@]}"; do
+            systemd-analyze verify "$scratch/units/$name.service" "$scratch/units/$name.timer"
+        done
+        for unit in "${changed[@]}"; do
+            if [[ -f "$system_units/$unit" ]]; then
+                cp -p -- "$system_units/$unit" "$scratch/units-previous/$unit"
+            else
+                : > "$scratch/units-previous/$unit.absent"
+            fi
+            write_config "$scratch/units/$unit" "$system_units/$unit"
+            echo "Installed preview unit $unit."
+        done
         sudo -n systemctl daemon-reload
     fi
-    sudo -n systemctl enable --now "$backup_timer"
-    configure_storage_check
+    for name in "${names[@]}"; do
+        sudo -n systemctl enable --now "$name.timer"
+        systemctl is-enabled --quiet "$name.timer"
+    done
 }
 
-configure_storage_check() {
-    local template="$release/ops/preview/$storage_unit.in"
-    local link="$preview/backup-release"
-    [[ -f $template ]] || return 0
-    sed "s|@SCRIPT@|$link/scripts/preview-storage.py|g" "$template" > "$scratch/$storage_unit"
-    cp -- "$release/ops/preview/$storage_timer" "$scratch/$storage_timer"
-    if ! cmp -s "$scratch/$storage_unit" "$system_units/$storage_unit" ||
-        ! cmp -s "$scratch/$storage_timer" "$system_units/$storage_timer"; then
-        systemd-analyze verify "$scratch/$storage_unit" "$scratch/$storage_timer"
-        write_config "$scratch/$storage_unit" "$system_units/$storage_unit"
-        write_config "$scratch/$storage_timer" "$system_units/$storage_timer"
-        sudo -n systemctl daemon-reload
+restore_units() {
+    local file unit rc=0
+    [[ -d $scratch/units-previous ]] || return 0
+    for file in "$scratch"/units-previous/*; do
+        [[ -e $file ]] || continue
+        unit=${file##*/}
+        if [[ $unit == *.absent ]]; then
+            unit=${unit%.absent}
+            [[ $unit == *.timer ]] && sudo -n systemctl disable --now "$unit" || true
+            sudo -n rm -f -- "$system_units/$unit" "$system_units/$unit.next" || rc=1
+        else
+            write_config "$file" "$system_units/$unit" || rc=1
+        fi
+    done
+    if [[ -n $prev_link ]]; then
+        ln -s -- "$prev_link" "$scratch/backup-release-prev" &&
+            mv -fT -- "$scratch/backup-release-prev" "$preview/backup-release" || rc=1
+    else
+        rm -f -- "$preview/backup-release" || rc=1
     fi
-    sudo -n systemctl enable --now "$storage_timer"
-    configure_cert_check
+    sudo -n systemctl daemon-reload || rc=1
+    return "$rc"
 }
 
-configure_cert_check() {
-    local template="$release/ops/preview/$cert_unit.in"
-    local link="$preview/backup-release"
-    [[ -f $template ]] || return 0
-    sed "s|@SCRIPT@|$link/scripts/preview-cert.py|g" "$template" > "$scratch/$cert_unit"
-    cp -- "$release/ops/preview/$cert_timer" "$scratch/$cert_timer"
-    if ! cmp -s "$scratch/$cert_unit" "$system_units/$cert_unit" ||
-        ! cmp -s "$scratch/$cert_timer" "$system_units/$cert_timer"; then
-        systemd-analyze verify "$scratch/$cert_unit" "$scratch/$cert_timer"
-        write_config "$scratch/$cert_unit" "$system_units/$cert_unit"
-        write_config "$scratch/$cert_timer" "$system_units/$cert_timer"
-        sudo -n systemctl daemon-reload
+# Bring the fixed operating checkout (which holds this script) to the deployed commit.
+update_checkout() {
+    [[ $mode == --auto ]] || return 0
+    if ! git -C "$repo" merge --ff-only --quiet "$sha"; then
+        echo "Operating checkout could not be fast-forwarded to $sha." >&2
+        return 1
     fi
-    sudo -n systemctl enable --now "$cert_timer"
-    configure_cleanup
-}
-
-configure_cleanup() {
-    local template="$release/ops/preview/$cleanup_unit.in"
-    local link="$preview/backup-release"
-    [[ -f $template ]] || return 0
-    sed "s|@SCRIPT@|$link/scripts/preview-cleanup.py|g" "$template" > "$scratch/$cleanup_unit"
-    cp -- "$release/ops/preview/$cleanup_timer" "$scratch/$cleanup_timer"
-    if ! cmp -s "$scratch/$cleanup_unit" "$system_units/$cleanup_unit" ||
-        ! cmp -s "$scratch/$cleanup_timer" "$system_units/$cleanup_timer"; then
-        systemd-analyze verify "$scratch/$cleanup_unit" "$scratch/$cleanup_timer"
-        write_config "$scratch/$cleanup_unit" "$system_units/$cleanup_unit"
-        write_config "$scratch/$cleanup_timer" "$system_units/$cleanup_timer"
-        sudo -n systemctl daemon-reload
-    fi
-    sudo -n systemctl enable --now "$cleanup_timer"
-}
-
-configure_watchdog() {
-    local template="$release/ops/preview/lexnav-preview-watchdog.service.in"
-    local wd_unit=lexnav-preview-watchdog.service wd_timer=lexnav-preview-watchdog.timer
-    [[ -f $template ]] || return 0
-    sed "s|@SCRIPT@|$preview/backup-release/scripts/preview-watchdog.sh|g" "$template" > "$scratch/$wd_unit"
-    cp -- "$release/ops/preview/$wd_timer" "$scratch/$wd_timer"
-    if ! cmp -s "$scratch/$wd_unit" "$system_units/$wd_unit" ||
-        ! cmp -s "$scratch/$wd_timer" "$system_units/$wd_timer"; then
-        systemd-analyze verify "$scratch/$wd_unit" "$scratch/$wd_timer"
-        write_config "$scratch/$wd_unit" "$system_units/$wd_unit"
-        write_config "$scratch/$wd_timer" "$system_units/$wd_timer"
-        sudo -n systemctl daemon-reload
-    fi
-    sudo -n systemctl enable --now "$wd_timer"
+    echo "Operating checkout updated to $sha."
 }
 
 configure_journal_retention() {
@@ -253,10 +263,13 @@ restore_config() {
 
 restore_unit() {
     local name
-    restore_config "$unit_path" || return 1
-    for name in "${managed[@]}"; do
-        restore_config "$dropins/$name" || return 1
-    done
+    if (( changing_unit )); then
+        restore_config "$unit_path" || return 1
+        for name in "${managed[@]}"; do
+            restore_config "$dropins/$name" || return 1
+        done
+    fi
+    restore_units || return 1
     sudo -n systemctl daemon-reload &&
         sudo -n systemctl restart "$service" &&
         wait_for_health
@@ -264,7 +277,7 @@ restore_unit() {
 
 cleanup() {
     local status=$?
-    if (( changing_unit )); then
+    if (( changing_unit || changing_units )); then
         echo "Deployment failed. Restoring $previous." >&2
         if restore_unit; then
             echo "Previous preview passed both health checks." >&2
@@ -420,12 +433,13 @@ if [[ $release != "$previous" || -e "$dropins/logging.conf" ||
         "$release/.venv/bin/python" "$egress_tool" rpc "$origin"
         sources_healthy
     fi
-    changing_unit=0
 fi
+sync_units
+changing_unit=0
+changing_units=0
 created_release=0
-configure_backup
-configure_watchdog
 configure_journal_retention
+update_checkout || pause_auto "operating checkout could not be updated to $sha"
 
 # The legacy rollback still needs this package until the first healthy cutover.
 if [[ -e "$legacy_patch" ]]; then

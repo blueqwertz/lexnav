@@ -113,6 +113,27 @@ Rücksprung nicht anlegen, hält die Automatik bis zur manuellen Prüfung und
 Wiederaufnahme an. Der unabhängige Ausfallalarm ist im
 [eigenen Runbook](#ausfallalarm-für-die-tailnet-vorschau) beschrieben.
 
+Neue Units und Skripte kommen ohne manuelles `git pull` auf den Server
+(LAUNCH-PLAN W.7). Bei jeder Auslieferung installiert das Deploy-Skript alle
+Paare `ops/preview/lexnav-preview-<name>.service[.in]` und `.timer` des
+Release, auch neue, und aktiviert die Timer. In `.in`-Dateien wird `@SCRIPT@`
+durch `backup-release/scripts/preview-<name>.py` oder `.sh` ersetzt. Das gilt
+auch für `lexnav-preview-deploy.service` und `.timer`. Geänderte Dateien werden
+vorab mit `systemd-analyze verify` geprüft und idempotent installiert. Im
+Journal steht `Installed preview unit <datei>.`; unveränderte Units werden
+nicht angefasst. Nach erfolgreicher automatischer Auslieferung setzt das Skript
+den festen Betriebs-Checkout per `git merge --ff-only <sha>` auf den
+ausgelieferten Commit, damit der nächste Lauf das neue Skript verwendet.
+
+Die Unit-Installation läuft im selben Rücksprungfenster wie der Dienst-Wechsel.
+Scheitert Prüfung, Installation oder Aktivierung eines Timers, stellt das Skript
+die vorherigen Unit-Dateien und den Link `backup-release` wieder her, entfernt
+neu angelegte Units, startet den vorigen Stand und sperrt den SHA wie oben
+beschrieben. Lässt sich der Betriebs-Checkout nicht fortschreiben (z. B. wegen
+lokaler Änderungen), pausiert die Automatik mit
+`operating checkout could not be updated to <sha>`; nach manueller Klärung
+`scripts/deploy-preview.sh --resume-auto`.
+
 Der isolierte Nachweis für Rücksprung, SHA-Sperre, neuen grünen Kandidaten
 und manuelle Freigabe läuft mit
 `uv run --locked --extra web pytest -q tests/test_preview_deploy.py`.

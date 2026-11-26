@@ -54,6 +54,7 @@ def deployment(tmp_path):
             case "${*:3}" in
                 'rev-parse --show-toplevel') echo "$TEST_REPO" ;;
                 'fetch origin main') : ;;
+                "merge --ff-only --quiet ${TEST_SHA}") echo "$TEST_SHA" >> "$TEST_HOME/checkout-updates" ;;
                 "rev-parse --verify --end-of-options origin/main^{commit}"|\
                 "rev-parse --verify --end-of-options ${TEST_SHA}^{commit}") echo "$TEST_SHA" ;;
                 "rev-parse --verify --end-of-options ${TEST_OLD_SHA}^{commit}") echo "$TEST_OLD_SHA" ;;
@@ -95,6 +96,10 @@ def deployment(tmp_path):
                 'show lexnav-preview.service -p User --value') echo ubuntu ;;
                 'show lexnav-preview.service -p WorkingDirectory --value') cat "$TEST_HOME/active" ;;
                 'is-active --quiet lexnav-preview.service') return 0 ;;
+                'enable --now '*.timer) touch "$TEST_HOME/enabled-${3}" ;;
+                'disable --now '*.timer) rm -f "$TEST_HOME/enabled-${3}" ;;
+                'is-enabled --quiet '*.timer)
+                    [[ $TEST_FAIL_ENABLE != "${3}" && -e "$TEST_HOME/enabled-${3}" ]] ;;
                 'daemon-reload')
                     active=$(sed -n 's/^WorkingDirectory=//p' "$TEST_UNIT.d/release.conf")
                     printf '%s\n' "${active:-$TEST_RELEASE}" > "$TEST_HOME/active" ;;
@@ -117,6 +122,9 @@ def deployment(tmp_path):
             esac
             echo '{"ok":true}'
         }
+        systemd-analyze() {
+            [[ $1 == verify ]] && ! grep -q BROKEN "${@:2}"
+        }
         sleep() { :; }
         """
     )
@@ -132,13 +140,14 @@ def deployment(tmp_path):
     }
 
     def deploy(target=SHA, *args, main=SHA, fail_health="", ci="success", move_main="",
-               block_restart=False, signal_lock=False):
+               block_restart=False, signal_lock=False, fail_enable=""):
         return subprocess.run(
             ["bash", script, target, *args],
             env={
                 **env,
                 "TEST_SHA": main,
                 "TEST_FAIL_HEALTH": fail_health,
+                "TEST_FAIL_ENABLE": fail_enable,
                 "TEST_CI": ci,
                 "TEST_MOVE_MAIN": move_main,
                 "TEST_BLOCK_RESTART": str(int(block_restart)),
@@ -349,3 +358,58 @@ def test_automatic_deploy_waits_for_manual_deploy_lock(older_preview, tmp_path):
 
     assert (tmp_path / "active").read_text().strip() == str(release)
     assert (tmp_path / "restarts").read_text().splitlines() == ["restarted"]
+
+
+NEW_UNIT = "lexnav-preview-demo"
+
+
+def add_new_unit(release, broken=False):
+    ops = release / "ops/preview"
+    (ops / f"{NEW_UNIT}.service.in").write_text(
+        "[Service]\nType=oneshot\nExecStart=/bin/true @SCRIPT@\n" + ("BROKEN\n" if broken else "")
+    )
+    (ops / f"{NEW_UNIT}.timer").write_text("[Timer]\nOnCalendar=daily\n[Install]\nWantedBy=timers.target\n")
+
+
+def test_automatic_deploy_installs_new_unit_and_updates_checkout(older_preview, tmp_path):
+    deploy, release, pause = older_preview
+    add_new_unit(release)
+    units = tmp_path / "systemd"
+    assert not (units / f"{NEW_UNIT}.timer").exists()
+
+    result = deploy("--auto")
+    assert result.returncode == 0, result.stderr
+    link = tmp_path / ".local/share/lexnav-preview/backup-release"
+    assert f"Installed preview unit {NEW_UNIT}.timer." in result.stdout
+    assert (units / f"{NEW_UNIT}.service").read_text().endswith(f"/bin/true {link}/scripts/preview-demo\n")
+    assert (units / f"{NEW_UNIT}.timer").read_text().startswith("[Timer]")
+    assert (tmp_path / f"enabled-{NEW_UNIT}.timer").exists()
+    assert link.resolve() == release.resolve()
+    assert (tmp_path / "checkout-updates").read_text().split() == [SHA]
+    assert not pause.exists()
+
+    # A second run is idempotent: nothing is reinstalled.
+    again = deploy("--auto")
+    assert again.returncode == 0, again.stderr
+    assert "Installed preview unit" not in again.stdout
+
+
+@pytest.mark.parametrize("failure", ["verify", "enable"])
+def test_failed_unit_install_rolls_back_and_blocks_commit(older_preview, tmp_path, failure):
+    deploy, release, pause = older_preview
+    add_new_unit(release, broken=failure == "verify")
+    units = tmp_path / "systemd"
+    link = tmp_path / ".local/share/lexnav-preview/backup-release"
+    assert not link.is_symlink()
+
+    failed = deploy("--auto", fail_enable=f"{NEW_UNIT}.timer" if failure == "enable" else "")
+    assert failed.returncode != 0
+    assert "Previous preview passed both health checks." in failed.stderr
+    assert f"Automatic preview deployment blocked for {SHA}" in failed.stderr
+    assert not (units / f"{NEW_UNIT}.service").exists()
+    assert not (units / f"{NEW_UNIT}.timer").exists()
+    assert not (tmp_path / f"enabled-{NEW_UNIT}.timer").exists()
+    assert (tmp_path / "active").read_text().strip() == str(release.with_name(OLD_SHA))
+    assert not link.is_symlink()
+    assert not (tmp_path / "checkout-updates").exists()
+    assert not pause.exists()
