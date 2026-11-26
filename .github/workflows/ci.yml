@@ -56,10 +56,11 @@ jobs:
       - name: Build the web app
         working-directory: apps/desktop
         run: pnpm build:web
-      - name: Test source outages, reconnects, error reports and help in headless Chromium
+      - name: Test source outages, reconnects, error reports, help and accessibility in headless Chromium
         working-directory: apps/desktop
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test:outage
           pnpm test:error-reports
           pnpm test:help
+          pnpm test:a11y

@@ -25,11 +25,13 @@
     "test:outage": "node scripts/outage-acceptance.mjs",
     "test:error-reports": "node scripts/error-reports-acceptance.mjs",
     "test:help": "node scripts/help-acceptance.mjs",
+    "test:a11y": "node scripts/a11y-acceptance.mjs",
     "test:logs": "node scripts/logs-acceptance.mjs",
     "test:restore": "node scripts/restore-acceptance.mjs",
     "test:renderer": "LEXNAV_TEST_HOST=electron vitest run && LEXNAV_TEST_HOST=web vitest run"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "9.39.5",
     "@radix-ui/react-collapsible": "1.1.12",
     "@radix-ui/react-context-menu": "2.4.1",
