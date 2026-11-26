@@ -25,6 +25,8 @@ def deployment(tmp_path):
         (REPO / "scripts/deploy-preview.sh").read_text().replace(
             "system_units=/etc/systemd/system", f"system_units={shlex.quote(str(units))}"
         ).replace(
+            "backup_dir=/var/backups/lexnav-preview", f"backup_dir={shlex.quote(str(tmp_path / 'backups'))}"
+        ).replace(
             "legacy_patch=/etc/lexnav-preview/search-read",
             f"legacy_patch={shlex.quote(str(tmp_path / 'legacy-patch'))}",
         )

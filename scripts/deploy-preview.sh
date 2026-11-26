@@ -12,6 +12,7 @@ system_units=/etc/systemd/system
 unit_path="$system_units/$service"
 dropins="$unit_path.d"
 legacy_patch=/etc/lexnav-preview/search-read
+backup_dir=/var/backups/lexnav-preview
 origin=https://preview.example.ts.net:8443
 rp_id=preview.example.ts.net
 port=18711
@@ -177,7 +178,7 @@ sync_units() {
             fi
         done
     done
-    sudo -n install -d -o root -g root -m 0700 /var/backups/lexnav-preview
+    sudo -n install -d -m 0700 -- "$backup_dir"
     changing_units=1
     prev_link=$(readlink "$link" || true)
     mv -fT -- "$scratch/backup-release" "$link"
