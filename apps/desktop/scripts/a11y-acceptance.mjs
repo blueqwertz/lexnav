@@ -75,6 +75,10 @@ async function startFixture() {
 
 async function scan(page, view, profile, scheme) {
   const label = `${view} (${profile.name}, ${scheme})`
+  // Einblend- und Zoom-Animationen verfälschen Kontrast und Zielgröße; erst nach ihrem Ende messen.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+    .map((animation) => animation.finished.catch(() => undefined))))
   const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze()
   for (const v of violations) {
     findings.push({
