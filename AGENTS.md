@@ -137,6 +137,25 @@ LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:help
 Mit `LEXNAV_TEST_URL=https://preview.example.ts.net:8443` prüft derselbe Lauf
 die Vorschau mit Live-Quellen. Die Bilder nach dem Anhängen an das Issue entfernen.
 
+## Browser-Abnahme von Barrierefreiheit und Ladezeit
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der Lauf startet einen
+isolierten Server mit Testantworten und Wegwerfkonten, scannt mit axe-core
+(WCAG 2.x A/AA und Best Practice) Start, Anmeldung, Suche, Dokument,
+markiertes Dokument, Markierungen und Hilfe auf iPhone- (390 × 844) und
+Desktop-Größe (1440 × 900), je in Hell und Dunkel. Kritische und schwere
+Verstöße beenden den Lauf mit Fehler; mäßige stehen als Hinweise in der Ausgabe.
+Zusätzlich prüft er die Tastaturbedienung der Schnellsuche (Fokus bleibt im
+Dialog, sichtbare Markierung) und misst die Startseite gedrosselt (1,6 Mbit/s,
+150 ms, mobil CPU ×4): Ladezeit, LCP, CLS und Übertragungsgröße mit festen Grenzen.
+`LEXNAV_TEST_VERBOSE=1` zeigt die betroffenen Elemente.
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+LEXNAV_TEST_SCREENSHOTS=/pfad/zum/ausgabeordner pnpm test:a11y
+```
+
 ## Browser-Abnahme der Wiederherstellung
 
 Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der Lauf startet eine
