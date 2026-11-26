@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<title>LexNav-Bot – wie LexNav Rechtsquellen abruft</title>
+<meta name="description" content="Zweck und Verhalten der Anfragen von LexNav an RIS, Findok, EUR-Lex und das Parlament.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1C1C1E"><link rel="icon" href="/landing/favicon.svg" type="image/svg+xml"><link rel="icon" href="/landing/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/landing/apple-touch-icon.png"><link rel="stylesheet" href="/landing/landing.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<div class="draft" role="note">Entwurf – nicht veröffentlicht.</div>
+<div class="wrap">
+<header class="top"><a class="brand" href="/landing/"><picture><source srcset="/landing/logo-mark-inverse.svg" media="(prefers-color-scheme: dark)"><img src="/landing/logo-mark.svg" alt="" width="36" height="36"></picture>LexNav</a></header>
+<main id="inhalt" class="prose">
+<h1>LexNav und seine Anfragen</h1>
+<p>Wenn Ihr Server-Log den User-Agent <code>LexNav/… (+https://lexnav.at/bot)</code> zeigt, kam die Anfrage von einem Nutzer der App LexNav. LexNav ist eine Suche und ein Reader für österreichisches und europäisches Recht.</p>
+<h2>Zweck</h2>
+<p>Jede Anfrage entsteht, weil eine Person gerade etwas nachschlägt, zum Beispiel einen Paragraphen oder eine Geschäftszahl. LexNav durchsucht Quellen nicht auf Vorrat.</p>
+<h2>Verhalten</h2>
+<ul>
+<li>Abgerufen werden RIS, Findok, EUR-Lex und das Parlament, nur über https und nur diese Hosts.</li>
+<li>Die Anfragen pro Quelle und Sekunde sind begrenzt. Bei Fehlern wartet LexNav länger, statt zu wiederholen.</li>
+<li>Abgerufene Rechtstexte werden zwischengespeichert, damit gleiche Anfragen die Quelle nicht erneut belasten.</li>
+<li>LexNav kennzeichnet sich in jeder Anfrage ehrlich und gibt sich nicht als Browser aus.</li>
+</ul>
+<h2>Kontakt</h2>
+<p>Platzhalter: Die Kontaktadresse für Betreiber der Quellen wird vor der Veröffentlichung eingetragen.</p>
+<p><a href="/landing/">Zur Startseite</a></p>
+</main>
+</div>
+</body>
+</html>
