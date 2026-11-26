@@ -504,16 +504,18 @@ Stand der aktiven Vorschau (geprüft am 2026-11-26, [LEX-37](/LEX/issues/LEX-37)
   `rpc_error error_type=<Klasse> source=<Quelle|->` (jeder fehlgeschlagene RPC-Aufruf,
   ohne Meldungstext, Anfragedaten oder Traceback) und
   `<host> (<Quelle>) nicht erreichbar: <Ausnahmeklasse|HTTP-Status>`.
-- **Rotation und Aufbewahrung.** Journal: `MaxRetentionSec=30day`
+- **Rotation und Aufbewahrung.** Journal: `MaxRetentionSec=30day` und `MaxFileSec=1week`
   ([ops/preview/journald-lexnav.conf](../ops/preview/journald-lexnav.conf), installiert
   von `scripts/deploy-preview.sh` nach `/etc/systemd/journald.conf.d/zz-lexnav-retention.conf`;
   das Skript bricht ab, wenn `systemd-analyze cat-config systemd/journald.conf` den Wert
-  nicht zeigt). Zusätzlich gilt die Größengrenze des journald-Standards (`SystemMaxUse`
+  nicht zeigt). journald löscht nur ganze archivierte Dateien; die wöchentliche
+  Rotation (`MaxFileSec`) begrenzt die tatsächliche Obergrenze auf 30 Tage + 1 Woche
+  (37 Tage). Ohne sie bliebe die aktive Datei bis zu einem Monat offen. Zusätzlich gilt die Größengrenze des journald-Standards (`SystemMaxUse`
   10 % des Dateisystems, `SystemKeepFree` 15 %). 30 Tage genügen, um Ausfälle und
   Fehlerhäufungen eines Monats nachzuvollziehen; die Logs sind inhaltsfrei und
   sollen nicht länger liegen als dafür nötig. rsyslog-Kopie (`ForwardToSyslog=yes`
   ist Systemvorgabe): `logrotate` wöchentlich, vier Rotationen, komprimiert
-  (`/etc/logrotate.d/rsyslog`), also höchstens 35 Tage. Prüfen:
+  (`/etc/logrotate.d/rsyslog`), also höchstens 35 Tage; die Gesamtobergrenze beträgt 37 Tage. Prüfen:
   `systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec` und
   `sudo -n journalctl --header | grep -i 'head realtime'` (ältester Eintrag).
 - **Betriebszugriff.** Nur per SSH über das Tailnet als `ubuntu` (Gruppe `adm`):

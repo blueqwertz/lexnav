@@ -17,7 +17,10 @@ def test_journald_dropin_sets_retention_limit():
     cp.optionxform = str
     cp.read(CONF)
     assert cp["Journal"]["MaxRetentionSec"] == f"{RETENTION_DAYS}day"
-    assert list(cp["Journal"]) == ["MaxRetentionSec"]
+    # journald deletes whole archived files only; weekly rotation bounds the
+    # real retention to 30 days + 1 week.
+    assert cp["Journal"]["MaxFileSec"] == "1week"
+    assert set(cp["Journal"]) == {"MaxRetentionSec", "MaxFileSec"}
 
 
 def test_deploy_installs_and_verifies_dropin_after_syslog_defaults():
@@ -42,3 +45,4 @@ def test_effective_config_resolves_to_30_days(tmp_path):
     if out.returncode != 0:
         pytest.skip("systemd-analyze --root cat-config unsupported")
     assert "MaxRetentionSec=30day" in out.stdout
+    assert "MaxFileSec=1week" in out.stdout

@@ -236,8 +236,10 @@ configure_journal_retention() {
         sudo -n systemctl restart systemd-journald
     fi
     # Fail loudly if the effective journald configuration lacks the limit.
-    systemd-analyze cat-config systemd/journald.conf 2>/dev/null |
-        grep -Eq '^MaxRetentionSec=30day$'
+    local cfg
+    cfg=$(systemd-analyze cat-config systemd/journald.conf 2>/dev/null) &&
+        grep -Eq '^MaxRetentionSec=30day$' <<<"$cfg" &&
+        grep -Eq '^MaxFileSec=1week$' <<<"$cfg"
 }
 
 restore_config() {
