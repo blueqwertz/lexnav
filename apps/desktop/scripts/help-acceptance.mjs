@@ -91,7 +91,7 @@ async function checkHelp(page, origin, { width, height, mobile }) {
   await openHelp()
 
   await help.getByRole('heading', { name: 'Hilfe', exact: true }).waitFor()
-  for (const title of ['Suchbeispiele', 'Häufige Fragen', 'Tastenkürzel im Browser']) {
+  for (const title of ['Suchbeispiele', 'Anleitungen (Entwurf)', 'Häufige Fragen', 'Tastenkürzel im Browser']) {
     await help.getByRole('region', { name: title }).waitFor()
   }
   const faq = help.getByRole('region', { name: 'Häufige Fragen' })
@@ -111,6 +111,39 @@ async function checkHelp(page, origin, { width, height, mobile }) {
       path: resolve(output, `lexnav-hilfe-${width}x${height}.png`), animations: 'disabled', scale: 'css'
     })
   }
+
+  const articles = [
+    ['Fassungen eines Paragraphen vergleichen', '879 abgb'],
+    ['Randzahl in den EStR finden', 'estr rz 102'],
+    ['Judikatur zu einer Norm finden', 'jud zu 879 abgb'],
+    ['Was hat sich im Gesetz geändert? (BGBl → Regierungsvorlage)', '1295 abgb'],
+    ['DSGVO-Artikel samt EuGH-Rechtsprechung', 'art 6 dsgvo']
+  ]
+  const list = help.getByRole('region', { name: 'Anleitungen (Entwurf)' })
+  assert.equal(await list.getByRole('button').count(), articles.length)
+  const article = page.getByRole('dialog', { name: 'Anleitung (Entwurf)' })
+  for (const [index, [title, query]] of articles.entries()) {
+    await activate(button(new RegExp('^' + title.replace(/[()?]/g, '\\$&')), list))
+    await article.getByRole('heading', { name: title, exact: true }).waitFor()
+    assert.ok(await article.getByRole('listitem').count() >= 3)
+    await article.getByRole('region', { name: 'Beispiel-Eingabe' }).waitFor()
+    if (output && index === 0) {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({
+        path: resolve(output, `lexnav-hilfeartikel-${width}x${height}.png`), animations: 'disabled', scale: 'css'
+      })
+    }
+    assert.ok(await article.evaluate((el) => el.scrollWidth <= el.clientWidth), 'Artikel ohne horizontalen Überlauf')
+    await activate(button(new RegExp('^' + query), article))
+    await input.waitFor()
+    assert.equal(await input.inputValue(), query)
+    await activate(button('Schließen', quick))
+    await quick.waitFor({ state: 'hidden' })
+    await openHelp()
+  }
+  await activate(button(/^Fassungen eines/, list))
+  await activate(button(/Zur Hilfe/, article))
+  await help.waitFor()
 
   await page.keyboard.press('Escape')
   await help.waitFor({ state: 'hidden' })

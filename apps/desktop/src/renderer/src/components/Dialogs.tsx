@@ -39,7 +39,7 @@ import { acknowledgeBrowserNotice } from '@/lib/browser-notice'
 import IMPRINT_TEXT from '@legal/IMPRESSUM.md?raw'
 import PRIVACY_TEXT from '@legal/DATENSCHUTZ-WEB.md?raw'
 import { legalTitles } from './WebFooter'
-import { WebHelp } from './WebHelp'
+import { WebHelp, HelpArticleView } from './WebHelp'
 
 export function Dialogs() {
   const top = useApp((s) => s.dialogs[s.dialogs.length - 1])
@@ -82,6 +82,16 @@ function DialogBody({ top }: { top: DialogT }) {
           closeDialog(top.id)
           pushDialog({ type: 'quick', pane: get().focus, initial })
         }} />
+      </Shell>
+    case 'helpArticle':
+      return <Shell key={top.id} id={top.id} title="Anleitung (Entwurf)" className="max-w-xl"
+        titleClassName="px-4 pt-4 pr-12 text-xl font-semibold leading-tight sm:px-6 sm:pt-5">
+        <HelpArticleView slug={top.slug}
+          onBack={() => closeDialog(top.id)}
+          onSearch={(initial) => {
+            for (const d of get().dialogs) if (d.type === 'webHelp' || d.type === 'helpArticle') closeDialog(d.id)
+            pushDialog({ type: 'quick', pane: get().focus, initial })
+          }} />
       </Shell>
     case 'palette':
       return <Palette key={top.id} id={top.id} />

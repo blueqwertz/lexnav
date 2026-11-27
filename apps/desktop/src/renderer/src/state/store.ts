@@ -120,6 +120,7 @@ export type Dialog =
   | { type: 'highlights'; id: number; rows: HighlightRow[] }
   | { type: 'help'; id: number }
   | { type: 'webHelp'; id: number }
+  | { type: 'helpArticle'; id: number; slug: string }
   | { type: 'palette'; id: number }
   | { type: 'date'; id: number; pane: number }
   | { type: 'jump'; id: number; pane: number }
