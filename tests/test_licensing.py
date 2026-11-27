@@ -185,3 +185,64 @@ def test_server_cut_matches_features_ts():
     kinds = re.search(r"SERVER_KINDS = \[(.*?)\]", src, re.S).group(1)
     assert set(re.findall(r"'(\w+)'", kinds)) == set(PRO_KINDS)
     assert PRO_OPS <= set(WEB_OPS)
+
+
+def eu_upstream(request):
+    """Canned EU answer so a name lookup like "DSGVO" really resolves to an EU law."""
+    return httpx.Response(200, json={"results": {"bindings": [
+        {"celex": {"value": "32016R0679"}, "t": {"value": "Datenschutz-Grundverordnung"}}]}})
+
+
+def test_free_account_cannot_reach_findok_or_eu_by_any_route(tmp_path):
+    import sqlite3
+
+    cfg = Config(data_dir=tmp_path, billing_secret=SECRET, pro_enforce=True)
+    app = create_app(cfg, resolve_account=lambda c: ACCOUNT if c.cookies.get("acc") == "x" else None,
+                     inner_transport=httpx.MockTransport(eu_upstream))
+    with TestClient(app) as client, connect(client, "x") as ws:
+        rpc = Rpc(ws)
+        eu_law = dict(gesetzesnummer="eu:32016R0679", abbr="DSGVO", title="DSGVO")
+        fi_law = dict(gesetzesnummer="findok:EStR", abbr="EStR", title="EStR")
+        eu_hit = dict(doc_id="eu:32016R0679#art6", kind="eu", title="t")
+        fi_hit = dict(doc_id="findok:abc", kind="findok", title="t")
+        calls = [
+            ("open_doc", dict(hit=eu_hit)), ("open_doc", dict(hit=fi_hit)),
+            ("norm_version", dict(hit=eu_hit)),
+            ("session_open", dict(law=eu_law, focus=None)), ("session_open", dict(law=fi_law)),
+            ("choose_law", dict(law=eu_law, query=dict(kind="norm", law="DSGVO"))),
+            ("choose_law", dict(law=fi_law, query=dict(kind="findok"))),
+            ("choose_norm", dict(law=eu_law, query=dict(kind="eu"))),
+        ]
+        for op, data in calls:
+            m = rpc.call(op, **data)
+            assert m.get("error_type") == "ProRequired", (op, data, m)
+        # open_law_name resolves RIS laws only (resolve_law); the answer check is a safety net
+        m = rpc.call("open_law_name", name="DSGVO")
+        assert m["result"]["law"] is None and m["result"]["laws"] == []
+        # stored items and marks that point at Findok/EU stay listed but do not open
+        assert "result" in rpc.call("projects")      # creates the default project
+        db = sqlite3.connect(tmp_path / "users" / f"{ACCOUNT}.db")
+        db.execute("INSERT INTO project_items (project_id, kind, ref, label, title, position) "
+                   "SELECT id, 'law', 'eu:32016R0679', 'DSGVO', 'DSGVO', 0 FROM projects LIMIT 1")
+        db.commit()
+        item = db.execute("SELECT id FROM project_items WHERE ref = 'eu:32016R0679'").fetchone()[0]
+        db.close()
+        assert rpc.call("item_open", id=item).get("error_type") == "ProRequired"
+        assert "result" in rpc.call("projects")      # the list itself stays readable
+
+
+def test_answer_check_withholds_findok_or_eu_laws_for_free(tmp_path):
+    from ris_core.licensing import Licenses
+    from ris_core.web import WebBridge
+
+    licenses = Licenses(tmp_path / "b.db", enforce=True)
+    licenses.open()
+    bridge = WebBridge.__new__(WebBridge)
+    bridge.account, bridge.licenses = ACCOUNT, licenses
+    eu = dict(gesetzesnummer="eu:32016R0679", source="eu")
+    with pytest.raises(licensing.ProRequired):
+        bridge.check_pro_result("open_law_name", dict(law=eu, laws=[], open_hit=None))
+    with pytest.raises(licensing.ProRequired):
+        bridge.check_pro_result("open_law_name", dict(law=None, laws=[eu], open_hit=None))
+    bridge.check_pro_result("open_law_name", dict(law=dict(gesetzesnummer="10001622", source="ris"),
+                                                  laws=[], open_hit=None))

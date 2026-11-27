@@ -354,19 +354,57 @@ class WebBridge(Bridge):
     async def op_plan(self, data, emit):
         return self.licenses.plan(self.account) if self.licenses else Licenses.BETA
 
+    def is_pro_ref(self, ref) -> bool:
+        """Does a client-supplied hit/law/query/key point at Findok or EU law?"""
+        if not isinstance(ref, dict):
+            return False
+        ident = str(ref.get("gesetzesnummer") or ref.get("doc_id") or "")
+        return (ref.get("kind") in PRO_KINDS or ident.split(":", 1)[0] in PRO_KINDS
+                or ref.get("source") in PRO_KINDS)
+
     def check_pro(self, op: str, data: dict) -> None:
-        """Server-side Free/Pro cut: checked per request, so a purchase or expiry applies at once."""
+        """Server-side Free/Pro cut: checked per request, so a purchase or expiry applies at once.
+        Covers every way into Findok/EU: queries, hits, laws, open sessions, stored items."""
         if self.licenses is None:
             return
         self.licenses.check(self.account, op, data)
-        if op in ("search", "run_query") and not self.licenses.is_pro(self.account):
+        if self.licenses.is_pro(self.account):
+            return
+        pro_source = False
+        if op in ("search", "run_query"):
             data["ai"] = False        # KI-Suche (Jev) is Pro; Free gets rules + full text
             if op == "run_query":
-                kinds = [data.get("query", {}).get("kind")]
+                pro_source = self.is_pro_ref(data.get("query"))
             else:
                 text = data.get("text")
-                kinds = [q.kind.value for q in parse(text)[:1]] if isinstance(text, str) else []
-            if any(k in PRO_KINDS for k in kinds):
+                pro_source = isinstance(text, str) and any(q.kind.value in PRO_KINDS for q in parse(text)[:1])
+        elif op in ("open_doc", "norm_version"):
+            pro_source = self.is_pro_ref(data.get("hit"))
+        elif op in ("choose_law", "session_open", "choose_norm"):
+            pro_source = any(self.is_pro_ref(data.get(k)) for k in ("law", "focus", "query"))
+        elif op in ("item_open", "highlight_open"):
+            table = "project_items" if op == "item_open" else "highlights"
+            try:
+                row = self.store.db.execute(f"SELECT * FROM {table} WHERE id=?", (int(data.get("id")),)).fetchone()
+            except (TypeError, ValueError):
+                row = None
+            if row is not None:
+                keys = row.keys()
+                pro_source = self.is_pro_ref({"kind": row["kind"] if "kind" in keys else None,
+                                              "doc_id": row["ref"] if "ref" in keys else row["doc_id"],
+                                              "gesetzesnummer": row["gesetzesnummer"] if "gesetzesnummer" in keys else ""})
+        if not pro_source and isinstance(data.get("key"), str):
+            session = self.sessions.get(data["key"])      # a session opened while Pro
+            pro_source = session is not None and session.law.source in PRO_KINDS
+        if pro_source:
+            raise ProRequired(MSG_PRO_SOURCE)
+
+    def check_pro_result(self, op: str, res) -> None:
+        """Name lookups only reveal their source in the answer (open_law_name: "DSGVO")."""
+        if (op == "open_law_name" and self.licenses is not None and isinstance(res, dict)
+                and not self.licenses.is_pro(self.account)):
+            laws = [res.get("law"), *(res.get("laws") or [])]
+            if any(self.is_pro_ref(law) for law in laws if law) or self.is_pro_ref(res.get("open_hit")):
                 raise ProRequired(MSG_PRO_SOURCE)
 
     async def dispatch(self, op: str, data: dict, emit):
@@ -386,6 +424,7 @@ class WebBridge(Bridge):
                     and not isinstance(exc.__cause__, net.SourceUnavailable)):
                 self.report_failure()
             raise
+        self.check_pro_result(op, res)
         if op == "hello":
             res["db"] = ""        # never tell the browser where the server keeps its files
             res["account"] = self.account is not None
