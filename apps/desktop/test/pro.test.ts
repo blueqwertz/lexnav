@@ -13,7 +13,7 @@ import { allowed, BETA_PLAN, FEATURES, PRO_ID, proHint, SERVER_OPS } from '../sr
 import type { Plan } from '../src/shared/features'
 import type { Hello } from '../src/shared/types'
 
-const free: Plan = { tier: 'free', beta: false, pro_until: null, canceled: false }
+const free: Plan = { tier: 'free', beta: false, pro_until: null, canceled: false, trial: false }
 let f: FakeBridge
 
 function withPlan(plan: Plan | undefined): void {

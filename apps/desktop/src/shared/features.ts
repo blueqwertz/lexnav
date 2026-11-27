@@ -10,6 +10,8 @@ export interface Plan {
   beta: boolean
   pro_until: number | null
   canceled: boolean
+  /** Pro by a 14-day trial (ends without grace period) */
+  trial: boolean
 }
 
 export const PRO_ID = [
@@ -60,7 +62,7 @@ export const SERVER_OPS = [
 ]
 export const SERVER_KINDS = ['findok', 'eu']
 
-export const BETA_PLAN: Plan = { tier: 'pro', beta: true, pro_until: null, canceled: false }
+export const BETA_PLAN: Plan = { tier: 'pro', beta: true, pro_until: null, canceled: false, trial: false }
 
 export function allowed(plan: Plan | null | undefined, _feature: FeatureId): boolean {
   return (plan ?? BETA_PLAN).tier === 'pro'
