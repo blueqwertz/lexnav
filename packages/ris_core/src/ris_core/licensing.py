@@ -14,6 +14,11 @@ maps the real provider's events onto it (not part of this step: no provider acco
 Pro until ``period_end`` plus a grace period (``LEXNAV_PRO_GRACE_DAYS``, default 3); a
 cancellation keeps Pro until then. Without ``LEXNAV_PRO_ENFORCE=1`` the cut is off and every
 visitor keeps all functions (beta, docs/PRICING.md "Web").
+
+Internal setter (no public route): ``Licenses.grant`` / ``revoke`` and the admin command
+``python -m ris_core.licensing {grant-pro|grant-trial|revoke|show} <account> [--days N]
+[--data-dir DIR]`` (default data dir: ``LEXNAV_DATA_DIR``). A trial is Pro for 14 days without
+grace, once per account; a later purchase replaces it. Same table the webhook writes to.
 """
 
 from __future__ import annotations
@@ -58,7 +63,8 @@ def sign(secret: str, body: bytes, at: int) -> str:
 
 
 class Licenses:
-    BETA = dict(tier="pro", beta=True, pro_until=None, canceled=False)
+    BETA = dict(tier="pro", beta=True, pro_until=None, canceled=False, trial=False)
+    TRIAL_DAYS = 14
 
     def __init__(self, path: Path, *, secret: str = "", enforce: bool = False,
                  grace_days: int = 3, clock=time.time):
@@ -73,12 +79,17 @@ class Licenses:
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS entitlements (
                 account TEXT PRIMARY KEY, period_end INTEGER NOT NULL,
-                canceled INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL
+                canceled INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
+                trial INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS events (
                 id TEXT PRIMARY KEY, received INTEGER NOT NULL
             );
         """)
+        cols = {r["name"] for r in self.db.execute("PRAGMA table_info(entitlements)")}
+        if "trial" not in cols:     # migration of databases from before trials
+            self.db.execute("ALTER TABLE entitlements ADD COLUMN trial INTEGER NOT NULL DEFAULT 0")
+            self.db.commit()
 
     def close(self) -> None:
         if self.db is not None:
@@ -92,11 +103,13 @@ class Licenses:
             return dict(self.BETA)
         row = (self.db.execute("SELECT * FROM entitlements WHERE account = ?", (account,)).fetchone()
                if account and self.db else None)
-        if row and self.clock() < row["period_end"] + self.grace:
+        trial = bool(row and row["trial"])
+        grace = 0 if trial else self.grace          # a trial just ends, no grace
+        if row and self.clock() < row["period_end"] + grace:
             return dict(tier="pro", beta=False, pro_until=row["period_end"],
-                        canceled=bool(row["canceled"]))
+                        canceled=bool(row["canceled"]), trial=trial)
         return dict(tier="free", beta=False, pro_until=row["period_end"] if row else None,
-                    canceled=bool(row["canceled"]) if row else False)
+                    canceled=bool(row["canceled"]) if row else False, trial=False)
 
     def is_pro(self, account: str | None) -> bool:
         return self.plan(account)["tier"] == "pro"
@@ -141,12 +154,51 @@ class Licenses:
                 # Pro stays until the paid period ends; the period never shrinks.
                 end = max(end, row["period_end"]) if row else end
             canceled = 1 if kind == "cancellation" else 0
+            if kind == "cancellation" and row and row["trial"]:
+                return "applied"    # a trial has no subscription to cancel
             self.db.execute("""
-                INSERT INTO entitlements (account, period_end, canceled, updated) VALUES (?, ?, ?, ?)
+                INSERT INTO entitlements (account, period_end, canceled, updated, trial)
+                VALUES (?, ?, ?, ?, 0)
                 ON CONFLICT (account) DO UPDATE SET period_end = excluded.period_end,
-                    canceled = excluded.canceled, updated = excluded.updated
+                    canceled = excluded.canceled, updated = excluded.updated, trial = 0
             """, (account, end, canceled, at))
         return "applied"
+
+    # ------------------------------------------------------- internal setter
+    def grant(self, account: str, *, trial: bool = False, days: int | None = None) -> dict:
+        """Give an account Pro (``days`` from now; default 30, trial 14). Not reachable from
+        the network. A trial is refused if the account ever had a plan (once per account)."""
+        if not ACCOUNT_ID.match(account):
+            raise ValueError("ungültige Konto-Kennung")
+        now = int(self.clock())
+        days = days if days is not None else (self.TRIAL_DAYS if trial else 30)
+        if days <= 0:
+            raise ValueError("Tage müssen positiv sein")
+        with self.db:
+            row = self.db.execute("SELECT 1 FROM entitlements WHERE account = ?", (account,)).fetchone()
+            if trial and row:
+                raise ValueError("Testphase schon genutzt oder Konto hat bereits einen Plan")
+            self.db.execute("""
+                INSERT INTO entitlements (account, period_end, canceled, updated, trial)
+                VALUES (?, ?, 0, ?, ?)
+                ON CONFLICT (account) DO UPDATE SET period_end = excluded.period_end,
+                    canceled = 0, updated = excluded.updated, trial = excluded.trial
+            """, (account, now + days * 86400, now, int(trial)))
+        return self.plan(account) if self.enforce else self._row_plan(account)
+
+    def revoke(self, account: str) -> None:
+        """Back to Free right away (no grace). Data stays; the row keeps the trial as used."""
+        now = int(self.clock())
+        with self.db:
+            self.db.execute("UPDATE entitlements SET period_end = ?, canceled = 1, trial = 1, "
+                            "updated = ? WHERE account = ?", (now - self.grace, now, account))
+
+    def _row_plan(self, account: str) -> dict:
+        enforce, self.enforce = self.enforce, True
+        try:
+            return self.plan(account)
+        finally:
+            self.enforce = enforce
 
     async def webhook(self, request):
         body = bytearray()
@@ -167,3 +219,36 @@ class Licenses:
 
     def routes(self):
         return [Route("/billing/webhook", self.webhook, methods=["POST"])] if self.secret else []
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import os
+    ap = argparse.ArgumentParser(prog="python -m ris_core.licensing",
+                                 description="Pro-Status je Konto setzen (intern, ohne Zahlungsanbieter).")
+    ap.add_argument("command", choices=("grant-pro", "grant-trial", "revoke", "show"))
+    ap.add_argument("account")
+    ap.add_argument("--days", type=int)
+    ap.add_argument("--data-dir", default=os.environ.get("LEXNAV_DATA_DIR", ""))
+    args = ap.parse_args(argv)
+    if not args.data_dir:
+        ap.error("--data-dir oder LEXNAV_DATA_DIR fehlt")
+    lic = Licenses(Path(args.data_dir) / "billing.db", enforce=True,
+                   grace_days=int(os.environ.get("LEXNAV_PRO_GRACE_DAYS", "3")))
+    lic.open()
+    try:
+        if args.command == "revoke":
+            lic.revoke(args.account)
+        elif args.command != "show":
+            lic.grant(args.account, trial=args.command == "grant-trial", days=args.days)
+        print(json.dumps(lic.plan(args.account)))
+    except ValueError as e:
+        print(f"Fehler: {e}")
+        return 1
+    finally:
+        lic.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

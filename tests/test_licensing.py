@@ -56,11 +56,11 @@ def test_purchase_makes_pro_and_cancellation_ends_after_period_plus_grace(env):
     assert plan(client)["tier"] == "free"
     end = clock[0] + 30 * DAY
     assert pay.send("purchase", period_end=end).json() == {"status": "applied"}
-    assert plan(client) == dict(tier="pro", beta=False, pro_until=end, canceled=False)
+    assert plan(client) == dict(tier="pro", beta=False, pro_until=end, canceled=False, trial=False)
 
     clock[0] += 10 * DAY
     assert pay.send("cancellation", period_end=end).status_code == 200
-    assert plan(client) == dict(tier="pro", beta=False, pro_until=end, canceled=True)
+    assert plan(client) == dict(tier="pro", beta=False, pro_until=end, canceled=True, trial=False)
 
     clock[0] = end + 3 * DAY - 1            # period over, still in grace
     assert plan(client)["tier"] == "pro"
@@ -75,7 +75,7 @@ def test_renewal_extends_and_resubscribe_clears_cancellation(env):
     pay.send("cancellation", period_end=end)
     clock[0] += DAY
     pay.send("renewal", period_end=end + 30 * DAY)
-    assert plan(client) == dict(tier="pro", beta=False, pro_until=end + 30 * DAY, canceled=False)
+    assert plan(client) == dict(tier="pro", beta=False, pro_until=end + 30 * DAY, canceled=False, trial=False)
 
 
 def test_cancellation_never_shortens_the_paid_period(env):
@@ -173,7 +173,7 @@ def test_cut_is_off_without_enforcement(tmp_path):
                      inner_transport=httpx.MockTransport(lambda r: httpx.Response(200, json={})))
     with TestClient(app) as client, connect(client, "x") as ws:
         rpc = Rpc(ws)
-        assert rpc.call("plan")["result"] == dict(tier="pro", beta=True, pro_until=None, canceled=False)
+        assert rpc.call("plan")["result"] == dict(tier="pro", beta=True, pro_until=None, canceled=False, trial=False)
         assert rpc.call("marks_add").get("error_type") != "ProRequired"
 
 
@@ -246,3 +246,65 @@ def test_answer_check_withholds_findok_or_eu_laws_for_free(tmp_path):
         bridge.check_pro_result("open_law_name", dict(law=None, laws=[eu], open_hit=None))
     bridge.check_pro_result("open_law_name", dict(law=dict(gesetzesnummer="10001622", source="ris"),
                                                   laws=[], open_hit=None))
+
+
+def test_trial_runs_14_days_without_grace_once_per_account_and_purchase_replaces_it(env):
+    client, pay, clock = env
+    lic = client.app.state.licenses
+    start = clock[0]
+    got = lic.grant(ACCOUNT, trial=True)
+    assert got == dict(tier="pro", beta=False, pro_until=start + 14 * DAY, canceled=False, trial=True)
+    assert plan(client)["trial"] is True
+    clock[0] = start + 14 * DAY - 1
+    assert plan(client)["tier"] == "pro"
+    clock[0] = start + 14 * DAY                      # no grace for a trial
+    assert plan(client)["tier"] == "free"
+    with pytest.raises(ValueError):                  # only once per account
+        lic.grant(ACCOUNT, trial=True)
+    pay.send("purchase", period_end=clock[0] + 30 * DAY)
+    assert plan(client)["tier"] == "pro" and plan(client)["trial"] is False
+
+
+def test_grant_and_revoke_are_account_local_and_keep_data(env):
+    client, pay, clock = env
+    lic = client.app.state.licenses
+    lic.grant("acc-other-01", days=30)
+    assert plan(client)["tier"] == "free"            # the other account's plan does not leak
+    assert lic.plan("acc-other-01")["tier"] == "pro"
+    lic.grant(ACCOUNT, days=30)
+    assert plan(client)["tier"] == "pro"
+    lic.revoke(ACCOUNT)
+    assert plan(client)["tier"] == "free"
+    assert lic.plan("acc-other-01")["tier"] == "pro"
+    with connect(client, "x") as ws:                 # Free again: reading and export still work
+        rpc = Rpc(ws)
+        for op in ("highlights_all", "data_export"):
+            assert "result" in rpc.call(op), op
+    with pytest.raises(ValueError):
+        lic.grant("x", days=1)                       # invalid account id
+
+
+def test_old_database_without_trial_column_is_migrated(tmp_path):
+    import sqlite3
+    db = sqlite3.connect(tmp_path / "billing.db")
+    db.executescript("CREATE TABLE entitlements (account TEXT PRIMARY KEY, period_end INTEGER NOT NULL,"
+                     " canceled INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL);"
+                     "INSERT INTO entitlements VALUES ('acc-old-0001', 2000000000, 0, 1);")
+    db.commit(); db.close()
+    from ris_core.licensing import Licenses
+    lic = Licenses(tmp_path / "billing.db", enforce=True, clock=lambda: 1_900_000_000)
+    lic.open()
+    assert lic.plan("acc-old-0001")["tier"] == "pro"
+    lic.close()
+
+
+def test_admin_command(tmp_path, capsys):
+    from ris_core.licensing import main
+    d = ["--data-dir", str(tmp_path)]
+    assert main(["grant-trial", "acc-cli-0001", *d]) == 0
+    assert '"trial": true' in capsys.readouterr().out
+    assert main(["grant-trial", "acc-cli-0001", *d]) == 1
+    assert main(["revoke", "acc-cli-0001", *d]) == 0
+    assert '"tier": "free"' in capsys.readouterr().out
+    assert main(["grant-pro", "acc-cli-0001", "--days", "5", *d]) == 0
+    assert '"tier": "pro"' in capsys.readouterr().out
