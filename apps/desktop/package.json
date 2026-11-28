@@ -28,6 +28,7 @@
     "test:a11y": "node scripts/a11y-acceptance.mjs",
     "test:pro": "node scripts/pro-acceptance.mjs",
     "test:logs": "node scripts/logs-acceptance.mjs",
+    "screens": "node scripts/screens.mjs",
     "test:restore": "node scripts/restore-acceptance.mjs",
     "test:renderer": "LEXNAV_TEST_HOST=electron vitest run && LEXNAV_TEST_HOST=web vitest run"
   },
