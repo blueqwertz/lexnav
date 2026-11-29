@@ -215,6 +215,19 @@ Die Einladungsdatei nach dem Lauf entfernen. Der Python-Test
 `tests/test_passkeys.py::test_passkey_account_lifecycle` prüft die Inaktivitätsfrist
 mit kontrollierter Uhr.
 
+## Demo-Screenshots
+
+Nach dem Web-Build im Desktop-Verzeichnis ausführen. Der Lauf nutzt eine isolierte
+Instanz ohne Netzzugriff (§ 1 MRG aus `tests/fixtures/compare`) mit Wegwerfkonten und legt je Ansicht
+(Suche, Reader, Fassungsvergleich, Markierung, Hilfe) hell/dunkel auf 390 × 844 und 1440 × 900
+als WebP in `docs/marketing/assets/screens/` ab. Die Bilder gehören ins Repo. `tests/test_marketing.py` prüft Vollständigkeit und Größe.
+
+```bash
+cd apps/desktop
+pnpm exec playwright install chromium
+pnpm screens
+```
+
 ## Vorschau und CI
 
 Wenn Git im Agenten-Checkout keine Autorenidentität hat, beim Commit
