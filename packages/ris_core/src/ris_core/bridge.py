@@ -38,13 +38,13 @@ from . import history as hist
 from . import net
 from .net import SourceUnavailable
 from . import shrinkwrap, userdata
+from ._version import __version__ as VERSION
 from .models import Block, Document, Hit, Kind, Query
 from .query import parse
 from .service import LawRef, LawSession, Navigator, Outcome, TocEntry
 from .store import Store
 
 PROTOCOL = 1
-VERSION = "0.3.1"
 BATCH = 4            # §§ per extension of the reading stream (as in the Textual app)
 DOC_CACHE = 600      # documents kept for marks/references/diff
 
