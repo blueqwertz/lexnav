@@ -37,11 +37,19 @@ jobs:
       - uses: actions/cache@v5
         with:
           path: ${{ steps.pnpm.outputs.store }}
-          key: pnpm-11.25.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/pnpm-lock.yaml') }}
+          key: pnpm-11.25.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'apps/desktop/pnpm-lock.yaml') }}
       - name: Python tests
         run: |
           uv sync --locked --extra web
           uv run --locked --extra web pytest -q -m 'not network'
+      - name: Install TypeScript core dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Typecheck and test the TypeScript core
+        run: |
+          pnpm --filter @lexnav/core typecheck
+          pnpm --filter @lexnav/core test
+      - name: Golden cases against the TypeScript core (red allowed until K.4)
+        run: pnpm golden --allow-red
       - name: Install renderer dependencies
         working-directory: apps/desktop
         run: pnpm install --frozen-lockfile --ignore-scripts
