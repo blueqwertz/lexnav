@@ -1,0 +1,291 @@
+{
+ "name": "cancel",
+ "description": "Abbruch ohne Ergebnis, doppelte Anfrage-ID, Abbruch einer unbekannten ID",
+ "ops": [
+  "hello",
+  "search",
+  "ping"
+ ],
+ "clock": "2026-11-27T12:00:00Z",
+ "env": {
+  "RIS_NAVIGATOR_AI": "off",
+  "RIS_NAVIGATOR_SHRINKWRAP": "",
+  "TYPESAFE_API_KEY": ""
+ },
+ "normalize": [
+  {
+   "op": "hello",
+   "path": "result.version",
+   "reason": "Version des Kerns (_version.py), ändert sich mit jedem Release"
+  },
+  {
+   "op": "hello",
+   "path": "result.db",
+   "reason": "Pfad der Datenbank hängt vom Rechner ab"
+  },
+  {
+   "op": "data_export",
+   "path": "result.app",
+   "reason": "Version des Kerns (_version.py)"
+  },
+  {
+   "raw": true,
+   "path": "error",
+   "prefix": "ungültiges JSON: ",
+   "reason": "die Meldung des JSON-Parsers nach dem Präfix hängt von der Sprache ab"
+  }
+ ],
+ "steps": [
+  {
+   "send": [
+    {
+     "id": "1",
+     "op": "hello",
+     "data": {
+      "units": "utf16"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "1",
+     "result": {
+      "protocol": 1,
+      "version": "0.3.1",
+      "units": "utf16",
+      "ops": [
+       "search",
+       "choose_norm",
+       "summary",
+       "library",
+       "hello",
+       "ping",
+       "parse",
+       "history",
+       "settings",
+       "set_setting",
+       "run_query",
+       "choose_law",
+       "open_law_name",
+       "references",
+       "open_doc",
+       "session_open",
+       "session_docs",
+       "session_toc",
+       "session_headings",
+       "session_prefetch",
+       "session_find",
+       "session_search",
+       "doc_search",
+       "marks_add",
+       "marks_remove",
+       "highlights_all",
+       "highlight_open",
+       "projects",
+       "project_add_current",
+       "item_open",
+       "item_move",
+       "item_copy",
+       "context",
+       "remember_law",
+       "record_position",
+       "norm_info",
+       "norm_history",
+       "norm_version",
+       "norm_diff",
+       "law_at",
+       "judikatur",
+       "watch_add",
+       "watch_remove",
+       "watch_toggle",
+       "watch_list",
+       "watch_check",
+       "watch_seen",
+       "citation",
+       "sources",
+       "data_export",
+       "data_import"
+      ],
+      "ai": {
+       "available": false,
+       "name": null,
+       "error": "KI-Fallback aus (RIS_NAVIGATOR_AI=off)"
+      },
+      "settings": {
+       "theme": null,
+       "ris_width": null,
+       "project": null,
+       "start_search": null,
+       "compare_layout": null,
+       "split": null
+      },
+      "db": ":memory:"
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "s",
+     "op": "search",
+     "data": {
+      "text": "5 fagg",
+      "ai": false
+     }
+    },
+    {
+     "cancel": "s"
+    },
+    {
+     "id": "p",
+     "op": "ping",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "p",
+     "result": {
+      "pong": true,
+      "t": 1795780800.0
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "d",
+     "op": "search",
+     "data": {
+      "text": "5 fagg",
+      "ai": false
+     }
+    },
+    {
+     "id": "d",
+     "op": "search",
+     "data": {
+      "text": "5 fagg",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "d",
+     "error": "Anfrage-ID bereits aktiv",
+     "error_type": "ProtocolError"
+    },
+    {
+     "id": "d",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "fagg",
+       "section": "5",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 5 fagg",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 5 fagg",
+      "note": "§ 5 fagg · Normzitat",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "NOR40162331",
+       "kind": "norm",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "subtitle": "§ 5",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331",
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "section": "§ 5",
+       "section_num": "5",
+       "court_app": null,
+       "gz": null,
+       "date": "2014-06-13",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "BGBl. I Nr. 33/2014",
+        "typ": "BG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2015-09-24"
+       },
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG",
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "cancel": "unbekannt"
+    },
+    {
+     "id": "q",
+     "op": "ping",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "q",
+     "result": {
+      "pong": true,
+      "t": 1795780800.0
+     }
+    }
+   ]
+  }
+ ],
+ "http": [
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=20008847&Abschnitt.Von=5&Abschnitt.Bis=5&Abschnitt.Typ=Paragraph&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=Twenty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"20\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"NOR40162331\",\"Applikation\":\"BrKons\",\"Organ\":\"BKA (Bundeskanzleramt)\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2014-05-30\",\"Geaendert\":\"2015-09-24\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\"},\"Bundesrecht\":{\"Kurztitel\":\"Fern- und Auswärtsgeschäfte-Gesetz\",\"Eli\":\"https://www.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\",\"BrKons\":{\"Kundmachungsorgan\":\"BGBl. I Nr. 33/2014\",\"Typ\":\"BG\",\"Dokumenttyp\":\"Paragraph\",\"ArtikelParagraphAnlage\":\"§ 5\",\"Paragraphnummer\":\"5\",\"StammnormPublikationsorgan\":\"BGBl. I Nr.\",\"StammnormBgblnummer\":\"33/2014\",\"Inkrafttretensdatum\":\"2014-06-13\",\"Abkuerzung\":\"FAGG\",\"Indizes\":{\"item\":\"20/06 Konsumentenschutz\"},\"Aenderung\":\"\",\"Gesetzesnummer\":\"20008847\",\"GesamteRechtsvorschriftUrl\":\"https://ogd.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20008847\"}}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=fagg&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  }
+ ]
+}

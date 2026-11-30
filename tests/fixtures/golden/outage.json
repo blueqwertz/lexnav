@@ -1,0 +1,464 @@
+{
+ "name": "outage",
+ "description": "Quellenausfall: Findok mit HTTP 502, RIS-Dokument mit HTTP 503, Zähler und Ausfallliste in sources",
+ "ops": [
+  "hello",
+  "sources",
+  "search",
+  "open_doc"
+ ],
+ "clock": "2026-11-27T12:00:00Z",
+ "env": {
+  "RIS_NAVIGATOR_AI": "off",
+  "RIS_NAVIGATOR_SHRINKWRAP": "",
+  "TYPESAFE_API_KEY": ""
+ },
+ "normalize": [
+  {
+   "op": "hello",
+   "path": "result.version",
+   "reason": "Version des Kerns (_version.py), ändert sich mit jedem Release"
+  },
+  {
+   "op": "hello",
+   "path": "result.db",
+   "reason": "Pfad der Datenbank hängt vom Rechner ab"
+  },
+  {
+   "op": "data_export",
+   "path": "result.app",
+   "reason": "Version des Kerns (_version.py)"
+  },
+  {
+   "raw": true,
+   "path": "error",
+   "prefix": "ungültiges JSON: ",
+   "reason": "die Meldung des JSON-Parsers nach dem Präfix hängt von der Sprache ab"
+  }
+ ],
+ "steps": [
+  {
+   "send": [
+    {
+     "id": "1",
+     "op": "hello",
+     "data": {
+      "units": "utf16"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "1",
+     "result": {
+      "protocol": 1,
+      "version": "0.3.1",
+      "units": "utf16",
+      "ops": [
+       "search",
+       "choose_norm",
+       "summary",
+       "library",
+       "hello",
+       "ping",
+       "parse",
+       "history",
+       "settings",
+       "set_setting",
+       "run_query",
+       "choose_law",
+       "open_law_name",
+       "references",
+       "open_doc",
+       "session_open",
+       "session_docs",
+       "session_toc",
+       "session_headings",
+       "session_prefetch",
+       "session_find",
+       "session_search",
+       "doc_search",
+       "marks_add",
+       "marks_remove",
+       "highlights_all",
+       "highlight_open",
+       "projects",
+       "project_add_current",
+       "item_open",
+       "item_move",
+       "item_copy",
+       "context",
+       "remember_law",
+       "record_position",
+       "norm_info",
+       "norm_history",
+       "norm_version",
+       "norm_diff",
+       "law_at",
+       "judikatur",
+       "watch_add",
+       "watch_remove",
+       "watch_toggle",
+       "watch_list",
+       "watch_check",
+       "watch_seen",
+       "citation",
+       "sources",
+       "data_export",
+       "data_import"
+      ],
+      "ai": {
+       "available": false,
+       "name": null,
+       "error": "KI-Fallback aus (RIS_NAVIGATOR_AI=off)"
+      },
+      "settings": {
+       "theme": null,
+       "ris_width": null,
+       "project": null,
+       "start_search": null,
+       "compare_layout": null,
+       "split": null
+      },
+      "db": ":memory:"
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "2",
+     "op": "sources",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "2",
+     "result": {
+      "down": [],
+      "sources": {},
+      "cache": {
+       "hits": 0,
+       "misses": 0,
+       "stale": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "3",
+     "op": "search",
+     "data": {
+      "text": "EStR Rz 102",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "3",
+     "result": {
+      "query": {
+       "kind": "findok",
+       "law": "EStR",
+       "section": "102",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Richtlinie (Findok)",
+       "label": "EStR Rz 102",
+       "badge_label": "Findok"
+      },
+      "label": "EStR Rz 102",
+      "note": "EStR Rz 102 · Richtlinie (Findok)",
+      "ok": false,
+      "message": "Findok derzeit nicht erreichbar",
+      "open_hit": null,
+      "law": null,
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "4",
+     "op": "sources",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "4",
+     "result": {
+      "down": [
+       "Findok"
+      ],
+      "sources": {
+       "Findok": {
+        "source": "Findok",
+        "down": true,
+        "error": "HTTP 502",
+        "requests": 1,
+        "retries": 0,
+        "failures": 1,
+        "peak": 1,
+        "hosts": [
+         "findok.bmf.gv.at"
+        ]
+       }
+      },
+      "cache": {
+       "hits": 0,
+       "misses": 1,
+       "stale": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "5",
+     "op": "search",
+     "data": {
+      "text": "4 Ob 8/25t",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "5",
+     "result": {
+      "query": {
+       "kind": "decision",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": "Justiz",
+       "gz": "4Ob8/25t",
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "GZ Justiz",
+       "label": "4Ob8/25t",
+       "badge_label": "Entsch."
+      },
+      "label": "4Ob8/25t",
+      "note": "4Ob8/25t · GZ Justiz",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "kind": "decision",
+       "title": "OGH 4Ob8/25t",
+       "subtitle": "Text · 2025-05-22",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+       "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "gesetzesnummer": null,
+       "abbr": null,
+       "section": null,
+       "section_num": null,
+       "court_app": "Justiz",
+       "gz": "4Ob8/25t",
+       "date": "2025-05-22",
+       "doc_type": "Text",
+       "meta": {
+        "normen": [],
+        "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+        "rechtssaetze": [],
+        "gericht": "OGH",
+        "zuletzt": null
+       },
+       "badge_label": "Entsch."
+      },
+      "law": null,
+      "laws": [],
+      "hits": [
+       {
+        "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "kind": "decision",
+        "title": "OGH 4Ob8/25t",
+        "subtitle": "Text · 2025-05-22",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+        "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "gesetzesnummer": null,
+        "abbr": null,
+        "section": null,
+        "section_num": null,
+        "court_app": "Justiz",
+        "gz": "4Ob8/25t",
+        "date": "2025-05-22",
+        "doc_type": "Text",
+        "meta": {
+         "normen": [],
+         "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+         "rechtssaetze": [],
+         "gericht": "OGH",
+         "zuletzt": null
+        },
+        "badge_label": "Entsch."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "6",
+     "op": "open_doc",
+     "data": {
+      "hit": {
+       "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "kind": "decision",
+       "title": "OGH 4Ob8/25t",
+       "subtitle": "Text · 2025-05-22",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+       "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "gesetzesnummer": null,
+       "abbr": null,
+       "section": null,
+       "section_num": null,
+       "court_app": "Justiz",
+       "gz": "4Ob8/25t",
+       "date": "2025-05-22",
+       "doc_type": "Text",
+       "meta": {
+        "normen": [],
+        "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+        "rechtssaetze": [],
+        "gericht": "OGH",
+        "zuletzt": null
+       },
+       "badge_label": "Entsch."
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "6",
+     "error": "RIS derzeit nicht erreichbar",
+     "error_type": "SourceUnavailable",
+     "source": "RIS"
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "7",
+     "op": "sources",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "7",
+     "result": {
+      "down": [
+       "Findok",
+       "RIS"
+      ],
+      "sources": {
+       "Findok": {
+        "source": "Findok",
+        "down": true,
+        "error": "HTTP 502",
+        "requests": 1,
+        "retries": 0,
+        "failures": 1,
+        "peak": 1,
+        "hosts": [
+         "findok.bmf.gv.at"
+        ]
+       },
+       "RIS": {
+        "source": "RIS",
+        "down": true,
+        "error": "HTTP 503",
+        "requests": 5,
+        "retries": 3,
+        "failures": 1,
+        "peak": 1,
+        "hosts": [
+         "data.bka.gv.at",
+         "ogd.ris.bka.gv.at"
+        ]
+       }
+      },
+      "cache": {
+       "hits": 0,
+       "misses": 3,
+       "stale": 0
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "http": [
+  {
+   "method": "GET",
+   "url": "https://findok.bmf.gv.at/findok/api/",
+   "prefix": true,
+   "status": 502,
+   "headers": {},
+   "text": "",
+   "synthetic": "Findok antwortet mit HTTP 502 (Ausfall, Schritt 4.1)"
+  },
+  {
+   "method": "GET",
+   "url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/",
+   "prefix": true,
+   "status": 503,
+   "headers": {
+    "retry-after": "0"
+   },
+   "text": "",
+   "synthetic": "RIS-Dokument antwortet mit HTTP 503 (nach dem Backoff: SourceUnavailable)"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Judikatur?Applikation=Justiz&Geschaeftszahl=4Ob8%2F25t&Dokumenttyp.SucheInEntscheidungstexten=true&Seitennummer=1&DokumenteProSeite=Fifty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"50\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"JJT_20250522_OGH0002_0040OB00008_25T0000_000\",\"Applikation\":\"Justiz\",\"Organ\":\"OGH\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2025-06-12\",\"Geaendert\":\"2025-06-16\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000\"},\"Judikatur\":{\"Dokumenttyp\":\"Text\",\"Geschaeftszahl\":{\"item\":\"4Ob8/25t\"},\"Entscheidungsdatum\":\"2025-05-22\",\"EuropeanCaseLawIdentifier\":\"ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000\",\"Justiz\":{\"Rechtsgebiete\":{\"item\":\"Zivilrecht\"},\"Entscheidungsart\":\"Zurückweisung mangels erheblicher Rechtsfrage\",\"Gericht\":\"OGH\",\"Textnummern\":{\"item\":\"E144575\"}},\"GesamteEntscheidungUrl\":\"https://ogd.ris.bka.gv.at/JustizEntscheidung.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000&IncludeSelf=True\",\"RechtssaetzeUrl\":\"https://ogd.ris.bka.gv.at/JustizEntscheidung.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000&IncludeSelf=False\"}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.pdf\"}]}}}}}}}}"
+  }
+ ]
+}

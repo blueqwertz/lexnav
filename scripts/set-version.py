@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "packages/ris_core/src/ris_core/_version.py"
 TOMLS = [ROOT / "pyproject.toml", ROOT / "packages/ris_core/pyproject.toml"]
-PACKAGE_JSON = ROOT / "apps/desktop/package.json"
+PACKAGE_JSONS = [ROOT / "apps/desktop/package.json", ROOT / "packages/core/package.json"]
 LOCK = ROOT / "uv.lock"
 SEMVER = re.compile(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?")
 
@@ -35,7 +35,8 @@ def main() -> int:
     sub(SOURCE, r'__version__ = "[^"]+"', f'__version__ = "{version}"')
     for toml in TOMLS:
         sub(toml, r'^version = "[^"]+"', f'version = "{version}"', re.M)
-    sub(PACKAGE_JSON, r'"version": "[^"]+"', f'"version": "{version}"')
+    for package_json in PACKAGE_JSONS:
+        sub(package_json, r'"version": "[^"]+"', f'"version": "{version}"')
     for name in ("ris-core", "ris-navigator"):
         sub(LOCK, rf'(name = "{name}"\nversion = )"[^"]+"', rf'\1"{version}"')
     return 0

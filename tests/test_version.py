@@ -14,6 +14,7 @@ def test_mirrors_match_source():
     assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"] == V
     assert tomllib.loads((ROOT / "packages/ris_core/pyproject.toml").read_text())["project"]["version"] == V
     assert json.loads((ROOT / "apps/desktop/package.json").read_text())["version"] == V
+    assert json.loads((ROOT / "packages/core/package.json").read_text())["version"] == V
     lock = (ROOT / "uv.lock").read_text()
     for name in ("ris-core", "ris-navigator"):
         assert re.search(rf'name = "{name}"\nversion = "{re.escape(V)}"', lock), name

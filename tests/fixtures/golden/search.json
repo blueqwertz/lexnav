@@ -1,0 +1,2493 @@
+{
+ "name": "search",
+ "description": "Quick Search über alle Quellen, mehrdeutiges Gesetz, Auswahl, Historie und Kontext",
+ "ops": [
+  "hello",
+  "search",
+  "choose_law",
+  "choose_norm",
+  "parse",
+  "run_query",
+  "remember_law",
+  "open_law_name",
+  "history",
+  "context"
+ ],
+ "clock": "2026-11-27T12:00:00Z",
+ "env": {
+  "RIS_NAVIGATOR_AI": "off",
+  "RIS_NAVIGATOR_SHRINKWRAP": "",
+  "TYPESAFE_API_KEY": ""
+ },
+ "normalize": [
+  {
+   "op": "hello",
+   "path": "result.version",
+   "reason": "Version des Kerns (_version.py), ändert sich mit jedem Release"
+  },
+  {
+   "op": "hello",
+   "path": "result.db",
+   "reason": "Pfad der Datenbank hängt vom Rechner ab"
+  },
+  {
+   "op": "data_export",
+   "path": "result.app",
+   "reason": "Version des Kerns (_version.py)"
+  },
+  {
+   "raw": true,
+   "path": "error",
+   "prefix": "ungültiges JSON: ",
+   "reason": "die Meldung des JSON-Parsers nach dem Präfix hängt von der Sprache ab"
+  }
+ ],
+ "steps": [
+  {
+   "send": [
+    {
+     "id": "1",
+     "op": "hello",
+     "data": {
+      "units": "utf16"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "1",
+     "result": {
+      "protocol": 1,
+      "version": "0.3.1",
+      "units": "utf16",
+      "ops": [
+       "search",
+       "choose_norm",
+       "summary",
+       "library",
+       "hello",
+       "ping",
+       "parse",
+       "history",
+       "settings",
+       "set_setting",
+       "run_query",
+       "choose_law",
+       "open_law_name",
+       "references",
+       "open_doc",
+       "session_open",
+       "session_docs",
+       "session_toc",
+       "session_headings",
+       "session_prefetch",
+       "session_find",
+       "session_search",
+       "doc_search",
+       "marks_add",
+       "marks_remove",
+       "highlights_all",
+       "highlight_open",
+       "projects",
+       "project_add_current",
+       "item_open",
+       "item_move",
+       "item_copy",
+       "context",
+       "remember_law",
+       "record_position",
+       "norm_info",
+       "norm_history",
+       "norm_version",
+       "norm_diff",
+       "law_at",
+       "judikatur",
+       "watch_add",
+       "watch_remove",
+       "watch_toggle",
+       "watch_list",
+       "watch_check",
+       "watch_seen",
+       "citation",
+       "sources",
+       "data_export",
+       "data_import"
+      ],
+      "ai": {
+       "available": false,
+       "name": null,
+       "error": "KI-Fallback aus (RIS_NAVIGATOR_AI=off)"
+      },
+      "settings": {
+       "theme": null,
+       "ris_width": null,
+       "project": null,
+       "start_search": null,
+       "compare_layout": null,
+       "split": null
+      },
+      "db": ":memory:"
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "2",
+     "op": "search",
+     "data": {
+      "text": "533 abgb",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "2",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "ABGB",
+       "section": "533",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 533 ABGB",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 533 ABGB",
+      "note": "§ 533 ABGB · Normzitat",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "NOR40172817",
+       "kind": "norm",
+       "title": "Allgemeines bürgerliches Gesetzbuch",
+       "subtitle": "§ 533",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40172817/NOR40172817.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40172817/NOR40172817.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/jgs/1811/946/P533/NOR40172817",
+       "gesetzesnummer": "10001622",
+       "abbr": "ABGB",
+       "section": "§ 533",
+       "section_num": "533",
+       "court_app": null,
+       "gz": null,
+       "date": "2017-01-01",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "JGS Nr. 946/1811 zuletzt geändert durch BGBl. I Nr. 87/2015",
+        "typ": "BG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2015-08-07"
+       },
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "10001622",
+       "abbr": "ABGB",
+       "title": "Allgemeines bürgerliches Gesetzbuch",
+       "typ": "BG",
+       "label": "ABGB",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "3",
+     "op": "search",
+     "data": {
+      "text": "5 fagg",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "3",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "fagg",
+       "section": "5",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 5 fagg",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 5 fagg",
+      "note": "§ 5 fagg · Normzitat",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "NOR40162331",
+       "kind": "norm",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "subtitle": "§ 5",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331",
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "section": "§ 5",
+       "section_num": "5",
+       "court_app": null,
+       "gz": null,
+       "date": "2014-06-13",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "BGBl. I Nr. 33/2014",
+        "typ": "BG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2015-09-24"
+       },
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG",
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "4",
+     "op": "search",
+     "data": {
+      "text": "4 Ob 8/25t",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "4",
+     "result": {
+      "query": {
+       "kind": "decision",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": "Justiz",
+       "gz": "4Ob8/25t",
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "GZ Justiz",
+       "label": "4Ob8/25t",
+       "badge_label": "Entsch."
+      },
+      "label": "4Ob8/25t",
+      "note": "4Ob8/25t · GZ Justiz",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "kind": "decision",
+       "title": "OGH 4Ob8/25t",
+       "subtitle": "Text · 2025-05-22",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+       "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "gesetzesnummer": null,
+       "abbr": null,
+       "section": null,
+       "section_num": null,
+       "court_app": "Justiz",
+       "gz": "4Ob8/25t",
+       "date": "2025-05-22",
+       "doc_type": "Text",
+       "meta": {
+        "normen": [],
+        "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+        "rechtssaetze": [],
+        "gericht": "OGH",
+        "zuletzt": null
+       },
+       "badge_label": "Entsch."
+      },
+      "law": null,
+      "laws": [],
+      "hits": [
+       {
+        "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "kind": "decision",
+        "title": "OGH 4Ob8/25t",
+        "subtitle": "Text · 2025-05-22",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+        "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "gesetzesnummer": null,
+        "abbr": null,
+        "section": null,
+        "section_num": null,
+        "court_app": "Justiz",
+        "gz": "4Ob8/25t",
+        "date": "2025-05-22",
+        "doc_type": "Text",
+        "meta": {
+         "normen": [],
+         "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+         "rechtssaetze": [],
+         "gericht": "OGH",
+         "zuletzt": null
+        },
+        "badge_label": "Entsch."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "5",
+     "op": "search",
+     "data": {
+      "text": "RS0038461",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "5",
+     "result": {
+      "query": {
+       "kind": "decision",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": "Justiz",
+       "gz": null,
+       "rs": "RS0038461",
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Rechtssatznummer",
+       "label": "RS0038461",
+       "badge_label": "RS"
+      },
+      "label": "RS0038461",
+      "note": "RS0038461 · Rechtssatznummer",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+       "kind": "decision",
+       "title": "OGH 4Ob12/63 (RS0038461)",
+       "subtitle": "Rechtssatz · 1963-06-04 · zuletzt angewendet 2026-09-30",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJR_19630604_OGH0002_0040OB00012_6300000_001/JJR_19630604_OGH0002_0040OB00012_6300000_001.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJR_19630604_OGH0002_0040OB00012_6300000_001/JJR_19630604_OGH0002_0040OB00012_6300000_001.html",
+       "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJR_19630604_OGH0002_0040OB00012_6300000_001",
+       "gesetzesnummer": null,
+       "abbr": null,
+       "section": null,
+       "section_num": null,
+       "court_app": "Justiz",
+       "gz": "4Ob12/63",
+       "date": "1963-06-04",
+       "doc_type": "Rechtssatz",
+       "meta": {
+        "normen": [
+         "ABGB §879 CII05",
+         "AuslANV 23.01.1933 dRGBl I,26 §1",
+         "AuslBG dRGBl I,26 allg",
+         "AuslBG §1 Abs2 lith",
+         "AuslBG §1 Abs2 liti"
+        ],
+        "ecli": "ECLI:AT:OGH0002:1963:RS0038461",
+        "rechtssaetze": [
+         "RS0038461"
+        ],
+        "gericht": "OGH",
+        "zuletzt": "2026-09-30"
+       },
+       "badge_label": "RS"
+      },
+      "law": null,
+      "laws": [],
+      "hits": [
+       {
+        "doc_id": "JJR_19630604_OGH0002_0040OB00012_6300000_001",
+        "kind": "decision",
+        "title": "OGH 4Ob12/63 (RS0038461)",
+        "subtitle": "Rechtssatz · 1963-06-04 · zuletzt angewendet 2026-09-30",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJR_19630604_OGH0002_0040OB00012_6300000_001/JJR_19630604_OGH0002_0040OB00012_6300000_001.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJR_19630604_OGH0002_0040OB00012_6300000_001/JJR_19630604_OGH0002_0040OB00012_6300000_001.html",
+        "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJR_19630604_OGH0002_0040OB00012_6300000_001",
+        "gesetzesnummer": null,
+        "abbr": null,
+        "section": null,
+        "section_num": null,
+        "court_app": "Justiz",
+        "gz": "4Ob12/63",
+        "date": "1963-06-04",
+        "doc_type": "Rechtssatz",
+        "meta": {
+         "normen": [
+          "ABGB §879 CII05",
+          "AuslANV 23.01.1933 dRGBl I,26 §1",
+          "AuslBG dRGBl I,26 allg",
+          "AuslBG §1 Abs2 lith",
+          "AuslBG §1 Abs2 liti"
+         ],
+         "ecli": "ECLI:AT:OGH0002:1963:RS0038461",
+         "rechtssaetze": [
+          "RS0038461"
+         ],
+         "gericht": "OGH",
+         "zuletzt": "2026-09-30"
+        },
+        "badge_label": "RS"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "6",
+     "op": "search",
+     "data": {
+      "text": "BGBl I 2018/32",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "6",
+     "result": {
+      "query": {
+       "kind": "bgbl",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": "I",
+       "bgbl_nr": "32",
+       "bgbl_jahr": "2018",
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "BGBl",
+       "label": "BGBl. I Nr. 32/2018",
+       "badge_label": "BGBl"
+      },
+      "label": "BGBl. I Nr. 32/2018",
+      "note": "BGBl. I Nr. 32/2018 · BGBl",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "BGBLA_2018_I_32",
+       "kind": "bgbl",
+       "title": "Materien-Datenschutz-Anpassungsgesetz 2018",
+       "subtitle": "2018-05-17 · BMVRDJ (Bundesministerium für Verfassung, Reformen, Deregulierung und Justiz)",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2018_I_32/BGBLA_2018_I_32.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2018_I_32/BGBLA_2018_I_32.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/I/2018/32/20180517",
+       "gesetzesnummer": null,
+       "abbr": null,
+       "section": null,
+       "section_num": null,
+       "court_app": null,
+       "gz": null,
+       "date": "2018-05-17",
+       "doc_type": null,
+       "meta": {
+        "titel": "Bundesgesetz, mit dem das Bundesarchivgesetz, das Bundesstatistikgesetz 2000, das Informationssicherheitsgesetz, das Künstler-Sozialversicherungsfondsgesetz, das Mediengesetz, das ORF-Gesetz, das Presseförderungsgesetz, das Medienkooperations- und -förderungs-Transparenzgesetz, das Familienlastenausgleichsgesetz 1967, das Kinderbetreuungsgeldgesetz, das Bundes-Kinder- und Jugendhilfegesetz 2013, das Bundesgesetz über die Einrichtung einer Dokumentations- und Informationsstelle für Sektenfragen, das Bundes-Jugendförderungsgesetz, das Familienzeitbonusgesetz, das das Beamten-Dienstrechtsgesetz 1979, das Gehaltsgesetz 1956, das Vertragsbedienstetengesetz 1948, das Richter- und Staatsanwaltschaftsdienstgesetz, das Landeslehrer-Dienstrechtsgesetz, das Land- und forstwirtschaftliche Landeslehrer-Dienstrechtsgesetz, das Bundes-Gleichbehandlungsgesetz, das Pensionsgesetz 1965, das Bundestheaterpensionsgesetz, das Bundesbahn-Pensionsgesetz, das Bundespensionsamtübertragungs-Gesetz, das Bundes-Personalvertretungsgesetz, das Rechtspraktikantengesetz, das Alternative-Streitbeilegung-Gesetz, das Produktsicherheitsgesetz 2004, das Behinderteneinstellungsgesetz, das Bundesbehindertengesetz, das Bundes-Behindertengleichstellungsgesetz, das Bundespflegegeldgesetz, das Ehrengaben- und Hilfsfondsgesetz, das Heeresentschädigungsgesetz, das Heimopferrentengesetz, das Impfschadengesetz, das Kriegsgefangenenentschädigungsgesetz, das Kriegsopferversorgungsgesetz 1957, das Sozialministeriumservicegesetz, das Verbrechensopfergesetz, das Arbeitsmarktservicegesetz, das IEF-Service-GmbH-Gesetz, das Insolvenz-Entgeltsicherungsgesetz, das Bauarbeiter-Urlaubs- und Abfertigungsgesetz, das Lohn- und Sozialdumping-Bekämpfungsgesetz, das Sozialbetrugsbekämpfungsgesetz, das Ausbildungspflichtgesetz, das Arbeiterkammergesetz 1992, das Bildungsdokumentationsgesetz, das Schulunterrichtsgesetz, das Schulunterrichtsgesetz für Berufstätige, Kollegs und Vorbereitungslehrgänge, das Schulpflichtgesetz 1985, das BIFIE-Gesetz 2008, das Hochschulgesetz 2005, das Schülerbeihilfengesetz 1983, das E-Government-Gesetz, das Signatur- und Vertrauensdienstegesetz, das Unternehmensserviceportalgesetz, das Dienstleistungsgesetz, das Informationsweiterverwendungsgesetz, das Wettbewerbsgesetz, die Gewerbeordnung, das Berufsausbildungsgesetz, das Ingenieurgesetz 2017, das Bilanzbuchhaltungsgesetz 2014, das Wirtschaftskammergesetz 1998, das Wirtschaftstreuhandberufsgesetz 2017, das Ziviltechnikerkammergesetz 1993, die Bundesabgabenordnung, die Abgabenexekutionsordnung, das Finanzstrafrechtsgesetz, das Bundes-Stiftungs- und Fondsgesetz 2015, das Gedenkstättengesetz, das Meldegesetz 1991, das Passgesetz 1992, das Personenstandsgesetz 2013, das Pyrotechnikgesetz 2010, das Vereinsgesetz 2002, das Waffengesetz 1996, das Zivildienstgesetz 1986, das BFA-Verfahrensgesetz, das Fremdenpolizeigesetz 2005, das Niederlassungs- und Aufenthaltsgesetz, das Grundversorgungsgesetz – Bund 2005, das Grenzkontrollgesetz, das Staatsbürgerschaftsgesetz 1985, das Polizeiliche Staatsschutzgesetz, das Polizeikooperationsgesetz, das EU-Polizeikooperationsgesetz, das Bundespräsidentenwahlgesetz 1971, das Europäische-Bürgerinitiative-Gesetz, das Europa-Wählerevidenzgesetz, die Europawahlordnung, die Nationalrats-Wahlordnung 1992, das Volksabstimmungsgesetz 1972, das Volksbefragungsgesetz 1989, das Volksbegehrengesetz 2018, das Wählerevidenzgesetz 2018, das Auslieferungs- und Rechtshilfegesetz, das Bewährungshilfegesetz, das Disziplinarstatut für Rechtsanwälte und Rechtsanwaltsanwärter, die Exekutionsordnung, das Gerichtsorganisationsgesetz, das Grundbuchsumstellungsgesetz, die Jurisdiktionsnorm, die Notariatsordnung, die Rechtsanwaltsordnung, das Staatsanwaltschaftsgesetz, die Strafprozeßordnung 1975, das Strafregistergesetz, das Strafvollzugsgesetz, die Zivilprozessordnung, das Wehrgesetz 2001, das Heeresdisziplinargesetz 2014, das Heeresgebührengesetz 2001, das Auslandseinsatzgesetz 2001, das Militärbefugnisgesetz, das Sperrgebietsgesetz 2002, das Munitionslagergesetz 2003, das Militärauszeichnungsgesetz 2002, das Verwundetenmedaillengesetz, das Truppenaufenthaltsgesetz, das Abfallwirtschaftsgesetz 2002 und das Weingesetz 2009 geändert werden (Materien-Datenschutz-Anpassungsgesetz 2018)",
+        "Bgblnummer": "BGBl. I Nr. 32/2018",
+        "Teil": "Teil1",
+        "Ausgabedatum": "2018-05-17",
+        "Typ": "Bundesgesetz",
+        "Gesetzgebungsperiode": "XXVI",
+        "DatumNationalrat": "2018-04-20",
+        "NummerNationalrat": "21",
+        "DatumBundesrat": "2018-04-26",
+        "NummerBundesrat": "879",
+        "AlteDokumentnummer": "COO_2026_100_2_1506737",
+        "Regierungsvorlage": "65",
+        "AusschussberichtNationalrat": "97",
+        "Aenderung": "9947",
+        "AusschussberichtBundesrat": "9956",
+        "CelexNummer": "32016L0680"
+       },
+       "badge_label": "BGBl"
+      },
+      "law": null,
+      "laws": [],
+      "hits": [
+       {
+        "doc_id": "BGBLA_2018_I_32",
+        "kind": "bgbl",
+        "title": "Materien-Datenschutz-Anpassungsgesetz 2018",
+        "subtitle": "2018-05-17 · BMVRDJ (Bundesministerium für Verfassung, Reformen, Deregulierung und Justiz)",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2018_I_32/BGBLA_2018_I_32.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2018_I_32/BGBLA_2018_I_32.html",
+        "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/I/2018/32/20180517",
+        "gesetzesnummer": null,
+        "abbr": null,
+        "section": null,
+        "section_num": null,
+        "court_app": null,
+        "gz": null,
+        "date": "2018-05-17",
+        "doc_type": null,
+        "meta": {
+         "titel": "Bundesgesetz, mit dem das Bundesarchivgesetz, das Bundesstatistikgesetz 2000, das Informationssicherheitsgesetz, das Künstler-Sozialversicherungsfondsgesetz, das Mediengesetz, das ORF-Gesetz, das Presseförderungsgesetz, das Medienkooperations- und -förderungs-Transparenzgesetz, das Familienlastenausgleichsgesetz 1967, das Kinderbetreuungsgeldgesetz, das Bundes-Kinder- und Jugendhilfegesetz 2013, das Bundesgesetz über die Einrichtung einer Dokumentations- und Informationsstelle für Sektenfragen, das Bundes-Jugendförderungsgesetz, das Familienzeitbonusgesetz, das das Beamten-Dienstrechtsgesetz 1979, das Gehaltsgesetz 1956, das Vertragsbedienstetengesetz 1948, das Richter- und Staatsanwaltschaftsdienstgesetz, das Landeslehrer-Dienstrechtsgesetz, das Land- und forstwirtschaftliche Landeslehrer-Dienstrechtsgesetz, das Bundes-Gleichbehandlungsgesetz, das Pensionsgesetz 1965, das Bundestheaterpensionsgesetz, das Bundesbahn-Pensionsgesetz, das Bundespensionsamtübertragungs-Gesetz, das Bundes-Personalvertretungsgesetz, das Rechtspraktikantengesetz, das Alternative-Streitbeilegung-Gesetz, das Produktsicherheitsgesetz 2004, das Behinderteneinstellungsgesetz, das Bundesbehindertengesetz, das Bundes-Behindertengleichstellungsgesetz, das Bundespflegegeldgesetz, das Ehrengaben- und Hilfsfondsgesetz, das Heeresentschädigungsgesetz, das Heimopferrentengesetz, das Impfschadengesetz, das Kriegsgefangenenentschädigungsgesetz, das Kriegsopferversorgungsgesetz 1957, das Sozialministeriumservicegesetz, das Verbrechensopfergesetz, das Arbeitsmarktservicegesetz, das IEF-Service-GmbH-Gesetz, das Insolvenz-Entgeltsicherungsgesetz, das Bauarbeiter-Urlaubs- und Abfertigungsgesetz, das Lohn- und Sozialdumping-Bekämpfungsgesetz, das Sozialbetrugsbekämpfungsgesetz, das Ausbildungspflichtgesetz, das Arbeiterkammergesetz 1992, das Bildungsdokumentationsgesetz, das Schulunterrichtsgesetz, das Schulunterrichtsgesetz für Berufstätige, Kollegs und Vorbereitungslehrgänge, das Schulpflichtgesetz 1985, das BIFIE-Gesetz 2008, das Hochschulgesetz 2005, das Schülerbeihilfengesetz 1983, das E-Government-Gesetz, das Signatur- und Vertrauensdienstegesetz, das Unternehmensserviceportalgesetz, das Dienstleistungsgesetz, das Informationsweiterverwendungsgesetz, das Wettbewerbsgesetz, die Gewerbeordnung, das Berufsausbildungsgesetz, das Ingenieurgesetz 2017, das Bilanzbuchhaltungsgesetz 2014, das Wirtschaftskammergesetz 1998, das Wirtschaftstreuhandberufsgesetz 2017, das Ziviltechnikerkammergesetz 1993, die Bundesabgabenordnung, die Abgabenexekutionsordnung, das Finanzstrafrechtsgesetz, das Bundes-Stiftungs- und Fondsgesetz 2015, das Gedenkstättengesetz, das Meldegesetz 1991, das Passgesetz 1992, das Personenstandsgesetz 2013, das Pyrotechnikgesetz 2010, das Vereinsgesetz 2002, das Waffengesetz 1996, das Zivildienstgesetz 1986, das BFA-Verfahrensgesetz, das Fremdenpolizeigesetz 2005, das Niederlassungs- und Aufenthaltsgesetz, das Grundversorgungsgesetz – Bund 2005, das Grenzkontrollgesetz, das Staatsbürgerschaftsgesetz 1985, das Polizeiliche Staatsschutzgesetz, das Polizeikooperationsgesetz, das EU-Polizeikooperationsgesetz, das Bundespräsidentenwahlgesetz 1971, das Europäische-Bürgerinitiative-Gesetz, das Europa-Wählerevidenzgesetz, die Europawahlordnung, die Nationalrats-Wahlordnung 1992, das Volksabstimmungsgesetz 1972, das Volksbefragungsgesetz 1989, das Volksbegehrengesetz 2018, das Wählerevidenzgesetz 2018, das Auslieferungs- und Rechtshilfegesetz, das Bewährungshilfegesetz, das Disziplinarstatut für Rechtsanwälte und Rechtsanwaltsanwärter, die Exekutionsordnung, das Gerichtsorganisationsgesetz, das Grundbuchsumstellungsgesetz, die Jurisdiktionsnorm, die Notariatsordnung, die Rechtsanwaltsordnung, das Staatsanwaltschaftsgesetz, die Strafprozeßordnung 1975, das Strafregistergesetz, das Strafvollzugsgesetz, die Zivilprozessordnung, das Wehrgesetz 2001, das Heeresdisziplinargesetz 2014, das Heeresgebührengesetz 2001, das Auslandseinsatzgesetz 2001, das Militärbefugnisgesetz, das Sperrgebietsgesetz 2002, das Munitionslagergesetz 2003, das Militärauszeichnungsgesetz 2002, das Verwundetenmedaillengesetz, das Truppenaufenthaltsgesetz, das Abfallwirtschaftsgesetz 2002 und das Weingesetz 2009 geändert werden (Materien-Datenschutz-Anpassungsgesetz 2018)",
+         "Bgblnummer": "BGBl. I Nr. 32/2018",
+         "Teil": "Teil1",
+         "Ausgabedatum": "2018-05-17",
+         "Typ": "Bundesgesetz",
+         "Gesetzgebungsperiode": "XXVI",
+         "DatumNationalrat": "2018-04-20",
+         "NummerNationalrat": "21",
+         "DatumBundesrat": "2018-04-26",
+         "NummerBundesrat": "879",
+         "AlteDokumentnummer": "COO_2026_100_2_1506737",
+         "Regierungsvorlage": "65",
+         "AusschussberichtNationalrat": "97",
+         "Aenderung": "9947",
+         "AusschussberichtBundesrat": "9956",
+         "CelexNummer": "32016L0680"
+        },
+        "badge_label": "BGBl"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "7",
+     "op": "search",
+     "data": {
+      "text": "art 6 dsgvo",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "7",
+     "result": {
+      "query": {
+       "kind": "eu",
+       "law": "DSGVO",
+       "section": "6",
+       "section_type": "Artikel",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": "32016R0679",
+       "case": null,
+       "badge": "EU-VO",
+       "text": null,
+       "note": "EU-Norm (EUR-Lex)",
+       "label": "Art 6 DSGVO",
+       "badge_label": "EU-VO"
+      },
+      "label": "Art 6 DSGVO",
+      "note": "Art 6 DSGVO · EU-Norm (EUR-Lex)",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "eu:32016R0679#art6",
+       "kind": "eu",
+       "title": "Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016 zum Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung für den EWR)",
+       "subtitle": "Art 6",
+       "xml_url": null,
+       "html_url": null,
+       "web_url": null,
+       "gesetzesnummer": "eu:32016R0679",
+       "abbr": "DSGVO",
+       "section": "Art 6",
+       "section_num": "6",
+       "court_app": null,
+       "gz": null,
+       "date": null,
+       "doc_type": null,
+       "meta": {
+        "celex": "32016R0679",
+        "badge": "EU-VO"
+       },
+       "badge_label": "EU-VO"
+      },
+      "law": {
+       "gesetzesnummer": "eu:32016R0679",
+       "abbr": "DSGVO",
+       "title": "Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016 zum Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung für den EWR)",
+       "typ": "Verordnung",
+       "label": "DSGVO",
+       "source": "eu"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "8",
+     "op": "search",
+     "data": {
+      "text": "C-311/18",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "8",
+     "result": {
+      "query": {
+       "kind": "eu",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": "C",
+       "gz": "311",
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": "C-311/18",
+       "badge": "EuGH",
+       "text": "18",
+       "note": "Rechtssache EuGH/EuG",
+       "label": "C-311/18",
+       "badge_label": "EuGH"
+      },
+      "label": "C-311/18",
+      "note": "C-311/18 · Rechtssache EuGH/EuG",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "eu:62018CJ0311",
+       "kind": "eu",
+       "title": "Urteil des Gerichtshofs (Große Kammer) vom 16. Juli 2020. – Data Protection Commissioner gegen Facebook Ireland Limited und Maximillian Schrems. – Vorabentscheidungsersuchen des High Court (Irland). – Vorlage zur Vorabentscheidung – Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten – Charta der Grundrechte der Europäischen Union – Art. 7, 8 und 47 – Verordnung (EU) 2016/679 – Art. 2 Abs. 2 – Anwendungsbereich – Übermittlungen personenbezogener Daten zu gewerblichen Zwecken in Drittländer – Art. 45 – Angemessenheitsbeschluss der Kommission – Art. 46 – Datenübermittlung vorbehaltlich geeigneter Garantien – Art. 58 – Befugnisse der Aufsichtsbehörden – Verarbeitung der übermittelten Daten für Zwecke der nationalen Sicherheit durch die Behörden eines Drittlands – Beurteilung der Angemessenheit des im Drittland gebotenen Schutzniveaus – Beschluss 2010/87/EU – Standardschutzklauseln für die Übermittlung personenbezogener Daten in Drittländer – Angemessene Garantien seitens des Verantwortlichen – Gültigkeit – Durchführungsbeschluss (EU) 2016/1250 – Angemessenheit des vom EU-US-Datenschutzschild gebotenen Schutzes – Gültigkeit – Beschwerde einer natürlichen Person, deren Daten aus der Europäischen Union in die Vereinigten Staaten übermittelt wurden. – Rechtssache C-311/18.",
+       "subtitle": "Urteil · C-311/18 · ECLI:EU:C:2020:559 · 2020-07-16",
+       "xml_url": null,
+       "html_url": null,
+       "web_url": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:62018CJ0311",
+       "gesetzesnummer": null,
+       "abbr": "C-311/18",
+       "section": null,
+       "section_num": null,
+       "court_app": null,
+       "gz": "C-311/18",
+       "date": "2020-07-16",
+       "doc_type": null,
+       "meta": {
+        "celex": "62018CJ0311",
+        "badge": "EuGH",
+        "ecli": "ECLI:EU:C:2020:559"
+       },
+       "badge_label": "EuGH"
+      },
+      "law": null,
+      "laws": [],
+      "hits": [
+       {
+        "doc_id": "eu:62018CJ0311",
+        "kind": "eu",
+        "title": "Urteil des Gerichtshofs (Große Kammer) vom 16. Juli 2020. – Data Protection Commissioner gegen Facebook Ireland Limited und Maximillian Schrems. – Vorabentscheidungsersuchen des High Court (Irland). – Vorlage zur Vorabentscheidung – Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten – Charta der Grundrechte der Europäischen Union – Art. 7, 8 und 47 – Verordnung (EU) 2016/679 – Art. 2 Abs. 2 – Anwendungsbereich – Übermittlungen personenbezogener Daten zu gewerblichen Zwecken in Drittländer – Art. 45 – Angemessenheitsbeschluss der Kommission – Art. 46 – Datenübermittlung vorbehaltlich geeigneter Garantien – Art. 58 – Befugnisse der Aufsichtsbehörden – Verarbeitung der übermittelten Daten für Zwecke der nationalen Sicherheit durch die Behörden eines Drittlands – Beurteilung der Angemessenheit des im Drittland gebotenen Schutzniveaus – Beschluss 2010/87/EU – Standardschutzklauseln für die Übermittlung personenbezogener Daten in Drittländer – Angemessene Garantien seitens des Verantwortlichen – Gültigkeit – Durchführungsbeschluss (EU) 2016/1250 – Angemessenheit des vom EU-US-Datenschutzschild gebotenen Schutzes – Gültigkeit – Beschwerde einer natürlichen Person, deren Daten aus der Europäischen Union in die Vereinigten Staaten übermittelt wurden. – Rechtssache C-311/18.",
+        "subtitle": "Urteil · C-311/18 · ECLI:EU:C:2020:559 · 2020-07-16",
+        "xml_url": null,
+        "html_url": null,
+        "web_url": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:62018CJ0311",
+        "gesetzesnummer": null,
+        "abbr": "C-311/18",
+        "section": null,
+        "section_num": null,
+        "court_app": null,
+        "gz": "C-311/18",
+        "date": "2020-07-16",
+        "doc_type": null,
+        "meta": {
+         "celex": "62018CJ0311",
+         "badge": "EuGH",
+         "ecli": "ECLI:EU:C:2020:559"
+        },
+        "badge_label": "EuGH"
+       },
+       {
+        "doc_id": "eu:62018CC0311",
+        "kind": "eu",
+        "title": "Schlussanträge des Generalanwalts H. Saugmandsgaard Øe vom 19. Dezember 2019. – Data Protection Commissioner gegen Facebook Ireland Limited und Maximillian Schrems. – Vorabentscheidungsersuchen des High Court (Irland). – Vorlage zur Vorabentscheidung – Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten – Charta der Grundrechte der Europäischen Union – Art. 7, 8 und 47 – Verordnung (EU) 2016/679 – Art. 2 Abs. 2 – Anwendungsbereich – Übermittlungen personenbezogener Daten zu gewerblichen Zwecken in Drittländer – Art. 45 – Angemessenheitsbeschluss der Kommission – Art. 46 – Datenübermittlung vorbehaltlich geeigneter Garantien – Art. 58 – Befugnisse der Aufsichtsbehörden – Verarbeitung der übermittelten Daten für Zwecke der nationalen Sicherheit durch die Behörden eines Drittlands – Beurteilung der Angemessenheit des im Drittland gebotenen Schutzniveaus – Beschluss 2010/87/EU – Standardschutzklauseln für die Übermittlung personenbezogener Daten in Drittländer – Angemessene Garantien seitens des Verantwortlichen – Gültigkeit – Durchführungsbeschluss (EU) 2016/1250 – Angemessenheit des vom EU-US-Datenschutzschild gebotenen Schutzes – Gültigkeit – Beschwerde einer natürlichen Person, deren Daten aus der Europäischen Union in die Vereinigten Staaten übermittelt wurden. – Rechtssache C-311/18.",
+        "subtitle": "Schlussanträge · C-311/18 · ECLI:EU:C:2019:1145 · 2019-12-19",
+        "xml_url": null,
+        "html_url": null,
+        "web_url": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:62018CC0311",
+        "gesetzesnummer": null,
+        "abbr": "C-311/18",
+        "section": null,
+        "section_num": null,
+        "court_app": null,
+        "gz": "C-311/18",
+        "date": "2019-12-19",
+        "doc_type": null,
+        "meta": {
+         "celex": "62018CC0311",
+         "badge": "GA",
+         "ecli": "ECLI:EU:C:2019:1145"
+        },
+        "badge_label": "GA"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "9",
+     "op": "search",
+     "data": {
+      "text": "LRL Rz 1",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "9",
+     "result": {
+      "query": {
+       "kind": "findok",
+       "law": "LRL",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Richtlinie (Findok)",
+       "label": "LRL Rz 1",
+       "badge_label": "Findok"
+      },
+      "label": "LRL Rz 1",
+      "note": "LRL Rz 1 · Richtlinie (Findok)",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "ac2bcc70-2ebe-4c13-aff6-0ef140699546",
+       "kind": "findok",
+       "title": "LRL 2012, Liebhabereirichtlinien 2012",
+       "subtitle": "1. Anwendungsbereich der Liebhabereiverordnung idgF (LVO)",
+       "xml_url": null,
+       "html_url": null,
+       "web_url": null,
+       "gesetzesnummer": "findok:LRL 2012",
+       "abbr": "LRL 2012",
+       "section": "1. Anwendungsbereich der Liebhabereiverordnung idgF (LVO)",
+       "section_num": null,
+       "court_app": null,
+       "gz": null,
+       "date": null,
+       "doc_type": null,
+       "meta": {
+        "anchor": "Rz 1"
+       },
+       "badge_label": "Richtl."
+      },
+      "law": {
+       "gesetzesnummer": "findok:LRL 2012",
+       "abbr": "LRL 2012",
+       "title": "LRL 2012, Liebhabereirichtlinien 2012",
+       "typ": "Richtlinie",
+       "label": "LRL 2012",
+       "source": "findok"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "10",
+     "op": "search",
+     "data": {
+      "text": "rv 1 d.B. xxviii",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "10",
+     "result": {
+      "query": {
+       "kind": "regv",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": "XXVIII",
+       "doc_nr": "1",
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "RV (Parlament)",
+       "label": "RV 1 d.B. XXVIII. GP",
+       "badge_label": "RV"
+      },
+      "label": "RV 1 d.B. XXVIII. GP",
+      "note": "RV 1 d.B. XXVIII. GP · RV (Parlament)",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "parl:XXVIII:I:1",
+       "kind": "regv",
+       "title": "Volksbegehren \"Kein NATO-Beitritt\"",
+       "subtitle": "RV 1 d.B. XXVIII. GP · 2024-10-24 · Volksbegehren",
+       "xml_url": null,
+       "html_url": null,
+       "web_url": "https://www.parlament.gv.at/gegenstand/XXVIII/I/1",
+       "gesetzesnummer": "parl:XXVIII:I:1",
+       "abbr": "RV 1/XXVIII",
+       "section": null,
+       "section_num": null,
+       "court_app": null,
+       "gz": null,
+       "date": "2024-10-24",
+       "doc_type": null,
+       "meta": {
+        "gp": "XXVIII",
+        "nr": "1"
+       },
+       "badge_label": "RV"
+      },
+      "law": {
+       "gesetzesnummer": "parl:XXVIII:I:1",
+       "abbr": "RV 1/XXVIII",
+       "title": "Volksbegehren \"Kein NATO-Beitritt\"",
+       "typ": "Volksbegehren",
+       "label": "RV 1/XXVIII",
+       "source": "parl"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "11",
+     "op": "search",
+     "data": {
+      "text": "liebhaberei",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "11",
+     "result": {
+      "query": {
+       "kind": "search",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": "liebhaberei",
+       "note": "Volltext",
+       "label": "Suche: liebhaberei",
+       "badge_label": "Volltext"
+      },
+      "label": "Suche: liebhaberei",
+      "note": "Suche: liebhaberei · Volltext",
+      "ok": true,
+      "message": "",
+      "open_hit": null,
+      "law": null,
+      "laws": [],
+      "hits": [
+       {
+        "doc_id": "NOR40261129",
+        "kind": "norm",
+        "title": "Liebhabereiverordnung",
+        "subtitle": "§ 1",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40261129/NOR40261129.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40261129/NOR40261129.html",
+        "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1993/33/P1/NOR40261129",
+        "gesetzesnummer": "10004804",
+        "abbr": null,
+        "section": "§ 1",
+        "section_num": "1",
+        "court_app": null,
+        "gz": null,
+        "date": "2024-03-28",
+        "doc_type": null,
+        "meta": {
+         "kundmachung": "BGBl. Nr. 33/1993 zuletzt geändert durch BGBl. II Nr. 89/2024",
+         "typ": "V",
+         "dokumenttyp": "Paragraph",
+         "ausser_kraft": null,
+         "geaendert": "2024-03-27"
+        },
+        "badge_label": "Gesetz"
+       },
+       {
+        "doc_id": "NOR40261130",
+        "kind": "norm",
+        "title": "Liebhabereiverordnung",
+        "subtitle": "§ 2",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40261130/NOR40261130.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40261130/NOR40261130.html",
+        "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1993/33/P2/NOR40261130",
+        "gesetzesnummer": "10004804",
+        "abbr": null,
+        "section": "§ 2",
+        "section_num": "2",
+        "court_app": null,
+        "gz": null,
+        "date": "2024-03-28",
+        "doc_type": null,
+        "meta": {
+         "kundmachung": "BGBl. Nr. 33/1993 zuletzt geändert durch BGBl. II Nr. 89/2024",
+         "typ": "V",
+         "dokumenttyp": "Paragraph",
+         "ausser_kraft": null,
+         "geaendert": "2024-03-27"
+        },
+        "badge_label": "Gesetz"
+       },
+       {
+        "doc_id": "NOR12052124",
+        "kind": "norm",
+        "title": "Liebhabereiverordnung",
+        "subtitle": "§ 4",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12052124/NOR12052124.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12052124/NOR12052124.html",
+        "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1993/33/P4/NOR12052124",
+        "gesetzesnummer": "10004804",
+        "abbr": null,
+        "section": "§ 4",
+        "section_num": "4",
+        "court_app": null,
+        "gz": null,
+        "date": "1993-01-16",
+        "doc_type": null,
+        "meta": {
+         "kundmachung": "BGBl. Nr. 33/1993",
+         "typ": "V",
+         "dokumenttyp": "Paragraph",
+         "ausser_kraft": null,
+         "geaendert": "2013-09-25"
+        },
+        "badge_label": "Gesetz"
+       },
+       {
+        "doc_id": "NOR12052126",
+        "kind": "norm",
+        "title": "Liebhabereiverordnung",
+        "subtitle": "§ 6",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12052126/NOR12052126.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12052126/NOR12052126.html",
+        "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1993/33/P6/NOR12052126",
+        "gesetzesnummer": "10004804",
+        "abbr": null,
+        "section": "§ 6",
+        "section_num": "6",
+        "court_app": null,
+        "gz": null,
+        "date": "1993-01-16",
+        "doc_type": null,
+        "meta": {
+         "kundmachung": "BGBl. Nr. 33/1993",
+         "typ": "V",
+         "dokumenttyp": "Paragraph",
+         "ausser_kraft": null,
+         "geaendert": "2013-09-25"
+        },
+        "badge_label": "Gesetz"
+       },
+       {
+        "doc_id": "NOR12052127",
+        "kind": "norm",
+        "title": "Liebhabereiverordnung",
+        "subtitle": "§ 7",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12052127/NOR12052127.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12052127/NOR12052127.html",
+        "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1993/33/P7/NOR12052127",
+        "gesetzesnummer": "10004804",
+        "abbr": null,
+        "section": "§ 7",
+        "section_num": "7",
+        "court_app": null,
+        "gz": null,
+        "date": "1993-01-16",
+        "doc_type": null,
+        "meta": {
+         "kundmachung": "BGBl. Nr. 33/1993",
+         "typ": "V",
+         "dokumenttyp": "Paragraph",
+         "ausser_kraft": null,
+         "geaendert": "2013-09-25"
+        },
+        "badge_label": "Gesetz"
+       },
+       {
+        "doc_id": "NOR12055146",
+        "kind": "norm",
+        "title": "Umsatzsteuergesetz 1994",
+        "subtitle": "§ 2",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12055146/NOR12055146.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12055146/NOR12055146.html",
+        "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1994/663/P2/NOR12055146",
+        "gesetzesnummer": "10004873",
+        "abbr": "UStG 1994",
+        "section": "§ 2",
+        "section_num": "2",
+        "court_app": null,
+        "gz": null,
+        "date": "1996-05-01",
+        "doc_type": null,
+        "meta": {
+         "kundmachung": "BGBl. Nr. 663/1994 zuletzt geändert durch BGBl. Nr. 201/1996",
+         "typ": "BG",
+         "dokumenttyp": "Paragraph",
+         "ausser_kraft": null,
+         "geaendert": "2026-09-24"
+        },
+        "badge_label": "Gesetz"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "12",
+     "op": "search",
+     "data": {
+      "text": "1 vg",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "12",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "vg",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 1 vg",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 1 vg",
+      "note": "§ 1 vg · Normzitat",
+      "ok": true,
+      "message": "Mehrere Gesetze – bitte wählen",
+      "open_hit": null,
+      "law": null,
+      "laws": [
+       {
+        "gesetzesnummer": "20007944",
+        "abbr": "BFA-VG",
+        "title": "BFA-Verfahrensgesetz",
+        "typ": "BG",
+        "label": "BFA-VG",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10000138",
+        "abbr": "B-VG",
+        "title": "Bundes-Verfassungsgesetz",
+        "typ": "BVG",
+        "label": "B-VG",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20008613",
+        "abbr": null,
+        "title": "2. Vereinbarung über Vorhaben des Hochwasserschutzes im Bereich der österreichischen Donau (Bund – NÖ, OÖ, Wien)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "2. Vereinbar",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20012051",
+        "abbr": null,
+        "title": "3. Vereinbarung über Vorhaben des Hochwasserschutzes im Bereich der österreichischen Donau (Bund – NÖ, OÖ, Wien)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "3. Vereinbar",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20007941",
+        "abbr": null,
+        "title": "Anerkennung des Qualitätsrahmens für die Erwachsenenbildung Ö-Cert (Bund – Länder)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Anerkennung ",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20007501",
+        "abbr": null,
+        "title": "Ausbau des institutionellen Kinderbetreuungsangebots (Bund – Länder)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Ausbau des i",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20006158",
+        "abbr": null,
+        "title": "Ausbau des institutionellen Kinderbetreuungsangebots und Einführung der verpflichtenden frühen sprachlichen Förderung in institutionellen Kinderbetreuungseinrichtungen sowie Schaffung eines bundesweiten vorschulischen Bildungsplanes (Bund – Länder)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Ausbau des i",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20003461",
+        "abbr": null,
+        "title": "Ausbau des Universitätszentrums für Weiterbildung (Donau-Universität Krems) (Bund – NÖ)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Ausbau des U",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10000938",
+        "abbr": null,
+        "title": "Berufliche Bildung von Zeitsoldaten (Bund – NÖ)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Berufliche B",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10000937",
+        "abbr": null,
+        "title": "Berufliche Bildung von Zeitsoldaten (Bund – Salzburg)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Berufliche B",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10001115",
+        "abbr": null,
+        "title": "Bezirksgerichtliche Organisation (Bund – NÖ)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Bezirksgeric",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20008716",
+        "abbr": "BFA-VG – DV",
+        "title": "BFA-VG – Durchführungsverordnung",
+        "typ": "Verordnung",
+        "label": "BFA-VG – DV",
+        "source": "ris"
+       }
+      ],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "13",
+     "op": "search",
+     "data": {
+      "text": "§ 1 gibtsnicht",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "13",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "gibtsnicht",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 1 gibtsnicht",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 1 gibtsnicht",
+      "note": "§ 1 gibtsnicht · Normzitat",
+      "ok": false,
+      "message": "Gesetz 'gibtsnicht' nicht gefunden",
+      "open_hit": null,
+      "law": null,
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "14",
+     "op": "search",
+     "data": {
+      "text": "1 vg",
+      "ai": false,
+      "context": {
+       "offen": "FAGG"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "14",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "vg",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 1 vg",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 1 vg",
+      "note": "§ 1 vg · Normzitat",
+      "ok": true,
+      "message": "Mehrere Gesetze – bitte wählen",
+      "open_hit": null,
+      "law": null,
+      "laws": [
+       {
+        "gesetzesnummer": "20007944",
+        "abbr": "BFA-VG",
+        "title": "BFA-Verfahrensgesetz",
+        "typ": "BG",
+        "label": "BFA-VG",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10000138",
+        "abbr": "B-VG",
+        "title": "Bundes-Verfassungsgesetz",
+        "typ": "BVG",
+        "label": "B-VG",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20008613",
+        "abbr": null,
+        "title": "2. Vereinbarung über Vorhaben des Hochwasserschutzes im Bereich der österreichischen Donau (Bund – NÖ, OÖ, Wien)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "2. Vereinbar",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20012051",
+        "abbr": null,
+        "title": "3. Vereinbarung über Vorhaben des Hochwasserschutzes im Bereich der österreichischen Donau (Bund – NÖ, OÖ, Wien)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "3. Vereinbar",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20007941",
+        "abbr": null,
+        "title": "Anerkennung des Qualitätsrahmens für die Erwachsenenbildung Ö-Cert (Bund – Länder)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Anerkennung ",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20007501",
+        "abbr": null,
+        "title": "Ausbau des institutionellen Kinderbetreuungsangebots (Bund – Länder)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Ausbau des i",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20006158",
+        "abbr": null,
+        "title": "Ausbau des institutionellen Kinderbetreuungsangebots und Einführung der verpflichtenden frühen sprachlichen Förderung in institutionellen Kinderbetreuungseinrichtungen sowie Schaffung eines bundesweiten vorschulischen Bildungsplanes (Bund – Länder)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Ausbau des i",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20003461",
+        "abbr": null,
+        "title": "Ausbau des Universitätszentrums für Weiterbildung (Donau-Universität Krems) (Bund – NÖ)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Ausbau des U",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10000938",
+        "abbr": null,
+        "title": "Berufliche Bildung von Zeitsoldaten (Bund – NÖ)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Berufliche B",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10000937",
+        "abbr": null,
+        "title": "Berufliche Bildung von Zeitsoldaten (Bund – Salzburg)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Berufliche B",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "10001115",
+        "abbr": null,
+        "title": "Bezirksgerichtliche Organisation (Bund – NÖ)",
+        "typ": "Vereinbarung gem. Art. 15a B-VG",
+        "label": "Bezirksgeric",
+        "source": "ris"
+       },
+       {
+        "gesetzesnummer": "20008716",
+        "abbr": "BFA-VG – DV",
+        "title": "BFA-VG – Durchführungsverordnung",
+        "typ": "Verordnung",
+        "label": "BFA-VG – DV",
+        "source": "ris"
+       }
+      ],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "15",
+     "op": "choose_law",
+     "data": {
+      "query": {
+       "kind": "norm",
+       "law": "vg",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 1 vg",
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "10000138",
+       "abbr": "B-VG",
+       "title": "Bundes-Verfassungsgesetz",
+       "typ": "BVG",
+       "label": "B-VG",
+       "source": "ris"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "15",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "vg",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 1 vg",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 1 vg",
+      "note": "§ 1 vg · Normzitat",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "NOR12015119",
+       "kind": "norm",
+       "title": "Bundes-Verfassungsgesetz",
+       "subtitle": "Art. 1",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1930/1/A1/NOR12015119",
+       "gesetzesnummer": "10000138",
+       "abbr": "B-VG",
+       "section": "Art. 1",
+       "section_num": null,
+       "court_app": null,
+       "gz": null,
+       "date": "1995-01-01",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "BGBl. Nr. 1/1930 zuletzt geändert durch BGBl. Nr. 1013/1994",
+        "typ": "BVG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2016-09-15"
+       },
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "10000138",
+       "abbr": "B-VG",
+       "title": "Bundes-Verfassungsgesetz",
+       "typ": "BVG",
+       "label": "B-VG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "16",
+     "op": "choose_norm",
+     "data": {
+      "query": {
+       "kind": "norm",
+       "law": "vg",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 1 vg",
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "10000138",
+       "abbr": "B-VG",
+       "title": "Bundes-Verfassungsgesetz",
+       "typ": "BVG",
+       "label": "B-VG",
+       "source": "ris"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "16",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "vg",
+       "section": "1",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 1 vg",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 1 vg",
+      "note": "§ 1 vg · Normzitat",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "NOR12015119",
+       "kind": "norm",
+       "title": "Bundes-Verfassungsgesetz",
+       "subtitle": "Art. 1",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/1930/1/A1/NOR12015119",
+       "gesetzesnummer": "10000138",
+       "abbr": "B-VG",
+       "section": "Art. 1",
+       "section_num": null,
+       "court_app": null,
+       "gz": null,
+       "date": "1995-01-01",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "BGBl. Nr. 1/1930 zuletzt geändert durch BGBl. Nr. 1013/1994",
+        "typ": "BVG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2016-09-15"
+       },
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "10000138",
+       "abbr": "B-VG",
+       "title": "Bundes-Verfassungsgesetz",
+       "typ": "BVG",
+       "label": "B-VG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "17",
+     "op": "parse",
+     "data": {
+      "text": "fagg"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "17",
+     "result": {
+      "queries": [
+       {
+        "kind": "law",
+        "law": "fagg",
+        "section": null,
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "Gesetz",
+        "label": "fagg (Gesetz)",
+        "badge_label": "Gesetz"
+       },
+       {
+        "kind": "search",
+        "law": null,
+        "section": null,
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": "fagg",
+        "note": "Volltext",
+        "label": "Suche: fagg",
+        "badge_label": "Volltext"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "18",
+     "op": "run_query",
+     "data": {
+      "query": {
+       "kind": "law",
+       "law": "fagg",
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Gesetz",
+       "label": "fagg (Gesetz)",
+       "badge_label": "Gesetz"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "18",
+     "result": {
+      "query": {
+       "kind": "law",
+       "law": "fagg",
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Gesetz",
+       "label": "fagg (Gesetz)",
+       "badge_label": "Gesetz"
+      },
+      "label": "fagg (Gesetz)",
+      "note": "fagg (Gesetz) · Gesetz",
+      "ok": true,
+      "message": "",
+      "open_hit": null,
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG",
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "19",
+     "op": "choose_law",
+     "data": {
+      "query": {
+       "kind": "law",
+       "law": "fagg",
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Gesetz",
+       "label": "fagg (Gesetz)",
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "19",
+     "result": {
+      "query": {
+       "kind": "law",
+       "law": "fagg",
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Gesetz",
+       "label": "fagg (Gesetz)",
+       "badge_label": "Gesetz"
+      },
+      "label": "fagg (Gesetz)",
+      "note": "fagg (Gesetz) · Gesetz",
+      "ok": true,
+      "message": "",
+      "open_hit": null,
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": null,
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "20",
+     "op": "remember_law",
+     "data": {
+      "query": {
+       "kind": "law",
+       "law": "Fernabsatz"
+      },
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "20",
+     "result": true
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "21",
+     "op": "search",
+     "data": {
+      "text": "3 fernabsatz",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "21",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "fernabsatz",
+       "section": "3",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 3 fernabsatz",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 3 fernabsatz",
+      "note": "§ 3 fernabsatz · Normzitat",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "NOR40279250",
+       "kind": "norm",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "subtitle": "§ 3",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279250/NOR40279250.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279250/NOR40279250.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P3/NOR40279250",
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "section": "§ 3",
+       "section_num": "3",
+       "court_app": null,
+       "gz": null,
+       "date": "2026-10-01",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "BGBl. I Nr. 33/2014 zuletzt geändert durch BGBl. I Nr. 59/2026",
+        "typ": "BG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2026-07-29"
+       },
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG",
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "22",
+     "op": "open_law_name",
+     "data": {
+      "name": "Konsumentenschutzgesetzes"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "22",
+     "result": {
+      "query": {
+       "kind": "law",
+       "law": "Konsumentenschutzgesetzes",
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "betroffenes Gesetz",
+       "label": "Konsumentenschutzgesetzes (Gesetz)",
+       "badge_label": "Gesetz"
+      },
+      "label": "Konsumentenschutzgesetzes (Gesetz)",
+      "note": "Konsumentenschutzgesetzes (Gesetz) · betroffenes Gesetz",
+      "ok": false,
+      "message": "Gesetz 'Konsumentenschutzgesetzes' nicht gefunden",
+      "open_hit": null,
+      "law": null,
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "23",
+     "op": "open_law_name",
+     "data": {
+      "name": "Gibtsnichtgesetz 1999"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "23",
+     "result": {
+      "query": {
+       "kind": "law",
+       "law": "Gibtsnichtgesetz 1999",
+       "section": null,
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "betroffenes Gesetz",
+       "label": "Gibtsnichtgesetz 1999 (Gesetz)",
+       "badge_label": "Gesetz"
+      },
+      "label": "Gibtsnichtgesetz 1999 (Gesetz)",
+      "note": "Gibtsnichtgesetz 1999 (Gesetz) · betroffenes Gesetz",
+      "ok": false,
+      "message": "Gesetz 'Gibtsnichtgesetz 1999' nicht gefunden",
+      "open_hit": null,
+      "law": null,
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "24",
+     "op": "history",
+     "data": {
+      "limit": 5
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "24",
+     "result": [
+      {
+       "query": "rv 1 d.B. xxviii",
+       "label": "Volksbegehren \"Kein NATO-Beitritt\""
+      },
+      {
+       "query": "liebhaberei",
+       "label": "Suche: liebhaberei"
+      },
+      {
+       "query": "art 6 dsgvo",
+       "label": "Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016 zum Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung für den EWR)"
+      },
+      {
+       "query": "RS0038461",
+       "label": "4Ob12/63 (1963-06-04)"
+      },
+      {
+       "query": "LRL Rz 1",
+       "label": "LRL 2012, Liebhabereirichtlinien 2012"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "25",
+     "op": "history",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "25",
+     "result": [
+      {
+       "query": "rv 1 d.B. xxviii",
+       "label": "Volksbegehren \"Kein NATO-Beitritt\""
+      },
+      {
+       "query": "liebhaberei",
+       "label": "Suche: liebhaberei"
+      },
+      {
+       "query": "art 6 dsgvo",
+       "label": "Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016 zum Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung für den EWR)"
+      },
+      {
+       "query": "RS0038461",
+       "label": "4Ob12/63 (1963-06-04)"
+      },
+      {
+       "query": "LRL Rz 1",
+       "label": "LRL 2012, Liebhabereirichtlinien 2012"
+      },
+      {
+       "query": "C-311/18",
+       "label": "Urteil des Gerichtshofs (Große Kammer) vom 16. Juli 2020. – Data Protection Commissioner gegen Facebook Ireland Limited und Maximillian Schrems. – Vorabentscheidungsersuchen des High Court (Irland). – Vorlage zur Vorabentscheidung – Schutz natürlicher Personen bei der Verarbeitung personenbezogener Daten – Charta der Grundrechte der Europäischen Union – Art. 7, 8 und 47 – Verordnung (EU) 2016/679 – Art. 2 Abs. 2 – Anwendungsbereich – Übermittlungen personenbezogener Daten zu gewerblichen Zwecken in Drittländer – Art. 45 – Angemessenheitsbeschluss der Kommission – Art. 46 – Datenübermittlung vorbehaltlich geeigneter Garantien – Art. 58 – Befugnisse der Aufsichtsbehörden – Verarbeitung der übermittelten Daten für Zwecke der nationalen Sicherheit durch die Behörden eines Drittlands – Beurteilung der Angemessenheit des im Drittland gebotenen Schutzniveaus – Beschluss 2010/87/EU – Standardschutzklauseln für die Übermittlung personenbezogener Daten in Drittländer – Angemessene Garantien seitens des Verantwortlichen – Gültigkeit – Durchführungsbeschluss (EU) 2016/1250 – Angemessenheit des vom EU-US-Datenschutzschild gebotenen Schutzes – Gültigkeit – Beschwerde einer natürlichen Person, deren Daten aus der Europäischen Union in die Vereinigten Staaten übermittelt wurden. – Rechtssache C-311/18."
+      },
+      {
+       "query": "BGBl I 2018/32",
+       "label": "BGBl. I Nr. 32/2018 (Materien-Datenschutz-Anpassungsgesetz 2018)"
+      },
+      {
+       "query": "533 abgb",
+       "label": "§ 533 ABGB (Allgemeines bürgerliches Gesetzbuch)"
+      },
+      {
+       "query": "5 fagg",
+       "label": "§ 5 FAGG (Fern- und Auswärtsgeschäfte-Gesetz)"
+      },
+      {
+       "query": "4 Ob 8/25t",
+       "label": "4Ob8/25t (2025-05-22)"
+      },
+      {
+       "query": "3 fernabsatz",
+       "label": "§ 3 FAGG (Fern- und Auswärtsgeschäfte-Gesetz)"
+      },
+      {
+       "query": "1 vg",
+       "label": "§ 1 vg"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "26",
+     "op": "context",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "26",
+     "result": {
+      "zuletzt_gesetze": [
+       "ABGB",
+       "FAGG",
+       "vg"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "http": [
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=10000138&Abschnitt.Von=1&Abschnitt.Bis=1&Abschnitt.Typ=Artikel&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=Twenty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"20\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"NOR12015119\",\"Applikation\":\"BrKons\",\"Organ\":\"BKA (Bundeskanzleramt)\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Geaendert\":\"2016-09-15\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/eli/bgbl/1930/1/A1/NOR12015119\"},\"Bundesrecht\":{\"Kurztitel\":\"Bundes-Verfassungsgesetz\",\"Eli\":\"https://www.ris.bka.gv.at/eli/bgbl/1930/1/A1/NOR12015119\",\"BrKons\":{\"Kundmachungsorgan\":\"BGBl. Nr. 1/1930 zuletzt geändert durch BGBl. Nr. 1013/1994 \",\"Typ\":\"BVG\",\"Dokumenttyp\":\"Paragraph\",\"ArtikelParagraphAnlage\":\"Art. 1\",\"Artikelnummer\":\"1\",\"StammnormPublikationsorgan\":\"BGBl. Nr.\",\"StammnormBgblnummer\":\"1/1930\",\"NovellenPublikationsorgan\":\"BGBl. Nr.\",\"NovellenBgblnummer\":\"1013/1994\",\"NovellenBeziehung\":\"zuletzt geändert durch\",\"Inkrafttretensdatum\":\"1995-01-01\",\"Abkuerzung\":\"B-VG\",\"Indizes\":{\"item\":\"10/01 Bundes-Verfassungsgesetz (B-VG)\"},\"Aenderung\":\"\",\"Gesetzesnummer\":\"10000138\",\"AlteDokumentnummer\":\"N1199443061J\",\"GesamteRechtsvorschriftUrl\":\"https://ogd.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10000138\"}}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR12015119/NOR12015119.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=20008847&Abschnitt.Von=3&Abschnitt.Bis=3&Abschnitt.Typ=Paragraph&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=Twenty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"20\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"NOR40279250\",\"Applikation\":\"BrKons\",\"Organ\":\"BKA (Bundeskanzleramt)\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2026-07-29\",\"Geaendert\":\"2026-07-29\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P3/NOR40279250\"},\"Bundesrecht\":{\"Kurztitel\":\"Fern- und Auswärtsgeschäfte-Gesetz\",\"Eli\":\"https://ris.bka.gv.at/eli/bgbl/i/2014/33/P3/NOR40279250\",\"BrKons\":{\"Kundmachungsorgan\":\"BGBl. I Nr. 33/2014 zuletzt geändert durch BGBl. I Nr. 59/2026 \",\"Typ\":\"BG\",\"Dokumenttyp\":\"Paragraph\",\"ArtikelParagraphAnlage\":\"§ 3\",\"Paragraphnummer\":\"3\",\"StammnormPublikationsorgan\":\"BGBl. I Nr.\",\"StammnormBgblnummer\":\"33/2014\",\"NovellenPublikationsorgan\":\"BGBl. I Nr.\",\"NovellenBgblnummer\":\"59/2026\",\"NovellenBeziehung\":\"zuletzt geändert durch\",\"Inkrafttretensdatum\":\"2026-10-01\",\"Abkuerzung\":\"FAGG\",\"Indizes\":{\"item\":\"20/06 Konsumentenschutz\"},\"Aenderung\":\"\",\"Anmerkung\":\"EG/EU: Art. 4, BGBl. I Nr. 109/2022; Art. 7, BGBl. I Nr. 59/2026\",\"Schlagworte\":\"Vertriebssystem, Ferngeschäft\",\"Gesetzesnummer\":\"20008847\",\"GesamteRechtsvorschriftUrl\":\"https://ogd.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20008847\"}}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279250/NOR40279250.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279250/NOR40279250.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279250/NOR40279250.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279250/NOR40279250.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=20008847&Abschnitt.Von=5&Abschnitt.Bis=5&Abschnitt.Typ=Paragraph&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=Twenty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"20\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"NOR40162331\",\"Applikation\":\"BrKons\",\"Organ\":\"BKA (Bundeskanzleramt)\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2014-05-30\",\"Geaendert\":\"2015-09-24\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\"},\"Bundesrecht\":{\"Kurztitel\":\"Fern- und Auswärtsgeschäfte-Gesetz\",\"Eli\":\"https://www.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\",\"BrKons\":{\"Kundmachungsorgan\":\"BGBl. I Nr. 33/2014\",\"Typ\":\"BG\",\"Dokumenttyp\":\"Paragraph\",\"ArtikelParagraphAnlage\":\"§ 5\",\"Paragraphnummer\":\"5\",\"StammnormPublikationsorgan\":\"BGBl. I Nr.\",\"StammnormBgblnummer\":\"33/2014\",\"Inkrafttretensdatum\":\"2014-06-13\",\"Abkuerzung\":\"FAGG\",\"Indizes\":{\"item\":\"20/06 Konsumentenschutz\"},\"Aenderung\":\"\",\"Gesetzesnummer\":\"20008847\",\"GesamteRechtsvorschriftUrl\":\"https://ogd.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20008847\"}}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=10001622&Abschnitt.Von=533&Abschnitt.Bis=533&Abschnitt.Typ=Paragraph&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=Twenty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"20\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"NOR40172817\",\"Applikation\":\"BrKons\",\"Organ\":\"BKA (Bundeskanzleramt)\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2015-08-07\",\"Geaendert\":\"2015-08-07\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/eli/jgs/1811/946/P533/NOR40172817\"},\"Bundesrecht\":{\"Kurztitel\":\"Allgemeines bürgerliches Gesetzbuch\",\"Eli\":\"https://www.ris.bka.gv.at/eli/jgs/1811/946/P533/NOR40172817\",\"BrKons\":{\"Kundmachungsorgan\":\"JGS Nr. 946/1811 zuletzt geändert durch BGBl. I Nr. 87/2015 \",\"Typ\":\"BG\",\"Dokumenttyp\":\"Paragraph\",\"ArtikelParagraphAnlage\":\"§ 533\",\"Paragraphnummer\":\"533\",\"StammnormPublikationsorgan\":\"JGS Nr.\",\"StammnormBgblnummer\":\"946/1811\",\"NovellenPublikationsorgan\":\"BGBl. I Nr.\",\"NovellenBgblnummer\":\"87/2015\",\"NovellenBeziehung\":\"zuletzt geändert durch\",\"Inkrafttretensdatum\":\"2017-01-01\",\"Abkuerzung\":\"ABGB\",\"Indizes\":{\"item\":\"20/01 Allgemeines bürgerliches Gesetzbuch (ABGB)\"},\"Aenderung\":\"\",\"Gesetzesnummer\":\"10001622\",\"GesamteRechtsvorschriftUrl\":\"https://ogd.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622\"}}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40172817/NOR40172817.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40172817/NOR40172817.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40172817/NOR40172817.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40172817/NOR40172817.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BgblAuth&Bgblnummer=32%2F2018&Teil=1&Seitennummer=1&DokumenteProSeite=Twenty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Suchworte=liebhaberei&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=Fifty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=ABGB&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=Gibtsnichtgesetz&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"100\",\"#text\":\"0\"}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=Gibtsnichtgesetz+1999&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"100\",\"#text\":\"0\"}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=Konsumentenschutzgesetze&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"100\",\"#text\":\"0\"}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=Konsumentenschutzgesetzes&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"100\",\"#text\":\"0\"}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=fagg&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=gibtsnicht&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"100\",\"#text\":\"0\"}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=liebhaberei&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"100\",\"#text\":\"0\"}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=vg&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Judikatur?Applikation=Justiz&Geschaeftszahl=4Ob8%2F25t&Dokumenttyp.SucheInEntscheidungstexten=true&Seitennummer=1&DokumenteProSeite=Fifty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"50\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"JJT_20250522_OGH0002_0040OB00008_25T0000_000\",\"Applikation\":\"Justiz\",\"Organ\":\"OGH\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2025-06-12\",\"Geaendert\":\"2025-06-16\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000\"},\"Judikatur\":{\"Dokumenttyp\":\"Text\",\"Geschaeftszahl\":{\"item\":\"4Ob8/25t\"},\"Entscheidungsdatum\":\"2025-05-22\",\"EuropeanCaseLawIdentifier\":\"ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000\",\"Justiz\":{\"Rechtsgebiete\":{\"item\":\"Zivilrecht\"},\"Entscheidungsart\":\"Zurückweisung mangels erheblicher Rechtsfrage\",\"Gericht\":\"OGH\",\"Textnummern\":{\"item\":\"E144575\"}},\"GesamteEntscheidungUrl\":\"https://ogd.ris.bka.gv.at/JustizEntscheidung.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000&IncludeSelf=True\",\"RechtssaetzeUrl\":\"https://ogd.ris.bka.gv.at/JustizEntscheidung.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000&IncludeSelf=False\"}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Judikatur?Applikation=Justiz&Rechtssatznummer=RS0038461&Seitennummer=1&DokumenteProSeite=Fifty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://findok.bmf.gv.at/findok/api/dokumente?page=1&size=10&inklVerweise=true&inklUfs=false&nurAmtlVeroeff=false&inklThesaurus=true&typen=BMF&rv=1997&gueltigkeitRequest.datum=2026-11-27&gueltigkeitRequest.jahr=2026&gueltigkeitRequest.gueltigkeit=GUELTIG_AM&sort.value=1&titel=LRL",
+   "status": 200,
+   "headers": {
+    "content-type": "text/event-stream"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://findok.bmf.gv.at/findok/api/volltext/abkz?abkz=LRL",
+   "status": 404,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "text": "Dokument mit Abkurzung wurde nicht gefunden."
+  },
+  {
+   "method": "GET",
+   "url": "https://findok.bmf.gv.at/findok/api/volltext/abkz?abkz=LRL+2012",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%0ASELECT+%3Fcelex+%3Fw+%3Ft+%3Fd+%3Fecli+%3Fforce+WHERE+%7B%0A++++++%3Fw+cdm%3Aresource_legal_id_celex+%3Fcelex+.+FILTER%28%3Fcelex+IN+%28%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%29%29%0A++++++OPTIONAL+%7B+%3Fe+cdm%3Aexpression_belongs_to_work+%3Fw+%3B+cdm%3Aexpression_uses_language+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fresource%2Fauthority%2Flanguage%2FDEU%3E+%3B%0A+++++++++++++++++cdm%3Aexpression_title+%3Ft+%7D%0A++++++OPTIONAL+%7B+%3Fw+cdm%3Awork_date_document+%3Fd+%7D%0A++++++OPTIONAL+%7B+%3Fw+cdm%3Acase-law_ecli+%3Fecli+%7D%0A++++++OPTIONAL+%7B+%3Fw+cdm%3Aresource_legal_in-force+%3Fforce+%7D%0A++++%7D&format=application%2Fsparql-results%2Bjson",
+   "status": 200,
+   "headers": {
+    "content-type": "application/sparql-results+json"
+   },
+   "text": "\n{ \"head\": { \"link\": [], \"vars\": [\"celex\", \"w\", \"t\", \"d\", \"ecli\", \"force\"] },\n  \"results\": { \"distinct\": false, \"ordered\": true, \"bindings\": [\n    { \"celex\": { \"type\": \"literal\", \"datatype\": \"http://www.w3.org/2001/XMLSchema#string\", \"value\": \"32016R0679\" }\t, \"w\": { \"type\": \"uri\", \"value\": \"http://publications.europa.eu/resource/cellar/3e485e15-11bd-11e6-ba9a-01aa75ed71a1\" }\t, \"t\": { \"type\": \"literal\", \"value\": \"Verordnung (EU) 2016/679 des Europ\\u00E4ischen Parlaments und des Rates vom 27. April 2016 zum Schutz nat\\u00FCrlicher Personen bei der Verarbeitung personenbezogener Daten, zum freien Datenverkehr und zur Aufhebung der Richtlinie 95/46/EG (Datenschutz-Grundverordnung) (Text von Bedeutung f\\u00FCr den EWR)\" }\t, \"d\": { \"type\": \"literal\", \"datatype\": \"http://www.w3.org/2001/XMLSchema#date\", \"value\": \"2016-04-27\" }\t, \"force\": { \"type\": \"literal\", \"datatype\": \"http://www.w3.org/2001/XMLSchema#boolean\", \"value\": \"1\" }} ] } }"
+  },
+  {
+   "method": "GET",
+   "url": "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%0ASELECT+%3Fcelex+%3Fw+%3Ft+%3Fd+%3Fecli+%3Fforce+WHERE+%7B%0A++++++%3Fw+cdm%3Aresource_legal_id_celex+%3Fcelex+.+FILTER%28%3Fcelex+IN+%28%2262018CJ0311%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%2C+%2262018CC0311%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%2C+%2262018CO0311%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%2C+%2262018CV0311%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%2C+%2262018CP0311%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%29%29%0A++++++OPTIONAL+%7B+%3Fe+cdm%3Aexpression_belongs_to_work+%3Fw+%3B+cdm%3Aexpression_uses_language+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fresource%2Fauthority%2Flanguage%2FDEU%3E+%3B%0A+++++++++++++++++cdm%3Aexpression_title+%3Ft+%7D%0A++++++OPTIONAL+%7B+%3Fw+cdm%3Awork_date_document+%3Fd+%7D%0A++++++OPTIONAL+%7B+%3Fw+cdm%3Acase-law_ecli+%3Fecli+%7D%0A++++++OPTIONAL+%7B+%3Fw+cdm%3Aresource_legal_in-force+%3Fforce+%7D%0A++++%7D&format=application%2Fsparql-results%2Bjson",
+   "status": 200,
+   "headers": {
+    "content-type": "application/sparql-results+json"
+   },
+   "gzip": "H4sIAAAAAAAC/+1XUVPjNhB+7v0KTXg5ZnBiGxIneaMhcNxxMzdlctNpy4Nsb2wNssxIMuHo8N/7SXYgKYX24WA6LS+2JGt3v/12Vyu/+531SuJ5b8owkkJdYvTrxR7rXXNt3LiXkaSbHlZW7mHdI3cPyqRw72WtM+pdsLu9d4z1NJlGWtPqy4WxQmUWsyWXhrC71jlpcvasbtxCKlQuVOFtQQFzcq1Jr8J+uyKMAM2S5tJb55avl0trr6aDwWq16q/2+7UuBnEYRoOfP5+dZyVVfMdYDe0975BsvMwoDqPxbBbuR1GP3f3gPduy1WixJdAZuWpSKTJuRa1MnxpdX3G8BvC4bkDBAKgl14M4G2VJRHEQx6NlEEXEA74cR0EYcZ4MKU8ivrZrn/TxppJTyQEcyzltoYFjsjGGK6t/a8JwflAQy8mwE1JOmqsVRwDYhz47501RcZWbgnOdM7f7aEzsuq5YNOmzI7qlKiXNwMekv3MEWtkXXVvKnItsVleVMAZDbCmoIMWOeUZpXV+yU00wlLMzUQFzzhqMP/MbzKQUXDFg1FSZ/s7XWvOUlDWIhsgbxJm0aTBRHvMHUZQw1GjL3p9qp3LXy0gOp24bzR7JwwvA3XcWGnvLFLfOreOZRmhKAP0C/UCsWEoCJqABpGhMrBO+6r6mdFsXji8Gr7G5UzoruQYJTuxEwydNWWnJz+cu3i3fwnj8C+VY6iQPte2zZI+NPRUHyXod1pHxytl+P1/sOqpHg1Ey2ZKL2WFq3Gu9qFakPFmIDsGv9QcfwRkWwbqV2AAYT7l02yBoK9KpJ0axX1aUXeItFDvSTrx1RjnnNsEcDB9gFFSRMaTAvQUW02ae5+PTfXZsS4/WU4+ijc0GYCQfglEiQx0sICRRKLKOcK6R0oK29Q3H6+mPtGwKBZNtPA6bpYEGB6v0VkY4WNQG7Q9Bbz3cAELSEdTStOzSp+PHb1a+xrnE53OfVc5/lqPIS5YLApRNkyQUMrnl1BXbA2CkNQm5hrBNp09/UT3IgYsUtedSt81tJa6JNxvq1vRjGg7GyWC+uC8GCwUoceMFLyXESG745kA/yp0nM+e5DLn3gTYCZuAPKeNdcswru6q17fKukzxpsUgrikvn/jpLHKkdzlK3Kb/286FgongY/nVWepvuQJsvgsV54B1oWcBTyMeskvkbRJ5n1E1OPrL6z0eM6o6YPRfU+zRygXrumACnLghfXT0rUTgRBK07e7ZTk60al1f9nZ/c6YODHmrYLEC3GkTjftc58u/THbF5u7m4VhBEcRBNOkO+y79UJ57Pzk6n88V0NnV2p1F0MIRZf5F4tXvAx5e6B2ST/WUSp2mQJQeT7h6QL5Pvdg9Y+NOla/3an4VlvUTZnOjaF/sxsU+8qkjvti1/1GcfGylQUnH41u7f2v1bu39r92/t/n/e7uMwCJMgGr12u4/D6XA4efVu/2J//ftZPB6nyRjdHv/6z3b7t7vbv/7ulkcJLYc8/Ad3t/9yabILdsfu/gB3vBXHJBQAAA=="
+  },
+  {
+   "method": "GET",
+   "url": "https://www.parlament.gv.at/gegenstand/XXVIII/I/1?json=true",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "gzip": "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"
+  }
+ ]
+}

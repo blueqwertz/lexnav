@@ -1,0 +1,2172 @@
+{
+ "name": "watchlist",
+ "description": "Watchlist: § und Gesetz beobachten, umschalten, prüfen, gesehen, entfernen",
+ "ops": [
+  "hello",
+  "search",
+  "session_open",
+  "watch_list",
+  "watch_add",
+  "watch_toggle",
+  "session_toc",
+  "watch_check",
+  "watch_seen",
+  "watch_remove",
+  "open_doc"
+ ],
+ "clock": "2026-11-27T12:00:00Z",
+ "env": {
+  "RIS_NAVIGATOR_AI": "off",
+  "RIS_NAVIGATOR_SHRINKWRAP": "",
+  "TYPESAFE_API_KEY": ""
+ },
+ "normalize": [
+  {
+   "op": "hello",
+   "path": "result.version",
+   "reason": "Version des Kerns (_version.py), ändert sich mit jedem Release"
+  },
+  {
+   "op": "hello",
+   "path": "result.db",
+   "reason": "Pfad der Datenbank hängt vom Rechner ab"
+  },
+  {
+   "op": "data_export",
+   "path": "result.app",
+   "reason": "Version des Kerns (_version.py)"
+  },
+  {
+   "raw": true,
+   "path": "error",
+   "prefix": "ungültiges JSON: ",
+   "reason": "die Meldung des JSON-Parsers nach dem Präfix hängt von der Sprache ab"
+  }
+ ],
+ "steps": [
+  {
+   "send": [
+    {
+     "id": "1",
+     "op": "hello",
+     "data": {
+      "units": "utf16"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "1",
+     "result": {
+      "protocol": 1,
+      "version": "0.3.1",
+      "units": "utf16",
+      "ops": [
+       "search",
+       "choose_norm",
+       "summary",
+       "library",
+       "hello",
+       "ping",
+       "parse",
+       "history",
+       "settings",
+       "set_setting",
+       "run_query",
+       "choose_law",
+       "open_law_name",
+       "references",
+       "open_doc",
+       "session_open",
+       "session_docs",
+       "session_toc",
+       "session_headings",
+       "session_prefetch",
+       "session_find",
+       "session_search",
+       "doc_search",
+       "marks_add",
+       "marks_remove",
+       "highlights_all",
+       "highlight_open",
+       "projects",
+       "project_add_current",
+       "item_open",
+       "item_move",
+       "item_copy",
+       "context",
+       "remember_law",
+       "record_position",
+       "norm_info",
+       "norm_history",
+       "norm_version",
+       "norm_diff",
+       "law_at",
+       "judikatur",
+       "watch_add",
+       "watch_remove",
+       "watch_toggle",
+       "watch_list",
+       "watch_check",
+       "watch_seen",
+       "citation",
+       "sources",
+       "data_export",
+       "data_import"
+      ],
+      "ai": {
+       "available": false,
+       "name": null,
+       "error": "KI-Fallback aus (RIS_NAVIGATOR_AI=off)"
+      },
+      "settings": {
+       "theme": null,
+       "ris_width": null,
+       "project": null,
+       "start_search": null,
+       "compare_layout": null,
+       "split": null
+      },
+      "db": ":memory:"
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "2",
+     "op": "search",
+     "data": {
+      "text": "5 fagg",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "2",
+     "result": {
+      "query": {
+       "kind": "norm",
+       "law": "fagg",
+       "section": "5",
+       "section_type": "Paragraph",
+       "court": null,
+       "gz": null,
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "Normzitat",
+       "label": "§ 5 fagg",
+       "badge_label": "Gesetz"
+      },
+      "label": "§ 5 fagg",
+      "note": "§ 5 fagg · Normzitat",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "NOR40162331",
+       "kind": "norm",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "subtitle": "§ 5",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331",
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "section": "§ 5",
+       "section_num": "5",
+       "court_app": null,
+       "gz": null,
+       "date": "2014-06-13",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "BGBl. I Nr. 33/2014",
+        "typ": "BG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2015-09-24"
+       },
+       "badge_label": "Gesetz"
+      },
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG",
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "laws": [],
+      "hits": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "3",
+     "op": "session_open",
+     "data": {
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG",
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "focus": {
+       "doc_id": "NOR40162331",
+       "kind": "norm",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "subtitle": "§ 5",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html",
+       "web_url": "https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331",
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "section": "§ 5",
+       "section_num": "5",
+       "court_app": null,
+       "gz": null,
+       "date": "2014-06-13",
+       "doc_type": null,
+       "meta": {
+        "kundmachung": "BGBl. I Nr. 33/2014",
+        "typ": "BG",
+        "dokumenttyp": "Paragraph",
+        "ausser_kraft": null,
+        "geaendert": "2015-09-24"
+       },
+       "badge_label": "Gesetz"
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "3",
+     "result": {
+      "session": {
+       "key": "20008847",
+       "law": {
+        "gesetzesnummer": "20008847",
+        "abbr": "FAGG",
+        "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+        "typ": "BG",
+        "label": "FAGG",
+        "source": "ris"
+       },
+       "complete": false,
+       "info": {},
+       "entries": [
+        {
+         "doc_id": "NOR40162350",
+         "section": "§ 0",
+         "section_num": "0",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 0"
+        },
+        {
+         "doc_id": "NOR40279239",
+         "section": "§ 1",
+         "section_num": "1",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 1"
+        },
+        {
+         "doc_id": "NOR40279247",
+         "section": "§ 1a",
+         "section_num": "1",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 1a"
+        },
+        {
+         "doc_id": "NOR40162328",
+         "section": "§ 2",
+         "section_num": "2",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 2"
+        },
+        {
+         "doc_id": "NOR40279250",
+         "section": "§ 3",
+         "section_num": "3",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 3"
+        },
+        {
+         "doc_id": "NOR40279253",
+         "section": "§ 4",
+         "section_num": "4",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 4"
+        },
+        {
+         "doc_id": "NOR40245440",
+         "section": "§ 4a",
+         "section_num": "4",
+         "heading": "Zusätzliche Informationserteilung bei auf Online-Marktplätzen geschlossenen Verträgen",
+         "depth": 0,
+         "label": "§ 4a  Zusätzliche Informationserteilung bei auf Online-Marktplätzen geschlossenen Verträgen"
+        },
+        {
+         "doc_id": "NOR40162331",
+         "section": "§ 5",
+         "section_num": "5",
+         "heading": "Informationserteilung bei außerhalb von Geschäftsräumen geschlossenen Verträgen",
+         "depth": 0,
+         "label": "§ 5  Informationserteilung bei außerhalb von Geschäftsräumen geschlossenen Verträgen"
+        },
+        {
+         "doc_id": "NOR40162332",
+         "section": "§ 6",
+         "section_num": "6",
+         "heading": "Vereinfachte Informationserteilung bei Handwerkerverträgen",
+         "depth": 0,
+         "label": "§ 6  Vereinfachte Informationserteilung bei Handwerkerverträgen"
+        },
+        {
+         "doc_id": "NOR40245431",
+         "section": "§ 7",
+         "section_num": "7",
+         "heading": "Informationserteilung bei Fernabsatzverträgen",
+         "depth": 0,
+         "label": "§ 7  Informationserteilung bei Fernabsatzverträgen"
+        },
+        {
+         "doc_id": "NOR40279254",
+         "section": "§ 8",
+         "section_num": "8",
+         "heading": "Besondere Erfordernisse bei elektronisch geschlossenen Verträgen",
+         "depth": 0,
+         "label": "§ 8  Besondere Erfordernisse bei elektronisch geschlossenen Verträgen"
+        },
+        {
+         "doc_id": "NOR40192492",
+         "section": "§ 9",
+         "section_num": "9",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 9"
+        },
+        {
+         "doc_id": "NOR40245432",
+         "section": "§ 10",
+         "section_num": "10",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 10"
+        },
+        {
+         "doc_id": "NOR40162337",
+         "section": "§ 11",
+         "section_num": "11",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 11"
+        },
+        {
+         "doc_id": "NOR40162338",
+         "section": "§ 12",
+         "section_num": "12",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 12"
+        },
+        {
+         "doc_id": "NOR40162339",
+         "section": "§ 13",
+         "section_num": "13",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 13"
+        },
+        {
+         "doc_id": "NOR40279256",
+         "section": "§ 13a",
+         "section_num": "13",
+         "heading": null,
+         "depth": 0,
+         "label": "§ 13a"
+        }
+       ]
+      },
+      "index": 7,
+      "anchor": null,
+      "docs": [
+       {
+        "index": 6,
+        "doc": {
+         "doc_id": "NOR40245440",
+         "kind": "norm",
+         "title": "§ 4a FAGG",
+         "heading": "Zusätzliche Informationserteilung bei auf Online-Marktplätzen geschlossenen Verträgen",
+         "blocks": [
+          {
+           "style": "ptitle",
+           "text": "Zusätzliche Informationserteilung bei auf Online-Marktplätzen geschlossenen Verträgen",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "§ 4a. (1) Bevor der Verbraucher durch einen Fernabsatzvertrag oder seine Vertragserklärung auf einem Online-Marktplatz gebunden ist, hat ihn der Anbieter des Online-Marktplatzes, unbeschadet der Richtlinie 2005/29/EG über unlautere Geschäftspraktiken, ABl. Nr. L 149 vom 11.6.2005 S. 22, klar und verständlich in einer dem verwendeten Fernkommunikationsmittel angepassten Art und Weise über Folgendes zu informieren:",
+           "indent": 0
+          },
+          {
+           "style": "li",
+           "text": "1. allgemeine Informationen, die die Hauptparameter zur Festlegung des Rankings der Angebote gemäß der Definition in Art. 2 Abs. 1 Buchstabe m der Richtlinie 2005/29/EG, die dem Verbraucher als Ergebnis seiner Suchanfrage auf dem Online-Marktplatz präsentiert werden, sowie die relative Gewichtung dieser Parameter im Vergleich zu anderen Parametern betreffen und die in einem bestimmten Bereich der Online-Benutzeroberfläche zur Verfügung gestellt werden, der von der Seite, auf der die Angebote angezeigt werden, unmittelbar und leicht zugänglich ist;",
+           "indent": 1
+          },
+          {
+           "style": "li",
+           "text": "2. ob es sich bei dem Dritten, der die Waren, Dienstleistungen oder digitalen Inhalte anbietet, um einen Unternehmer handelt oder nicht, auf der Grundlage der Erklärung dieses Dritten gegenüber dem Anbieter des Online-Marktplatzes;",
+           "indent": 1
+          },
+          {
+           "style": "li",
+           "text": "3. sofern der Dritte, der die Waren, Dienstleistungen oder digitalen Inhalte anbietet, kein Unternehmer ist, darüber, dass die im Verbraucherschutzrecht der Union verankerten Verbraucherrechte auf den Vertrag keine Anwendung finden;",
+           "indent": 1
+          },
+          {
+           "style": "li",
+           "text": "4. gegebenenfalls wie die sich aus dem Vertrag ergebenden Verpflichtungen zwischen dem Dritten, der die Waren, Dienstleistungen oder digitalen Inhalte anbietet, und dem Anbieter des Online-Marktplatzes aufgeteilt werden, wobei diese Information die Verantwortung, die der Anbieter des Online-Marktplatzes oder der dritte Unternehmer in Bezug auf den Vertrag im Rahmen anderer Vorschriften des Unionsrechts oder des nationalen Rechts hat, nicht berührt;",
+           "indent": 1
+          },
+          {
+           "style": "li",
+           "text": "5. sofern dem Verbraucher auf dem Online-Marktplatz das Ergebnis eines Vergleichs von Waren, Dienstleistungen oder digitalen Inhalten präsentiert wird, über die Anbieter, die bei der Erstellung des Vergleichs einbezogen wurden;",
+           "indent": 1
+          },
+          {
+           "style": "li",
+           "text": "6. sofern er selbst eine Eintrittsberechtigung für eine Veranstaltung weiterverkaufen will, ob und gegebenenfalls in welcher Höhe der Veranstalter einen Preis für den Erwerb dieser Eintrittsberechtigung beziffert hat;",
+           "indent": 1
+          },
+          {
+           "style": "li",
+           "text": "7. sofern ein Dritter eine Eintrittsberechtigung für eine Veranstaltung weiterverkaufen will, ob und gegebenenfalls in welcher Höhe der Veranstalter nach Angaben des Dritten einen Preis für den Erwerb dieser Eintrittsberechtigung beziffert hat.",
+           "indent": 1
+          },
+          {
+           "style": "abs",
+           "text": "(2) Der Anbieter des Online-Marktplatzes hat den Verbraucher zum frühestmöglichen Zeitpunkt, bevor dieser durch einen Fernabsatzvertrag oder seine Vertragserklärung auf dem Online-Marktplatz gebunden ist, und ein weiteres Mal unmittelbar, bevor der Verbraucher seine Vertragserklärung abgibt, klar, verständlich und in hervorgehobener Weise darüber zu informieren, ob der Verbraucher den Fernabsatzvertrag mit dem Dritten, der die Waren, Dienstleistungen oder digitalen Inhalte anbietet, oder mit dem Anbieter des Online-Marktplatzes abschließen wird. Wenn auf einem Online-Marktplatz ausschließlich Verträge mit Dritten abgeschlossen werden, ist diese Information lediglich einmal vor Vertragsabschluss zu erteilen.",
+           "indent": 0
+          }
+         ],
+         "meta": [],
+         "hit": {
+          "doc_id": "NOR40245440",
+          "kind": "norm",
+          "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+          "subtitle": "§ 4a",
+          "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40245440/NOR40245440.xml",
+          "html_url": null,
+          "web_url": null,
+          "gesetzesnummer": "20008847",
+          "abbr": "FAGG",
+          "section": "§ 4a",
+          "section_num": "4",
+          "court_app": null,
+          "gz": null,
+          "date": null,
+          "doc_type": null,
+          "meta": {
+           "Kundmachung": "BGBl. I Nr. 33/2014 zuletzt geändert durch BGBl. I Nr. 109/2022",
+           "In Kraft seit": "20.07.2022",
+           "Anmerkung": "EG/EU: Art. 4, BGBl. I Nr. 109/2022"
+          },
+          "badge_label": "Gesetz"
+         },
+         "source": "https://www.ris.bka.gv.at/Dokument.wxe?Dokumentnummer=NOR40245440",
+         "reference": "§ 4a FAGG",
+         "highlights": [],
+         "changed": {
+          "stamm": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "33",
+           "jahr": "2014",
+           "label": "BGBl. I Nr. 33/2014",
+           "query": "bgbl i 33/2014",
+           "cite": "BGBl I 2014/33"
+          },
+          "last": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "109",
+           "jahr": "2022",
+           "label": "BGBl. I Nr. 109/2022",
+           "query": "bgbl i 109/2022",
+           "cite": "BGBl I 2022/109"
+          },
+          "in_force": "20.07.2022",
+          "text": "geändert durch BGBl. I Nr. 109/2022 (in Kraft 20.07.2022)"
+         },
+         "citation": "§ 4a FAGG idF BGBl I 2022/109",
+         "pdf_url": null
+        }
+       },
+       {
+        "index": 7,
+        "doc": {
+         "doc_id": "NOR40162331",
+         "kind": "norm",
+         "title": "§ 5 FAGG",
+         "heading": "Informationserteilung bei außerhalb von Geschäftsräumen geschlossenen Verträgen",
+         "blocks": [
+          {
+           "style": "ptitle",
+           "text": "Informationserteilung bei außerhalb von Geschäftsräumen geschlossenen Verträgen",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "§ 5. (1) Bei außerhalb von Geschäftsräumen geschlossenen Verträgen sind die in § 4 Abs. 1 genannten Informationen dem Verbraucher auf Papier oder, sofern der Verbraucher dem zustimmt, auf einem anderen dauerhaften Datenträger bereitzustellen. Die Informationen müssen lesbar, klar und verständlich sein.",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "(2) Der Unternehmer hat dem Verbraucher eine Ausfertigung des unterzeichneten Vertragsdokuments oder die Bestätigung des geschlossenen Vertrags auf Papier oder, sofern der Verbraucher dem zustimmt, auf einem anderen dauerhaften Datenträger bereitzustellen. Gegebenenfalls muss die Ausfertigung oder Bestätigung des Vertrags auch eine Bestätigung der Zustimmung und Kenntnisnahme des Verbrauchers nach § 18 Abs. 1 Z 11 enthalten.",
+           "indent": 0
+          }
+         ],
+         "meta": [],
+         "hit": {
+          "doc_id": "NOR40162331",
+          "kind": "norm",
+          "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+          "subtitle": "§ 5",
+          "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml",
+          "html_url": null,
+          "web_url": null,
+          "gesetzesnummer": "20008847",
+          "abbr": "FAGG",
+          "section": "§ 5",
+          "section_num": "5",
+          "court_app": null,
+          "gz": null,
+          "date": null,
+          "doc_type": null,
+          "meta": {
+           "Kundmachung": "BGBl. I Nr. 33/2014",
+           "In Kraft seit": "13.06.2014"
+          },
+          "badge_label": "Gesetz"
+         },
+         "source": "https://www.ris.bka.gv.at/Dokument.wxe?Dokumentnummer=NOR40162331",
+         "reference": "§ 5 FAGG",
+         "highlights": [],
+         "changed": {
+          "stamm": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "33",
+           "jahr": "2014",
+           "label": "BGBl. I Nr. 33/2014",
+           "query": "bgbl i 33/2014",
+           "cite": "BGBl I 2014/33"
+          },
+          "last": null,
+          "in_force": "13.06.2014",
+          "text": "Stammfassung BGBl. I Nr. 33/2014 (in Kraft 13.06.2014)"
+         },
+         "citation": "§ 5 FAGG",
+         "pdf_url": null
+        }
+       },
+       {
+        "index": 8,
+        "doc": {
+         "doc_id": "NOR40162332",
+         "kind": "norm",
+         "title": "§ 6 FAGG",
+         "heading": "Vereinfachte Informationserteilung bei Handwerkerverträgen",
+         "blocks": [
+          {
+           "style": "ptitle",
+           "text": "Vereinfachte Informationserteilung bei Handwerkerverträgen",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "§ 6. (1) Bei außerhalb von Geschäftsräumen geschlossenen Verträgen über Reparatur- oder Instandhaltungsarbeiten, bei denen der Verbraucher das Kommen und die Dienste des Unternehmers zur Ausführung dieser Arbeiten ausdrücklich angefordert hat, das vom Verbraucher zu zahlende Entgelt den Betrag von 200 Euro nicht übersteigt und beide Vertragsteile ihre vertraglichen Verpflichtungen sofort erfüllen, gelten für die Informationserteilung abweichend von § 5 Abs. 1 die Bestimmungen des nachfolgenden Absatzes.",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "(2) Der Unternehmer hat dem Verbraucher die in § 4 Abs. 1 Z 2 und 3 lit. a und c genannten Informationen sowie Informationen über die Höhe des Preises oder die Art der Preisberechnung zusammen mit einem Kostenvoranschlag über die Gesamtkosten auf Papier oder, wenn der Verbraucher dem zustimmt, einem anderen dauerhaften Datenträger bereitzustellen. Überdies hat der Unternehmer dem Verbraucher die in § 4 Abs. 1 Z 1, 8 und 11 genannten Informationen zu erteilen, kann jedoch davon absehen, diese auf Papier oder einem anderen dauerhaften Datenträger bereitzustellen, wenn sich der Verbraucher damit ausdrücklich einverstanden erklärt. Die nach § 5 Abs. 2 zur Verfügung zu stellende Ausfertigung oder Bestätigung muss auch die in § 4 Abs. 1 genannten Informationen enthalten.",
+           "indent": 0
+          }
+         ],
+         "meta": [],
+         "hit": {
+          "doc_id": "NOR40162332",
+          "kind": "norm",
+          "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+          "subtitle": "§ 6",
+          "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162332/NOR40162332.xml",
+          "html_url": null,
+          "web_url": null,
+          "gesetzesnummer": "20008847",
+          "abbr": "FAGG",
+          "section": "§ 6",
+          "section_num": "6",
+          "court_app": null,
+          "gz": null,
+          "date": null,
+          "doc_type": null,
+          "meta": {
+           "Kundmachung": "BGBl. I Nr. 33/2014",
+           "In Kraft seit": "13.06.2014"
+          },
+          "badge_label": "Gesetz"
+         },
+         "source": "https://www.ris.bka.gv.at/Dokument.wxe?Dokumentnummer=NOR40162332",
+         "reference": "§ 6 FAGG",
+         "highlights": [],
+         "changed": {
+          "stamm": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "33",
+           "jahr": "2014",
+           "label": "BGBl. I Nr. 33/2014",
+           "query": "bgbl i 33/2014",
+           "cite": "BGBl I 2014/33"
+          },
+          "last": null,
+          "in_force": "13.06.2014",
+          "text": "Stammfassung BGBl. I Nr. 33/2014 (in Kraft 13.06.2014)"
+         },
+         "citation": "§ 6 FAGG",
+         "pdf_url": null
+        }
+       },
+       {
+        "index": 9,
+        "doc": {
+         "doc_id": "NOR40245431",
+         "kind": "norm",
+         "title": "§ 7 FAGG",
+         "heading": "Informationserteilung bei Fernabsatzverträgen",
+         "blocks": [
+          {
+           "style": "ptitle",
+           "text": "Informationserteilung bei Fernabsatzverträgen",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "§ 7. (1) Bei Fernabsatzverträgen sind die in § 4 Abs. 1 genannten Informationen dem Verbraucher klar und verständlich in einer dem verwendeten Fernkommunikationsmittel angepassten Art und Weise bereitzustellen. Werden diese Informationen auf einem dauerhaften Datenträger bereitgestellt, so müssen sie lesbar sein.",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "(2) Wird der Vertrag unter Verwendung eines Fernkommunikationsmittels geschlossen, bei dem für die Darstellung der Information nur begrenzter Raum oder begrenzte Zeit zur Verfügung steht, so hat der Unternehmer dem Verbraucher vor dem Vertragsabschluss über dieses Fernkommunikationsmittel zumindest die in § 4 Abs. 1 Z 1, 2, 4, 5, 8 und 14 genannten Informationen über die wesentlichen Merkmale der Waren oder Dienstleistungen, den Namen des Unternehmers, den Gesamtpreis, das Rücktrittsrecht – mit Ausnahme des Muster-Widerrufsformulars –, die Vertragslaufzeit und die Bedingungen der Kündigung unbefristeter Verträge zu erteilen. Die anderen in § 4 Abs. 1 genannten Informationen einschließlich des Muster-Widerrufsformulars sind dem Verbraucher auf geeignete Weise unter Beachtung von Abs. 1 zu erteilen.",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "(3) Der Unternehmer hat dem Verbraucher innerhalb einer angemessenen Frist nach dem Vertragsabschluss, spätestens jedoch mit der Lieferung der Waren oder vor dem Beginn der Dienstleistungserbringung, eine Bestätigung des geschlossenen Vertrags auf einem dauerhaften Datenträger zur Verfügung zu stellen, die die in § 4 Abs. 1 genannten Informationen enthält, sofern er diese Informationen dem Verbraucher nicht schon vor Vertragsabschluss auf einem dauerhaften Datenträger bereitgestellt hat. Gegebenenfalls muss die Vertragsbestätigung auch eine Bestätigung der Zustimmung und Kenntnisnahme des Verbrauchers nach § 18 Abs. 1 Z 11 enthalten.",
+           "indent": 0
+          }
+         ],
+         "meta": [],
+         "hit": {
+          "doc_id": "NOR40245431",
+          "kind": "norm",
+          "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+          "subtitle": "§ 7",
+          "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40245431/NOR40245431.xml",
+          "html_url": null,
+          "web_url": null,
+          "gesetzesnummer": "20008847",
+          "abbr": "FAGG",
+          "section": "§ 7",
+          "section_num": "7",
+          "court_app": null,
+          "gz": null,
+          "date": null,
+          "doc_type": null,
+          "meta": {
+           "Kundmachung": "BGBl. I Nr. 33/2014 zuletzt geändert durch BGBl. I Nr. 109/2022",
+           "In Kraft seit": "20.07.2022",
+           "Anmerkung": "EG/EU: Art. 4, BGBl. I Nr. 109/2022"
+          },
+          "badge_label": "Gesetz"
+         },
+         "source": "https://www.ris.bka.gv.at/Dokument.wxe?Dokumentnummer=NOR40245431",
+         "reference": "§ 7 FAGG",
+         "highlights": [],
+         "changed": {
+          "stamm": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "33",
+           "jahr": "2014",
+           "label": "BGBl. I Nr. 33/2014",
+           "query": "bgbl i 33/2014",
+           "cite": "BGBl I 2014/33"
+          },
+          "last": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "109",
+           "jahr": "2022",
+           "label": "BGBl. I Nr. 109/2022",
+           "query": "bgbl i 109/2022",
+           "cite": "BGBl I 2022/109"
+          },
+          "in_force": "20.07.2022",
+          "text": "geändert durch BGBl. I Nr. 109/2022 (in Kraft 20.07.2022)"
+         },
+         "citation": "§ 7 FAGG idF BGBl I 2022/109",
+         "pdf_url": null
+        }
+       },
+       {
+        "index": 10,
+        "doc": {
+         "doc_id": "NOR40279254",
+         "kind": "norm",
+         "title": "§ 8 FAGG",
+         "heading": "Besondere Erfordernisse bei elektronisch geschlossenen Verträgen",
+         "blocks": [
+          {
+           "style": "ptitle",
+           "text": "Besondere Erfordernisse bei elektronisch geschlossenen Verträgen",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "§ 8. (1) Wenn ein elektronisch, jedoch nicht ausschließlich im Weg der elektronischen Post oder eines damit vergleichbaren individuellen elektronischen Kommunikationsmittels geschlossener Fernabsatzvertrag den Verbraucher zu einer Zahlung verpflichtet, hat der Unternehmer den Verbraucher, unmittelbar bevor dieser seine Vertragserklärung abgibt, klar und in hervorgehobener Weise auf die in § 4 Abs. 1 Z 1, 4, 5, 12a, 14 und 15 genannten Informationen hinzuweisen.",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "(2) Der Unternehmer hat dafür zu sorgen, dass der Verbraucher bei der Bestellung ausdrücklich bestätigt, dass die Bestellung mit einer Zahlungsverpflichtung verbunden ist. Wenn der Bestellvorgang die Aktivierung einer Schaltfläche oder die Betätigung einer ähnlichen Funktion erfordert, muss diese Schaltfläche oder Funktion gut lesbar ausschließlich mit den Worten „zahlungspflichtig bestellen“ oder einer gleichartigen, eindeutigen Formulierung gekennzeichnet sein, die den Verbraucher darauf hinweist, dass die Bestellung mit einer Zahlungsverpflichtung gegenüber dem Unternehmer verbunden ist. Kommt der Unternehmer den Pflichten nach diesem Absatz nicht nach, so ist der Verbraucher an den Vertrag oder seine Vertragserklärung nicht gebunden.",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "(3) Auf Websites für den elektronischen Geschäftsverkehr ist spätestens bei Beginn des Bestellvorgangs klar und deutlich anzugeben, ob Lieferbeschränkungen bestehen und welche Zahlungsmittel akzeptiert werden.",
+           "indent": 0
+          },
+          {
+           "style": "abs",
+           "text": "(4) Die Abs. 1 bis 3 gelten auch für die in § 1 Abs. 2 Z 8 genannten Verträge. Die Regelungen in Abs. 2 zweiter und dritter Satz gelten auch für die in § 1 Abs. 2 Z 2 und 3 genannten Verträge, sofern diese auf die in Abs. 1 angeführte Weise geschlossen werden.",
+           "indent": 0
+          }
+         ],
+         "meta": [],
+         "hit": {
+          "doc_id": "NOR40279254",
+          "kind": "norm",
+          "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+          "subtitle": "§ 8",
+          "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279254/NOR40279254.xml",
+          "html_url": null,
+          "web_url": null,
+          "gesetzesnummer": "20008847",
+          "abbr": "FAGG",
+          "section": "§ 8",
+          "section_num": "8",
+          "court_app": null,
+          "gz": null,
+          "date": null,
+          "doc_type": null,
+          "meta": {
+           "Kundmachung": "BGBl. I Nr. 33/2014 zuletzt geändert durch BGBl. I Nr. 59/2026",
+           "In Kraft seit": "27.09.2026",
+           "Anmerkung": "EG/EU: Art. 7, BGBl. I Nr. 59/2026"
+          },
+          "badge_label": "Gesetz"
+         },
+         "source": "https://www.ris.bka.gv.at/Dokument.wxe?Dokumentnummer=NOR40279254",
+         "reference": "§ 8 FAGG",
+         "highlights": [],
+         "changed": {
+          "stamm": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "33",
+           "jahr": "2014",
+           "label": "BGBl. I Nr. 33/2014",
+           "query": "bgbl i 33/2014",
+           "cite": "BGBl I 2014/33"
+          },
+          "last": {
+           "organ": "BGBl.",
+           "teil": "I",
+           "nr": "59",
+           "jahr": "2026",
+           "label": "BGBl. I Nr. 59/2026",
+           "query": "bgbl i 59/2026",
+           "cite": "BGBl I 2026/59"
+          },
+          "in_force": "27.09.2026",
+          "text": "geändert durch BGBl. I Nr. 59/2026 (in Kraft 27.09.2026)"
+         },
+         "citation": "§ 8 FAGG idF BGBl I 2026/59",
+         "pdf_url": null
+        }
+       }
+      ],
+      "errors": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "4",
+     "op": "watch_list",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "4",
+     "result": []
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "5",
+     "op": "watch_add",
+     "data": {
+      "doc_id": "NOR40162331"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "5",
+     "result": {
+      "watching": true,
+      "label": "§ 5 FAGG",
+      "list": [
+       {
+        "id": 1,
+        "kind": "norm",
+        "gesetzesnummer": "20008847",
+        "section": "§ 5",
+        "doc_id": "NOR40162331",
+        "label": "§ 5 FAGG",
+        "typ": "Paragraph",
+        "seen": "BGBl. I Nr. 33/2014",
+        "seen_doc": "NOR40162331",
+        "current": "BGBl. I Nr. 33/2014",
+        "current_doc": "NOR40162331",
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": "NOR40162331",
+        "new_doc_id": "NOR40162331"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "6",
+     "op": "watch_add",
+     "data": {
+      "key": "20008847"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "6",
+     "result": {
+      "watching": true,
+      "label": "FAGG",
+      "list": [
+       {
+        "id": 2,
+        "kind": "law",
+        "gesetzesnummer": "20008847",
+        "section": "",
+        "doc_id": null,
+        "label": "FAGG",
+        "typ": null,
+        "seen": "0 Bestimmungen",
+        "seen_doc": null,
+        "current": "0 Bestimmungen",
+        "current_doc": null,
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": null,
+        "new_doc_id": null
+       },
+       {
+        "id": 1,
+        "kind": "norm",
+        "gesetzesnummer": "20008847",
+        "section": "§ 5",
+        "doc_id": "NOR40162331",
+        "label": "§ 5 FAGG",
+        "typ": "Paragraph",
+        "seen": "BGBl. I Nr. 33/2014",
+        "seen_doc": "NOR40162331",
+        "current": "BGBl. I Nr. 33/2014",
+        "current_doc": "NOR40162331",
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": "NOR40162331",
+        "new_doc_id": "NOR40162331"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "7",
+     "op": "watch_toggle",
+     "data": {
+      "doc_id": "NOR40162331"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "7",
+     "result": {
+      "watching": false,
+      "label": "§ 5 FAGG",
+      "list": [
+       {
+        "id": 2,
+        "kind": "law",
+        "gesetzesnummer": "20008847",
+        "section": "",
+        "doc_id": null,
+        "label": "FAGG",
+        "typ": null,
+        "seen": "0 Bestimmungen",
+        "seen_doc": null,
+        "current": "0 Bestimmungen",
+        "current_doc": null,
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": null,
+        "new_doc_id": null
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "8",
+     "op": "watch_toggle",
+     "data": {
+      "doc_id": "NOR40162331"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "8",
+     "result": {
+      "watching": true,
+      "label": "§ 5 FAGG",
+      "list": [
+       {
+        "id": 2,
+        "kind": "law",
+        "gesetzesnummer": "20008847",
+        "section": "",
+        "doc_id": null,
+        "label": "FAGG",
+        "typ": null,
+        "seen": "0 Bestimmungen",
+        "seen_doc": null,
+        "current": "0 Bestimmungen",
+        "current_doc": null,
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": null,
+        "new_doc_id": null
+       },
+       {
+        "id": 3,
+        "kind": "norm",
+        "gesetzesnummer": "20008847",
+        "section": "§ 5",
+        "doc_id": "NOR40162331",
+        "label": "§ 5 FAGG",
+        "typ": "Paragraph",
+        "seen": "BGBl. I Nr. 33/2014",
+        "seen_doc": "NOR40162331",
+        "current": "BGBl. I Nr. 33/2014",
+        "current_doc": "NOR40162331",
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": "NOR40162331",
+        "new_doc_id": "NOR40162331"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "9",
+     "op": "watch_toggle",
+     "data": {
+      "key": "20008847",
+      "law": true
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "9",
+     "result": {
+      "watching": false,
+      "label": "FAGG",
+      "list": [
+       {
+        "id": 3,
+        "kind": "norm",
+        "gesetzesnummer": "20008847",
+        "section": "§ 5",
+        "doc_id": "NOR40162331",
+        "label": "§ 5 FAGG",
+        "typ": "Paragraph",
+        "seen": "BGBl. I Nr. 33/2014",
+        "seen_doc": "NOR40162331",
+        "current": "BGBl. I Nr. 33/2014",
+        "current_doc": "NOR40162331",
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": "NOR40162331",
+        "new_doc_id": "NOR40162331"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "10",
+     "op": "session_toc",
+     "data": {
+      "key": "20008847"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "10",
+     "result": {
+      "key": "20008847",
+      "law": {
+       "gesetzesnummer": "20008847",
+       "abbr": "FAGG",
+       "title": "Fern- und Auswärtsgeschäfte-Gesetz",
+       "typ": "BG",
+       "label": "FAGG",
+       "source": "ris"
+      },
+      "complete": true,
+      "info": {},
+      "entries": [
+       {
+        "doc_id": "NOR40162350",
+        "section": "§ 0",
+        "section_num": "0",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 0"
+       },
+       {
+        "doc_id": "NOR40279239",
+        "section": "§ 1",
+        "section_num": "1",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 1"
+       },
+       {
+        "doc_id": "NOR40279247",
+        "section": "§ 1a",
+        "section_num": "1",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 1a"
+       },
+       {
+        "doc_id": "NOR40162328",
+        "section": "§ 2",
+        "section_num": "2",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 2"
+       },
+       {
+        "doc_id": "NOR40279250",
+        "section": "§ 3",
+        "section_num": "3",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 3"
+       },
+       {
+        "doc_id": "NOR40279253",
+        "section": "§ 4",
+        "section_num": "4",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 4"
+       },
+       {
+        "doc_id": "NOR40245440",
+        "section": "§ 4a",
+        "section_num": "4",
+        "heading": "Zusätzliche Informationserteilung bei auf Online-Marktplätzen geschlossenen Verträgen",
+        "depth": 0,
+        "label": "§ 4a  Zusätzliche Informationserteilung bei auf Online-Marktplätzen geschlossenen Verträgen"
+       },
+       {
+        "doc_id": "NOR40162331",
+        "section": "§ 5",
+        "section_num": "5",
+        "heading": "Informationserteilung bei außerhalb von Geschäftsräumen geschlossenen Verträgen",
+        "depth": 0,
+        "label": "§ 5  Informationserteilung bei außerhalb von Geschäftsräumen geschlossenen Verträgen"
+       },
+       {
+        "doc_id": "NOR40162332",
+        "section": "§ 6",
+        "section_num": "6",
+        "heading": "Vereinfachte Informationserteilung bei Handwerkerverträgen",
+        "depth": 0,
+        "label": "§ 6  Vereinfachte Informationserteilung bei Handwerkerverträgen"
+       },
+       {
+        "doc_id": "NOR40245431",
+        "section": "§ 7",
+        "section_num": "7",
+        "heading": "Informationserteilung bei Fernabsatzverträgen",
+        "depth": 0,
+        "label": "§ 7  Informationserteilung bei Fernabsatzverträgen"
+       },
+       {
+        "doc_id": "NOR40279254",
+        "section": "§ 8",
+        "section_num": "8",
+        "heading": "Besondere Erfordernisse bei elektronisch geschlossenen Verträgen",
+        "depth": 0,
+        "label": "§ 8  Besondere Erfordernisse bei elektronisch geschlossenen Verträgen"
+       },
+       {
+        "doc_id": "NOR40192492",
+        "section": "§ 9",
+        "section_num": "9",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 9"
+       },
+       {
+        "doc_id": "NOR40245432",
+        "section": "§ 10",
+        "section_num": "10",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 10"
+       },
+       {
+        "doc_id": "NOR40162337",
+        "section": "§ 11",
+        "section_num": "11",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 11"
+       },
+       {
+        "doc_id": "NOR40162338",
+        "section": "§ 12",
+        "section_num": "12",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 12"
+       },
+       {
+        "doc_id": "NOR40162339",
+        "section": "§ 13",
+        "section_num": "13",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 13"
+       },
+       {
+        "doc_id": "NOR40279256",
+        "section": "§ 13a",
+        "section_num": "13",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 13a"
+       },
+       {
+        "doc_id": "NOR40245433",
+        "section": "§ 14",
+        "section_num": "14",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 14"
+       },
+       {
+        "doc_id": "NOR40162341",
+        "section": "§ 15",
+        "section_num": "15",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 15"
+       },
+       {
+        "doc_id": "NOR40245434",
+        "section": "§ 16",
+        "section_num": "16",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 16"
+       },
+       {
+        "doc_id": "NOR40162343",
+        "section": "§ 17",
+        "section_num": "17",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 17"
+       },
+       {
+        "doc_id": "NOR40245435",
+        "section": "§ 18",
+        "section_num": "18",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 18"
+       },
+       {
+        "doc_id": "NOR40279257",
+        "section": "§ 18a",
+        "section_num": "18",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 18a"
+       },
+       {
+        "doc_id": "NOR40279258",
+        "section": "§ 18b",
+        "section_num": "18",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 18b"
+       },
+       {
+        "doc_id": "NOR40279259",
+        "section": "§ 18c",
+        "section_num": "18",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 18c"
+       },
+       {
+        "doc_id": "NOR40279260",
+        "section": "§ 18d",
+        "section_num": "18",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 18d"
+       },
+       {
+        "doc_id": "NOR40279261",
+        "section": "§ 19",
+        "section_num": "19",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 19"
+       },
+       {
+        "doc_id": "NOR40279262",
+        "section": "§ 20",
+        "section_num": "20",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 20"
+       },
+       {
+        "doc_id": "NOR40162347",
+        "section": "§ 21",
+        "section_num": "21",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 21"
+       },
+       {
+        "doc_id": "NOR40279263",
+        "section": "§ 22",
+        "section_num": "22",
+        "heading": null,
+        "depth": 0,
+        "label": "§ 22"
+       },
+       {
+        "doc_id": "NOR40279264",
+        "section": "Anl. 1",
+        "section_num": null,
+        "heading": null,
+        "depth": 0,
+        "label": "Anl. 1"
+       },
+       {
+        "doc_id": "NOR40279265",
+        "section": "Anl. 2",
+        "section_num": null,
+        "heading": null,
+        "depth": 0,
+        "label": "Anl. 2"
+       },
+       {
+        "doc_id": "NOR40279266",
+        "section": "Anl. 3",
+        "section_num": null,
+        "heading": null,
+        "depth": 0,
+        "label": "Anl. 3"
+       },
+       {
+        "doc_id": "NOR40245441",
+        "section": "Art. 4",
+        "section_num": null,
+        "heading": null,
+        "depth": 0,
+        "label": "Art. 4"
+       },
+       {
+        "doc_id": "NOR40279267",
+        "section": "Art. 7",
+        "section_num": null,
+        "heading": null,
+        "depth": 0,
+        "label": "Art. 7"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "11",
+     "op": "watch_toggle",
+     "data": {
+      "key": "20008847",
+      "law": true
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "11",
+     "result": {
+      "watching": true,
+      "label": "FAGG",
+      "list": [
+       {
+        "id": 4,
+        "kind": "law",
+        "gesetzesnummer": "20008847",
+        "section": "",
+        "doc_id": null,
+        "label": "FAGG",
+        "typ": null,
+        "seen": "35 Bestimmungen",
+        "seen_doc": null,
+        "current": "35 Bestimmungen",
+        "current_doc": null,
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": null,
+        "new_doc_id": null
+       },
+       {
+        "id": 3,
+        "kind": "norm",
+        "gesetzesnummer": "20008847",
+        "section": "§ 5",
+        "doc_id": "NOR40162331",
+        "label": "§ 5 FAGG",
+        "typ": "Paragraph",
+        "seen": "BGBl. I Nr. 33/2014",
+        "seen_doc": "NOR40162331",
+        "current": "BGBl. I Nr. 33/2014",
+        "current_doc": "NOR40162331",
+        "detail": null,
+        "changed": false,
+        "checked": null,
+        "created": 1795780800.0,
+        "old_doc_id": "NOR40162331",
+        "new_doc_id": "NOR40162331"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "12",
+     "op": "watch_check",
+     "data": {
+      "force": true
+     }
+    }
+   ],
+   "expect": [
+    {
+     "event": {
+      "changed": false,
+      "id": 3
+     },
+     "id": "12"
+    },
+    {
+     "event": {
+      "changed": false,
+      "id": 4
+     },
+     "id": "12"
+    },
+    {
+     "id": "12",
+     "result": {
+      "changed": 0,
+      "checked": 2,
+      "list": [
+       {
+        "changed": false,
+        "checked": 1795780800.0,
+        "created": 1795780800.0,
+        "current": "35 Bestimmungen",
+        "current_doc": null,
+        "detail": "",
+        "doc_id": null,
+        "gesetzesnummer": "20008847",
+        "id": 4,
+        "kind": "law",
+        "label": "FAGG",
+        "new_doc_id": null,
+        "old_doc_id": null,
+        "section": "",
+        "seen": "35 Bestimmungen",
+        "seen_doc": null,
+        "typ": null
+       },
+       {
+        "changed": false,
+        "checked": 1795780800.0,
+        "created": 1795780800.0,
+        "current": "BGBl. I Nr. 33/2014",
+        "current_doc": "NOR40162331",
+        "detail": "Stammfassung BGBl. I Nr. 33/2014 (in Kraft 13.06.2014)",
+        "doc_id": "NOR40162331",
+        "gesetzesnummer": "20008847",
+        "id": 3,
+        "kind": "norm",
+        "label": "§ 5 FAGG",
+        "new_doc_id": "NOR40162331",
+        "old_doc_id": "NOR40162331",
+        "section": "§ 5",
+        "seen": "BGBl. I Nr. 33/2014",
+        "seen_doc": "NOR40162331",
+        "typ": "Paragraph"
+       }
+      ]
+     }
+    }
+   ],
+   "unordered": "die Einträge werden parallel geprüft"
+  },
+  {
+   "send": [
+    {
+     "id": "13",
+     "op": "watch_check",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "13",
+     "result": {
+      "list": [
+       {
+        "id": 4,
+        "kind": "law",
+        "gesetzesnummer": "20008847",
+        "section": "",
+        "doc_id": null,
+        "label": "FAGG",
+        "typ": null,
+        "seen": "35 Bestimmungen",
+        "seen_doc": null,
+        "current": "35 Bestimmungen",
+        "current_doc": null,
+        "detail": "",
+        "changed": false,
+        "checked": 1795780800.0,
+        "created": 1795780800.0,
+        "old_doc_id": null,
+        "new_doc_id": null
+       },
+       {
+        "id": 3,
+        "kind": "norm",
+        "gesetzesnummer": "20008847",
+        "section": "§ 5",
+        "doc_id": "NOR40162331",
+        "label": "§ 5 FAGG",
+        "typ": "Paragraph",
+        "seen": "BGBl. I Nr. 33/2014",
+        "seen_doc": "NOR40162331",
+        "current": "BGBl. I Nr. 33/2014",
+        "current_doc": "NOR40162331",
+        "detail": "Stammfassung BGBl. I Nr. 33/2014 (in Kraft 13.06.2014)",
+        "changed": false,
+        "checked": 1795780800.0,
+        "created": 1795780800.0,
+        "old_doc_id": "NOR40162331",
+        "new_doc_id": "NOR40162331"
+       }
+      ],
+      "changed": 0,
+      "checked": 0
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "14",
+     "op": "watch_seen",
+     "data": {
+      "id": 4
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "14",
+     "result": [
+      {
+       "id": 4,
+       "kind": "law",
+       "gesetzesnummer": "20008847",
+       "section": "",
+       "doc_id": null,
+       "label": "FAGG",
+       "typ": null,
+       "seen": "35 Bestimmungen",
+       "seen_doc": null,
+       "current": "35 Bestimmungen",
+       "current_doc": null,
+       "detail": null,
+       "changed": false,
+       "checked": 1795780800.0,
+       "created": 1795780800.0,
+       "old_doc_id": null,
+       "new_doc_id": null
+      },
+      {
+       "id": 3,
+       "kind": "norm",
+       "gesetzesnummer": "20008847",
+       "section": "§ 5",
+       "doc_id": "NOR40162331",
+       "label": "§ 5 FAGG",
+       "typ": "Paragraph",
+       "seen": "BGBl. I Nr. 33/2014",
+       "seen_doc": "NOR40162331",
+       "current": "BGBl. I Nr. 33/2014",
+       "current_doc": "NOR40162331",
+       "detail": "Stammfassung BGBl. I Nr. 33/2014 (in Kraft 13.06.2014)",
+       "changed": false,
+       "checked": 1795780800.0,
+       "created": 1795780800.0,
+       "old_doc_id": "NOR40162331",
+       "new_doc_id": "NOR40162331"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "15",
+     "op": "watch_remove",
+     "data": {
+      "id": 4
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "15",
+     "result": [
+      {
+       "id": 3,
+       "kind": "norm",
+       "gesetzesnummer": "20008847",
+       "section": "§ 5",
+       "doc_id": "NOR40162331",
+       "label": "§ 5 FAGG",
+       "typ": "Paragraph",
+       "seen": "BGBl. I Nr. 33/2014",
+       "seen_doc": "NOR40162331",
+       "current": "BGBl. I Nr. 33/2014",
+       "current_doc": "NOR40162331",
+       "detail": "Stammfassung BGBl. I Nr. 33/2014 (in Kraft 13.06.2014)",
+       "changed": false,
+       "checked": 1795780800.0,
+       "created": 1795780800.0,
+       "old_doc_id": "NOR40162331",
+       "new_doc_id": "NOR40162331"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "16",
+     "op": "watch_list",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "16",
+     "result": [
+      {
+       "id": 3,
+       "kind": "norm",
+       "gesetzesnummer": "20008847",
+       "section": "§ 5",
+       "doc_id": "NOR40162331",
+       "label": "§ 5 FAGG",
+       "typ": "Paragraph",
+       "seen": "BGBl. I Nr. 33/2014",
+       "seen_doc": "NOR40162331",
+       "current": "BGBl. I Nr. 33/2014",
+       "current_doc": "NOR40162331",
+       "detail": "Stammfassung BGBl. I Nr. 33/2014 (in Kraft 13.06.2014)",
+       "changed": false,
+       "checked": 1795780800.0,
+       "created": 1795780800.0,
+       "old_doc_id": "NOR40162331",
+       "new_doc_id": "NOR40162331"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "17",
+     "op": "search",
+     "data": {
+      "text": "4 Ob 8/25t",
+      "ai": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "17",
+     "result": {
+      "query": {
+       "kind": "decision",
+       "law": null,
+       "section": null,
+       "section_type": "Paragraph",
+       "court": "Justiz",
+       "gz": "4Ob8/25t",
+       "rs": null,
+       "ecli": null,
+       "bgbl_teil": null,
+       "bgbl_nr": null,
+       "bgbl_jahr": null,
+       "gp": null,
+       "doc_nr": null,
+       "celex": null,
+       "case": null,
+       "badge": null,
+       "text": null,
+       "note": "GZ Justiz",
+       "label": "4Ob8/25t",
+       "badge_label": "Entsch."
+      },
+      "label": "4Ob8/25t",
+      "note": "4Ob8/25t · GZ Justiz",
+      "ok": true,
+      "message": "",
+      "open_hit": {
+       "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "kind": "decision",
+       "title": "OGH 4Ob8/25t",
+       "subtitle": "Text · 2025-05-22",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+       "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "gesetzesnummer": null,
+       "abbr": null,
+       "section": null,
+       "section_num": null,
+       "court_app": "Justiz",
+       "gz": "4Ob8/25t",
+       "date": "2025-05-22",
+       "doc_type": "Text",
+       "meta": {
+        "normen": [],
+        "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+        "rechtssaetze": [],
+        "gericht": "OGH",
+        "zuletzt": null
+       },
+       "badge_label": "Entsch."
+      },
+      "law": null,
+      "laws": [],
+      "hits": [
+       {
+        "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "kind": "decision",
+        "title": "OGH 4Ob8/25t",
+        "subtitle": "Text · 2025-05-22",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+        "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "gesetzesnummer": null,
+        "abbr": null,
+        "section": null,
+        "section_num": null,
+        "court_app": "Justiz",
+        "gz": "4Ob8/25t",
+        "date": "2025-05-22",
+        "doc_type": "Text",
+        "meta": {
+         "normen": [],
+         "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+         "rechtssaetze": [],
+         "gericht": "OGH",
+         "zuletzt": null
+        },
+        "badge_label": "Entsch."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "18",
+     "op": "open_doc",
+     "data": {
+      "hit": {
+       "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "kind": "decision",
+       "title": "OGH 4Ob8/25t",
+       "subtitle": "Text · 2025-05-22",
+       "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+       "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+       "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "gesetzesnummer": null,
+       "abbr": null,
+       "section": null,
+       "section_num": null,
+       "court_app": "Justiz",
+       "gz": "4Ob8/25t",
+       "date": "2025-05-22",
+       "doc_type": "Text",
+       "meta": {
+        "normen": [],
+        "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+        "rechtssaetze": [],
+        "gericht": "OGH",
+        "zuletzt": null
+       },
+       "badge_label": "Entsch."
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "18",
+     "result": {
+      "kind": "doc",
+      "doc": {
+       "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "kind": "decision",
+       "title": "OGH 4Ob8/25t",
+       "heading": null,
+       "blocks": [
+        {
+         "style": "meta",
+         "text": "Gericht: OGH",
+         "indent": 0
+        },
+        {
+         "style": "meta",
+         "text": "Entscheidungsdatum: 22.05.2025",
+         "indent": 0
+        },
+        {
+         "style": "meta",
+         "text": "Geschäftszahl: 4Ob8/25t",
+         "indent": 0
+        },
+        {
+         "style": "h2",
+         "text": "Kopf",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "Der Oberste Gerichtshof hat als Revisionsgericht durch den Senatspräsidenten Dr. Schwarzenbacher als Vorsitzenden sowie die Hofrätinnen und Hofräte Mag. Istjan, LL.M., Mag. Waldstätten, Dr. Stiefsohn und Mag. Böhm in der Rechtssache der klagenden Partei *–GmbH, *, vertreten durch die Schneider & Schneider Rechtsanwalts GmbH in Wien, gegen die beklagte Partei * GmbH, *, vertreten durch die Blum, Hagen & Partner Rechtsanwälte GmbH in Feldkirch, wegen 511.571,82 EUR sA, über die außerordentliche Revision der klagenden Partei gegen das Urteil des Oberlandesgerichts Innsbruck als Berufungsgericht vom 21. November 2024, GZ 2 R 151/24h–121, den",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "Beschluss",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "gefasst:",
+         "indent": 0
+        },
+        {
+         "style": "h2",
+         "text": "Spruch",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "Die außerordentliche Revision wird gemäß § 508a Abs 2 ZPO mangels der Voraussetzungen des § 502 Abs 1 ZPO zurückgewiesen.",
+         "indent": 0
+        },
+        {
+         "style": "h2",
+         "text": "Text",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "Begründung:",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[1] Die Klägerin war eine langjährige Franchisenehmerin der Beklagten. Nach der Auflösung des Franchisevertrags machte sie einen Ausgleichsanspruch in Analogie zu § 24 HVertrG geltend.",
+         "indent": 0
+        },
+        {
+         "style": "h2",
+         "text": "Rechtliche Beurteilung",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[2] Das Berufungsgericht bestätigte das das Klagebegehren abweisende Urteil des Erstgerichts. Die Rechtsstellung der Klägerin sei der eines Handelsvertreters nicht derart angenähert gewesen, dass § 24 HVertrG analog anzuwenden sei. Die Revision sei wegen der Einzelfallbezogenheit dieser Beurteilung nicht zulässig.",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "Die dagegen gerichtete außerordentliche Revision der Klägerin zeigt keine Rechtsfrage von erheblicher Bedeutung (§ 502 Abs 1 ZPO) auf:",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[3] 1.1. Die Rechtsprechung lässt eine Einschränkung der Klage im Rechtsmittelverfahren unter denselben Voraussetzungen wie im erstinstanzlichen Verfahren zu, solange eine Zurücknahme der Klage zulässig ist (RS0039644). Im Umfang einer zulässigen Klageeinschränkung im Rechtsmittelverfahren hat das Rechtsmittelgericht die Entscheidung(en) der Vorinstanz(en) für wirkungslos zu erklären (vgl zB 4 Ob 66/19p; 7 Ob 14/20i; 6 Ob 209/20h).",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[4] 1.2. Nach der klaren Regelung des § 483 Abs 3 ZPO kann die Klage im Berufungsverfahren zurückgenommen werden, soweit sie Gegenstand des Berufungsverfahrens ist (vgl RS0081567). Eine Klageeinschränkung im Berufungsverfahren setzt daher voraus, dass die Klage insoweit (noch) Gegenstand des Berufungsverfahrens ist.",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[5] 1.3. Das Erstgericht wies das auf die Zahlung von 511.571,82 EUR sA gerichtete Klagebegehren ab. Die Klägerin erklärte in ihrer Berufung ausdrücklich, das Ersturteil nur im Umfang der Abweisung von 461.521,20 EUR sA anzufechten, und bezifferte – damit im Einklang – ihr Berufungsinteresse mit 461.521,20 EUR sA. Die rechtliche Beurteilung des Berufungsgerichts, das Mehrbegehren von 50.050,62 EUR sA, um das die Klägerin das Klagebegehren in der Berufung ausdrücklich einschränken wollte, sei nicht Gegenstand des Berufungsverfahrens gewesen, sondern vom Erstgericht rechtskräftig abgewiesen worden, ist vor diesem Hintergrund vertretbar. Daher wirft auch das von der Klägerin – als Nichtigkeit – monierte Unterbleiben eines Ausspruchs, dass das Ersturteil im Umfang der Klageeinschränkung wirkungslos sei, keine erhebliche Rechtsfrage auf.",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[6] 2. Das Vorbringen der Klägerin, das Berufungsgericht habe ihre Handelsspanne als „gewichtiges Argument“ gegen die analoge Anwendung des § 24 HVertrG gewertet, ist falsch: Das Berufungsgericht hat zahlreiche konkrete Umstände des vorliegenden Falls angeführt, die für und gegen eine Analogie zu § 24 HVertrG sprechen, und unter Abwägung dieser Umstände eine Analogie zu § 24 HVertrG verneint. Die Handelsspanne der Klägerin hat das Berufungsgericht – in diesem Zusammenhang – nicht erwähnt. Seine Entscheidung steht damit im Einklang mit dem in der Revision vertretenen Standpunkt, dass die analoge Anwendung des § 24 HVertrG nicht von der Handelsspanne abhänge. Die von der Klägerin aufgeworfene Rechtsfrage, ob die Handelsspanne in die Prüfung der analogen Anwendbarkeit des § 24 HVertrG einzubeziehen oder (erst) bei der Bemessung des (dem Grunde nach bejahten) Ausgleichsanspruchs zu berücksichtigen ist, wäre vor diesem Hintergrund bloß theoretischer Natur und begründet schon deshalb keine Rechtsfrage von erheblicher Bedeutung (vgl RS0111271).",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[7] 3.1. Nach der Rechtsprechung sind die für und gegen die analoge Anwendung des § 24 HVertrG sprechenden Umstände im Sinn eines beweglichen Systems gegeneinander abzuwägen (vgl RS0018335 [T9]). Der Umstand, dass es keine Vorgaben für die Preisbildung gibt, spricht dabei gegen die Analogie zu § 24 HVertrG (vgl 3 Ob 10/98m; 1 Ob 238/02k; 2 Ob 211/04z; 3 Ob 44/09f; 1 Ob 10/09s; 7 Ob 255/09i [7 Ob 256/09m]; 4 Ob 193/13f). Hier steht fest, dass die Beklagte nur unverbindliche Preisempfehlungen abgegeben hat (von denen die Klägerin auch im weit überwiegenden Teil der Vertragslaufzeit abgewichen ist). Dass das Berufungsgericht diesen Umstand im Rahmen der Abwägung als gegen die Analogie zu § 24 HVertrG sprechend gewertet hat, steht mit der Rechtsprechung im Einklang.",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[8] 3.2. Die außerordentliche Revision bietet keinen Anlass für eine Überprüfung der Rechtsprechung:",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[9] 3.2.1. Die Klägerin räumt selbst ein, dass Handelsvertreter – „die eben als Vertreter tätig werden“ – im Namen des Unternehmers und zu dessen Preisen kontrahieren (vgl auch § 1 Abs 1, § 2 Abs 1 HVertrG). Nach der Rechtsprechung ist § 24 HVertrG auf das Dauerschuldverhältnis eines Vertragshändlers (oder – wie hier – eines Franchisenehmers) analog anzuwenden, wenn es so sehr den Wesensmerkmalen eines Handelsvertretervertrags angenähert war, dass dessen Elemente überwiegen (RS0062580). Gibt es aber keine Vorgaben für die Preisbildung, unterscheidet sich das Dauerschuldverhältnis – unabhängig vom Grund dafür – in diesem Punkt von einem Handelsvertretervertrag. Es mag sein, dass auch Handelsvertreter, denen der Unternehmer die Preisbildung vorgibt, die Höhe des vom Kunden zu entrichtenden Entgelts beeinflussen können, etwa indem sie einen Teil ihrer Provision als „Rabatt“ an den Kunden weitergeben. Das ändert aber nichts daran, dass sie gegenüber dem Unternehmer an dessen Preisbildungsvorgaben gebunden sind.",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[10] 3.2.2. Die von der Klägerin ins Treffen geführten Art 2 Abs 1 und Art 4 lit a VO (EG) 2790/1999 (in Kraft seit 1. 1. 2000, Art 13 leg cit), VO (EU) 330/2010 (in Kraft seit 1. 6. 2010, Art 9 leg cit) und VO (EU) 2022/720 (in Kraft seit 1. 6. 2022, Art 11 leg cit), jeweils iVm Art 81 Abs 1 lit a und Abs 3 EGV oder Art 101 Abs 1 lit a und Abs 3 AEUV, standen und stehen schon nach ihrem klaren Wortlaut nicht jeder vertikalen Vereinbarung entgegen, die die Beschränkung der Möglichkeit des Abnehmers bezweckt, seinen Verkaufspreis selbst festzusetzen. Vielmehr ließen und lassen sie die Festsetzung von Höchstpreisen zu, sofern sich diese nicht infolge der Ausübung von Druck oder der Gewährung von Anreizen durch eines der beteiligten Unternehmen tatsächlich wie Fest- oder Mindestverkaufspreise auswirken.",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "[11] 4. Weitere erhebliche Rechtsfragen macht die außerordentliche Revision nicht geltend. Die Klägerin behauptet insbesondere nicht, dass dem Berufungsgericht bei der Abwägung eine auch im Einzelfall aufzugreifende auffallende Fehlbeurteilung unterlaufen wäre. Die außerordentliche Revision ist daher zurückzuweisen, ohne dass eine weitere Begründung erforderlich wäre (§ 510 Abs 3 ZPO).",
+         "indent": 0
+        },
+        {
+         "style": "h2",
+         "text": "European Case Law Identifier",
+         "indent": 0
+        },
+        {
+         "style": "abs",
+         "text": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+         "indent": 0
+        }
+       ],
+       "meta": [],
+       "hit": {
+        "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "kind": "decision",
+        "title": "OGH 4Ob8/25t",
+        "subtitle": "Text · 2025-05-22",
+        "xml_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+        "html_url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html",
+        "web_url": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+        "gesetzesnummer": null,
+        "abbr": null,
+        "section": null,
+        "section_num": null,
+        "court_app": "Justiz",
+        "gz": "4Ob8/25t",
+        "date": "2025-05-22",
+        "doc_type": "Text",
+        "meta": {
+         "normen": [],
+         "ecli": "ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000",
+         "rechtssaetze": [],
+         "gericht": "OGH",
+         "zuletzt": null
+        },
+        "badge_label": "Entsch."
+       },
+       "source": "https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000",
+       "reference": "OGH 4Ob8/25t, 2025-05-22",
+       "highlights": [],
+       "changed": null,
+       "citation": "OGH 22.05.2025, 4Ob8/25t",
+       "pdf_url": null
+      },
+      "summary": false
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "19",
+     "op": "watch_add",
+     "data": {
+      "doc_id": "JJT_20250522_OGH0002_0040OB00008_25T0000_000"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "19",
+     "error": "Nur Bestimmungen eines Gesetzes lassen sich beobachten",
+     "error_type": "ValueError"
+    }
+   ]
+  }
+ ],
+ "http": [
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=20008847&Abschnitt.Von=0&Abschnitt.Bis=13&Abschnitt.Typ=Paragraph&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=20008847&Abschnitt.Von=5&Abschnitt.Bis=5&Abschnitt.Typ=Paragraph&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"100\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"NOR40162331\",\"Applikation\":\"BrKons\",\"Organ\":\"BKA (Bundeskanzleramt)\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2014-05-30\",\"Geaendert\":\"2015-09-24\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\"},\"Bundesrecht\":{\"Kurztitel\":\"Fern- und Auswärtsgeschäfte-Gesetz\",\"Eli\":\"https://www.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\",\"BrKons\":{\"Kundmachungsorgan\":\"BGBl. I Nr. 33/2014\",\"Typ\":\"BG\",\"Dokumenttyp\":\"Paragraph\",\"ArtikelParagraphAnlage\":\"§ 5\",\"Paragraphnummer\":\"5\",\"StammnormPublikationsorgan\":\"BGBl. I Nr.\",\"StammnormBgblnummer\":\"33/2014\",\"Inkrafttretensdatum\":\"2014-06-13\",\"Abkuerzung\":\"FAGG\",\"Indizes\":{\"item\":\"20/06 Konsumentenschutz\"},\"Aenderung\":\"\",\"Gesetzesnummer\":\"20008847\",\"GesamteRechtsvorschriftUrl\":\"https://ogd.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20008847\"}}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=20008847&Abschnitt.Von=5&Abschnitt.Bis=5&Abschnitt.Typ=Paragraph&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=Twenty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"20\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"NOR40162331\",\"Applikation\":\"BrKons\",\"Organ\":\"BKA (Bundeskanzleramt)\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2014-05-30\",\"Geaendert\":\"2015-09-24\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\"},\"Bundesrecht\":{\"Kurztitel\":\"Fern- und Auswärtsgeschäfte-Gesetz\",\"Eli\":\"https://www.ris.bka.gv.at/eli/bgbl/i/2014/33/P5/NOR40162331\",\"BrKons\":{\"Kundmachungsorgan\":\"BGBl. I Nr. 33/2014\",\"Typ\":\"BG\",\"Dokumenttyp\":\"Paragraph\",\"ArtikelParagraphAnlage\":\"§ 5\",\"Paragraphnummer\":\"5\",\"StammnormPublikationsorgan\":\"BGBl. I Nr.\",\"StammnormBgblnummer\":\"33/2014\",\"Inkrafttretensdatum\":\"2014-06-13\",\"Abkuerzung\":\"FAGG\",\"Indizes\":{\"item\":\"20/06 Konsumentenschutz\"},\"Aenderung\":\"\",\"Gesetzesnummer\":\"20008847\",\"GesamteRechtsvorschriftUrl\":\"https://ogd.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20008847\"}}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Gesetzesnummer=20008847&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Bundesrecht?Applikation=BrKons&Titel=fagg&Fassung.FassungVom=2026-11-27&Seitennummer=1&DokumenteProSeite=OneHundred",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://data.bka.gv.at/ris/api/v2.6/Judikatur?Applikation=Justiz&Geschaeftszahl=4Ob8%2F25t&Dokumenttyp.SucheInEntscheidungstexten=true&Seitennummer=1&DokumenteProSeite=Fifty",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "text": "{\"OgdSearchResult\":{\"OgdDocumentResults\":{\"Hits\":{\"@pageNumber\":\"1\",\"@pageSize\":\"50\",\"#text\":\"1\"},\"OgdDocumentReference\":{\"Data\":{\"Metadaten\":{\"Technisch\":{\"ID\":\"JJT_20250522_OGH0002_0040OB00008_25T0000_000\",\"Applikation\":\"Justiz\",\"Organ\":\"OGH\",\"ImportTimestamp\":{\"@xsi:nil\":\"true\",\"@xmlns:xsi\":\"http://www.w3.org/2001/XMLSchema-instance\"}},\"Allgemein\":{\"Veroeffentlicht\":\"2025-06-12\",\"Geaendert\":\"2025-06-16\",\"DokumentUrl\":\"https://ogd.ris.bka.gv.at/Dokument.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000\"},\"Judikatur\":{\"Dokumenttyp\":\"Text\",\"Geschaeftszahl\":{\"item\":\"4Ob8/25t\"},\"Entscheidungsdatum\":\"2025-05-22\",\"EuropeanCaseLawIdentifier\":\"ECLI:AT:OGH0002:2025:0040OB00008.25T.0522.000\",\"Justiz\":{\"Rechtsgebiete\":{\"item\":\"Zivilrecht\"},\"Entscheidungsart\":\"Zurückweisung mangels erheblicher Rechtsfrage\",\"Gericht\":\"OGH\",\"Textnummern\":{\"item\":\"E144575\"}},\"GesamteEntscheidungUrl\":\"https://ogd.ris.bka.gv.at/JustizEntscheidung.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000&IncludeSelf=True\",\"RechtssaetzeUrl\":\"https://ogd.ris.bka.gv.at/JustizEntscheidung.wxe?Abfrage=Justiz&Dokumentnummer=JJT_20250522_OGH0002_0040OB00008_25T0000_000&IncludeSelf=False\"}},\"Dokumentliste\":{\"ContentReference\":{\"ContentType\":\"MainDocument\",\"Name\":\"Hauptdokument\",\"Urls\":{\"ContentUrl\":[{\"DataType\":\"Xml\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml\"},{\"DataType\":\"Html\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.html\"},{\"DataType\":\"Rtf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.rtf\"},{\"DataType\":\"Pdf\",\"Url\":\"https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.pdf\"}]}}}}}}}}"
+  },
+  {
+   "method": "GET",
+   "url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162331/NOR40162331.xml",
+   "status": 200,
+   "headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "gzip": "H4sIAAAAAAAC/9VWbU8bRxD+K6uVKiUF9nx+IYBsR3YhDk1IEZA0yhe09s3dbb23Z+3O8eI/03xA6p/oJ/zHOnu2wWdSBK2qKl/gxjsz+8wzszPTfn2VaXYB1qncdHgoapyBGeWRMkmHFxhv7fDX3bZVLsrHzOG1BpcCYIefHJ7+XERqLLGwn4/e1z+/PTt6H4biymnO0q07lw2xK5rntR1ReyXqtbDlD0cWJOa2w49/PTn8dHhQD0X/pE4eF/9+yg3ZI9jzelPUdku787Cx1wj3GrU7BxB1OJ2zU5ggZEOwzOttsoVikzOKzbgOTxEne0FweXkphmMpkgshkXfbGaCMyI1hQbdtCpyWQrcth26UGoXIDEEMOcPrSYcbx9lETsDG5NCTFJlUASmgLYC8jafKpFLjXHvCSz8Sp3N5PCXYUquEGPmNzlAO2UKkk0nuFJZs1cO62OZMg4y875x7bCvKdlW5WW+JemtNu1+YCJyFUYpsnBuXaxURTmwHczzddrCEug46/j5Ax48yHVdB+6RT9d4n/j+M4hQUAmvHoCNGTwg6fOO4NzjY2PihNfpx4+jgZHDw5peTo97ZBu/W24HX67KL3FRNPnw88lanj5qtEBP/DTHx90lM+M+ICR8jpgDqDvSorYoX5CAB0hU+3hV2Wv7aDlbVqxyC1QhXyNmIOuB4aVHx8was2WJUz6xXuMvZjUWXADmb3cQIWwNwgNN7kE9DZqJMjtLCJC63iTTPQLhmWfHbH/S1YIfsgxWs0QioeTafB+z2j6BnUY1BBz2jZQJPBibnZueyNFtzylrPg3FoxlbGiBaofTtq4kX2ZCCKTCvOwoaobYvnc3FGLtdvfWg3kf46f/EcwtLByEcR5zaT/hU5P/uUpqyxISgmi9nvYEl1WL6JwbKanJ3dFBmNr7K+dO4cGJI+kTWdJPBondD3t4D4Np/oyF1nlIjbry3RDhYiexG+ZP1/A4c5Ra+C+jpThnnvTdYbOnH7NSQTI43xo3iFBpIiyLyDoZXFKKUBL4uYHcsJjQZGPcFuMpfH9N5Iz1b0vN20cKiyDDdLK1CGfpM0Zqz3KwsfQuxv3PdTfw7REt+WepU3Ba3BCLZPcKuYstmfPjTqcG4oCcJYS1u+d7/y4OzGRFqNUuboRnFfQ0/j/kX9JdsnGB+JC2sgzeg7lfiABx+N7y8UPKrEFwqNTwJBVlOg241/CnPqZeJXN58YdCVpZQb64KGu2H4jaWT5PxA+gISKlkDEUmvHssK5EnEl2jKOBzGsoKYElByt6Vj2ZQ7Siz5n74DKzihnJHG9dLKMyjFDzbMs1XDnrla/0J+Q9j/0swVWcxzcbY70vbJQanmdFzhfNZcr5KvFNpl2+E4zFLuthXzZ4a3dlmiQnEmbaDpuidpCshUJK9LwTkrL0euX453ST5znWMrbNJo5SwpEP5lry08a3qUUQUxTnTb2lmiWMz6Yr/3dvwAcvFMKJQwAAA=="
+  },
+  {
+   "method": "GET",
+   "url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40162332/NOR40162332.xml",
+   "status": 200,
+   "headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "gzip": "H4sIAAAAAAAC/9VX3W7bNhR+FULAgHZJZEu206SwXThrmmZtuiBps2I3AW1REmeJMkgqbvwsA5aLAHuDXeUqfrF9h3IcK02DpMAueiUd8vx8/HjOIdl99SXP2JnQRhaq5wV+02NCjYpIqqTnlTbe2PJe9btamqgYM2PPM2FSIWzPO9o//rWM5JjbUn8+eB9+fvvx4H0Q+F9M5rF0Y+my5W/77dPmlt984YfNoEOTIy24LXTPO/z9aP9kfzfs+DtHITwuPr8UCvZW6NOw7Te3nd1p0HrZCl6GraUDEfU8zLNjMbEiHwrNSG+dLRQ3PYa1KdPzUmsnLxuN6XTqD8fcT858br1+NxeWR3CjWKPfVaWdOaHf5UMzSpW0lilADDxmzyc9TxmPTfhE6BgOiaRIpVJAwepSwNt4JlXKM1tpTzznh9tZJY9ngM0zmYCRPzFn+ZAtRMxMCiOtYysMQh/AM8Ej8l14hG1FWa8qt8Fb2LmjvVOqSBgtRqll40KZIpMRcNpuo8LT7zZuoN4FHf8YoOMHmY7roGnTkb23G/8/ruJYSCtYNxZZxFBCouetHQ72dtfWfuqMfl472D3a233z29HB4OOa1w+7DdLrs7NC1U0+fDogq+MHzVaIib9BTPxjEhN8HzHBQ8SUAt0BRa1lvCDHAlBW4+NdqWdutNtYVa9zKHRmxRfrsRE64PjGoubnjdBqgyGf2aA00/mltiYRcDa/jK3Y2BNG2NktyMchU1HOR2mpElPohKsnILxjWfO7s7eT+WyffdA+a7UaaJ7tpwG7/qcx0FaORdYYqIwn4tHAeGV2yp3ZHads82kw9tVY89haLdC+DZp4mT8aiIRpzVnQ8pub/tO5+AiXd6N+bTfhFI4CVxBuHIy8/onQQqoYu4VS2VdxoXNOJWXoIJQZtpANhWRvuYqmQo+FphNSzy8T8WA+4P++gNTOkywy5zkIv77Y9LuNhcieBc/ZDiLxcv630DAYulLcu0lig6BljlPTpXVWGCMUpJMlHDa/osP4SNBqcTvYYKhfjTUZC/BUkZSPXA+pK6h1t6zI+SA1+BlqXo5S/EfcsHdFTsGooHAksNcSewyGcFywTwpXBCXSHGtns1JTxcXzq1QTWVAGdWywCIPlmEjPr0bjTI5SxlUiQDECWnBi112osyKvhZ+VbMbTDEe9YLvKJgKtFUDBjtU8cayEzeb1xW6pC6YkHV5u6cAnE+sgIziMHTc8ofFMMJlqwc6qIQJTkTeJ6Z+ogWwKgLMMl435VZYRSRQcE5C14+H+DOHDqXAeI4eOtrbDBkPjX18EzmxHGCvzvIpCHCokXFxkCS1SkSoyRxj/Nvkfl0zPwufuSLg9CFodv029/zWIXNkoYhuB60QTMlnBbS/h/nF9EToOWyyTFkPcSSNQobhSxMYKCY60aZ2YZSqS/7fzf9MqbQ5RaAZfl5U0hSbmUs9NQB/XEEVszkrDXfLlEnshFVC/K7CJ6qzQXFHyIwtuI6BCeG7HTgPpFrNDPsElxsVZZ1Oh7klwuEQU2hLkYBUCNQII0OUllV9M3l7TzbQqL80IobRkJig3fDb/C0OU7wty64Q/luxgnW05hoPgmxSjIqpko5QcQ4X9KaIC9RRxyjfkh0hpyhXfXQ6+c30L6gyV7dcNgramXtqIQo8P6jXwjFaZ0SHsU+dw2V6ritD1jRNXaEm152wRF3VL/QTrlW7GLYHqZ365GMlLYxghuZ/Tb5GIlVITxM6tXFaWjw78r7xFMn5elLZ6pdy8Pl4sHiJpz9tqB/52ZyFPe15nu+O3IOdcJxmmO35zIemaZGvScCml7tZG76ot5ycuCuvkTdzqPJaU1tKlrnnzi3J3UiRiVP9t0Xcb1Yux/x/v14I9YA4AAA=="
+  },
+  {
+   "method": "GET",
+   "url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40245431/NOR40245431.xml",
+   "status": 200,
+   "headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40245440/NOR40245440.xml",
+   "status": 200,
+   "headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279254/NOR40279254.xml",
+   "status": 200,
+   "headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "gzip": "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"
+  },
+  {
+   "method": "GET",
+   "url": "https://ogd.ris.bka.gv.at/Dokumente/Justiz/JJT_20250522_OGH0002_0040OB00008_25T0000_000/JJT_20250522_OGH0002_0040OB00008_25T0000_000.xml",
+   "status": 200,
+   "headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "gzip": "H4sIAAAAAAAC/9Va227byJb9lYKAAeyOIpHUxbJj+8BpO3Y6cWzYTnImjUaDlIqXiCwKLNLq1lP/w3k9mPZDgPmDPPWT9Sf9JbN2VZGifItieICZhyAmVZd9XXvVLm7/47ckZpc8k1Eqdhp2y2owLobpKBLBTqPI/eeDxj92t7NIjtIxk/nvMZch5/lO4+z1+U/FKBq7eZH98/it88+ji+O3tt36TcYNFj6vluy27Fb/V8tpWZstx3K69OMw426eZjuN049nrz+8Puj2Wz8VMo9mDlat/fljKrBOzrNf7X7L6tP83q/WYKvb3er2q4X4CIL3W+ynQkSMhjQZjelv2YMGg3pC7jTCPJ9stdvT6bTljd1WcNly88budsJzd4QVBGvvbosin6mH3W3Xk8NQRHnOBKS0Gyz/fbLTELLBJu6EZz4WJDuNRBhxDMizgmO18SwSoRvnevSkodZx85l+Hs8gsRtHAYzyGb/lrsfMI36ZpDLKlcEc22lBuZi7I1o7bZBsPo9HDG7hO41n+yc/np6dnB6cXfzns2fPT84O9949f/bsP3rDH54dH5wdHrw6OTveu3iGLeTEFbsnh0fbbfXXdpuWWdo5q+/cdXotZ/Wd9/cu3h8fHpw9tLkDv/eU327I0NamwR+l1W7az39K+/1fVdl/MGT8ZZUpepGJiwj+37PBOY9yzpYscbp3ePCQ2svasstULM9/9/6YljhffY2axfx7LOb/P7aY/QQWs1ewWME9gPEwzCLfWC2HqPGSoQ55Fg3DfLtdH7xsWp7FOf8tb7Ah0D/Q45fWUEBT7r/KpgcixwgejQoRSCBvkay8P781dWnleg5+j0SHHAPmX/xcztwwXt0ay1HXPfEGbaeXf9/eb9KJv/KOYwxezI4bu/s8Yyc0FUFonCnD1MeQHCEs2Rm/jKggS+M5NiqyYchGKH3nXLi5nGTzLzLCM1XD/ax1fXU+DKduNuPCc2HqTC3zIUVZz/GOJsp0GnE2wr+j1Mf0PBICrwsxKl9wduwGWOq1zD+7onl99fZt67jVNG8/uvFI5hiGLZtmzzzivkxDvYoe9nL+NUxYJCBsBj1IM0kSqedx7AZamlMXTCFiP2wHI1eGyMjDxDtqsh+aRG/yjJNeRmlIDOUEwgcrbLvJBKNrb/QerpgifSSjZWj3jxFJGfCA1sEKHqe9oWK5MXtww5dxkTTZEUlbbUkzRX3D+ZeY/Gd2fIWUHkdYoMmmatse+FVvw24OnOurg/dn11dyr8nmf8Htagu3mP/JszQjJ8YRWaj0+t2mMrq4kr2n5xijpAqi2MWwMlIkey2E9LJiOFYh8JJnhU9pV0bSZZowx4aj3qWXPMH06ysiek12+Al/XV9BTrtnt51uWLnGduwmxd4iQ+qRDtilSJ/dFerDxu5LStK4kPLu2Q/nyXYgmQSFy6aE1+B2g8ZuwH1Xynxrux3I3e9L2vMJ7BKunLZSDf+mQPsPO3MaZSM4L5l/mf/Jrv/7+qpnDVy250mYm306PWGJKwIOV5HXkbEubMXzGXxG7oaP9RxHT7HVlFmRzf8ajgOOlJZctB5hiwuo+ZAllt2qjbLk1gAiCEL0rRU8uzz/HkOyn+1fmFaFavmignd6rW5V4hevN6zWQL2+xylv4vkXCnv4wM0YjwRnyJXg8/wL9A04e5W5YhhGMCAPEzWOXPDSIIVosXeuAt2M7RV+PP8qoazySDVRQYeL7ROMBBZI7Er7CMyQQcwRCQAKHUeEEXvCjdMAg2aFcqvTZUcfaI1DRAjMJUaPcaUCJB11L3mhwAGSrhzmWTXdW8xechb72YFjvssn+8CpbW/3Jvxst71dYLGqIxHBMeEZ/XtDcOcB4sIM1nM9uFIS/NXB7gD1soS5FiMPm/oCg8TaN1nN6RKgSW/IIRJYjtViWYJ9JpnQlZVnwFdGOSgQGPgZrphSVjVJMHnTT65yIf6bFVNTWHlUSmNSnnbWNYD2P4jEjMe+G8cen6V4CyaUUwmQKtoqkxuBZgU0kDIKWivk1bd9R4KNXF08jPE4UV9v9xsFqDKk8tmMw11srJJIW91H4HNFg3mG7dUKpM+IFzlps3Ybt9aBk/7Wk6jFfu58b0hCZbtlt0id66tF9ExoMxJYmT3XOAGfUeLMv4jxIrBI3ygx05IIRChGOPmuCtkCVCyjKik5/CxuITmRL0wmzoe1c8SP0g8DqyVmRRMsjSBKowj7pGFeuICnmgxVhLAI8q6dnVtWZ7Pf7a632OuEvU98rKAWyBZDsbyazJcVu1cdYqKUl/VfKzIKVeqngTUu1svqZXRTr/z5XxmVP9pJxqkk1OPZGBLRDmuXQcxmL1n3+urEu77q99v25uQF29CPdrftWNEL1tePjrWJ53C99UTB031U8DgmeKq6gEpBqpwhu+KyOFDYdwcdHfYdVa7HrtAstIqhChcva943NV2kSUIBwykzKSKorKnSckhZTPYdqZ1uLyJ1RJBlKSoGdq+/gag4oGC6x/13SEJBS96nfL5UYWygsKaCMGKtiXQYrq8o2VN5r/co73XK1HeXSgllpq5BACel4iecJsk6hG13kPg6jN4sW7oQLGqQCfecLMYiDMoq22A7OVIuJ22VhZVYWmkmiozcY7JZkRBVFEvBun0IBmLuWAvBqCj5ZD+KGzqSoeBEvk9NWfb3H//CFkhkWhUBMSacUW8h1sJhEcEYB24xGnrHJlrD7E7Ksez7slRr1Y5hospQyrIWTv1Ws18/HRWJJgRLNrxNDyqmdpclWS3GKY3SGNHVVDVZF9gVYrViADJFic+EOjXVY0bpL8cZdR+Aw65XUnHsp9OWEhHJo+t8wo6UYYOMvGI4iOdmMKbKMoAk6J1LLJG0vbxZgpWf6Dj3jnaPgjGlHr1LUhEp976n5T0wTqo9mvGAgmrmWaXvcoQtR9dd8FDHbtivaer/ot4vUQGkz1MleP8RCe7U0huFyIPZSgZW2VGH4q0zceh6XGVnyRKpSwdFyeJ///Ff5FtldjJqFhRA5/zvP/5d6y5oUsjB74kT1ivBEsOfkqtyHRvggzD1Ftu/WyDwQKBQxpWVx6kYE2mFv4g5Ey2m9RFeccRNl+AV+KVUNBZlN8ywCwmmSjDFnJZVue+BQ4gmQyV6aEoD2IH1lE6asi6E+NZyCHSBMbnGjGXbLsd3STduWUIBlCiz6FMhXSqOYYldOqN5BhFD2udcs7caOWE4HRBnuQV99DzitVaV4b5VO4iabYQSk0KM81oFXMnZwjRb9OI3wsoLYb+Aa7PcTnYkEmIlzXy+TLabLPV0A29pOW0edgoE9EuyamQURkhAjYKMOwSFwWYF1QlOZDSlyWtEUtdRPCIDswkKQqnnGtnskHCMM0E8yOOfXao463eceRXlwyGUsFmaHBIU/k02JRZ4H0J6cTr/k+UhT+GJSKqTxTu6uzRVTfceOFjRMFTmk4AP7/uOJ4Yk2bbtbNhPRiw3HoFcnepUUhHLG0cTlOXRXfm8cjiWiU1IschfpMN5JMp64QGfAnMoOf8daZNIvQ1+poBDVHk49FKUigXHtAedTo/9fLH5C4jmvoEHDDcJg3W1VwDJgUvFSamgAxZ0xotiJXMQeQgKiKlPGK636HhGD2KMEqRjDg1We3OQvGC2OTR0Bm3LGb9gjnm27bbVnb0oh3e7bWvTr4ZjtrUpqxOI0+vhOYJL6Zk5vT4ek19elAcWe7PTtjs+tD5CCTYw43NZh4qyl6TYXEHX4x48qUunUp8nE58rtqnoI2nsmdPXmgYGwcUNPqRoAlyn+LfqJ0+rKnCheyUZ+2A6UzHAZEYDNUVRzkX+ka9KSnALc0eayRhHqjMinUBFyUJNOaDquJKLquCrSiAp2DQm0zh8K+RrUP1UuTl4VG46tY7BAy0TL+Kk2Ni0/0RM5lWxrsJ//m/4aVKH6GV9n6orsvlIHet9kUWogQkWCVCWx57ujJjYvtlMU7UYTIkCQQWwun2qftXdPnOiJeakqnoCSE9Mj1vRV92GlQrfEEUjOoYIkyeCSBAimj7hKOFHJQLFmm16TE0deWXHycTfeq2RezPIoNXN/h4dApEV+26hmqdFPIKaId31iEgaqCyzi+r4KCaZ11TlJL2o0UNSqgc9/EajWa7f7iLSpREhMYh2CnuHqpXEPlIiSkwZJ25cEfub1q+60PUm5tTNSiDSdjyIORFXXocM3TzqO72BBSsdAoNJApeuqFZB7aamiJprUTWOzAHmHuORRQph6E8UqFOVohKYpDZYZnunRLx0CYcsyX16t9gBNeADOqKUAapC4+b4ZgmnVKUWAXe7GIGV6HqkyNb8a1jy7YS9KRTOUicL4ajaAOoFKCd18KmKQgqfLrwoZudf6ZK1yXg+daEZcafFHYECa90UOM1SgyPmzHHmem6uThmuqgLlxuqKI1NVQkE4U5WcGtjkNKGvAEcuAs5YgrZTKG1uHiFBXXe1+iLPjAXkZel37KQ3JgryVEBsW49EqToW3+bNOLyyi4z7vpJbH4MIi7O8BgoUbepNl8UR/nPZhxO2dnC4zpyNTattb25usjUs9iZzfUI+VCe6LaV/jmVZTT3Z7rCYB9dXwyhfb+oV3q+zTsdqO5Zt3bVAXy1glwtsLuYrkcolHMtx2hvOPUuon0sR7LoIn1FZI4RO9CHRPw9KUCzVVIrrnuTB4QfN9PVC1gND9w7ef6BK7aogoB+oalM8KOatTgAUwknZC/2YZjlIR25OQJ857UMpGI0VhAE6Ef04kFCiccqaQF21mG8T1HXxUt/9eP5VsdLqALPnlYUCx5YpH9LhTOqMwuJjADgBfCTLskWcbFZQU5Ny5kPE44TwFUdnFHOtExVrFeNaiFeYYTr3KswAATjL5BNTiXSf3qe+kEY8giujL3I/jQNubg0lkq5cZF/dySuz079DTmfWrPx1T2DxWfUNggZ6GudxyiG6KxO1xBUsd3M5/zIMVctraoR+rtc/JqSR+WXdGkReJDV01HXx06Sx/Yg07poU/qiA7L5mktA3qt/6UELbvLw6vdF79XjoFhMiZQAGj+tWnvFTVRqT2/S3PPcumK4qhSXtXlznEVeYFQGs66urSjzSa/X3K7D6muV0oSQyThhOR18t7QO6ETfRPXhzM0BUIVJdyTQU3ByvSLKpMWXtTh5m9WnVTIeHOmvrCzmg0+Jmon7sXekbsCJLJxw140cXAfXWnbLXJHnkg++s/jXYMI6WV/3x7eutvYutk8MjIKyzRV+CbVlW1zp5iWdr0HJ6Fy2rR5+JWVbto7nqu1/8XfscOHZ/T4tcfyhcfgC8Yb4FDncag67d2jSP051Gb7PX6jQQblkQ48ceNtJP2dJTvvTkVU+h+qpwtNNwBq0Onv00zdVzX310GBR5Th8dWuWfyAn1NOI+UqSWMG391fbu/wCguiOC5C0AAA=="
+  }
+ ]
+}

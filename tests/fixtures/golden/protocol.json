@@ -1,0 +1,862 @@
+{
+ "name": "protocol",
+ "description": "Umschlag und Ops ohne Quelle: hello und Einheiten, unbekannter Befehl, ungültiges JSON, ping, parse, Einstellungen, leere Historie",
+ "ops": [
+  "hello",
+  "nope",
+  "ping",
+  "parse",
+  "settings",
+  "set_setting",
+  "history",
+  "context"
+ ],
+ "clock": "2026-11-27T12:00:00Z",
+ "env": {
+  "RIS_NAVIGATOR_AI": "off",
+  "RIS_NAVIGATOR_SHRINKWRAP": "",
+  "TYPESAFE_API_KEY": ""
+ },
+ "normalize": [
+  {
+   "op": "hello",
+   "path": "result.version",
+   "reason": "Version des Kerns (_version.py), ändert sich mit jedem Release"
+  },
+  {
+   "op": "hello",
+   "path": "result.db",
+   "reason": "Pfad der Datenbank hängt vom Rechner ab"
+  },
+  {
+   "op": "data_export",
+   "path": "result.app",
+   "reason": "Version des Kerns (_version.py)"
+  },
+  {
+   "raw": true,
+   "path": "error",
+   "prefix": "ungültiges JSON: ",
+   "reason": "die Meldung des JSON-Parsers nach dem Präfix hängt von der Sprache ab"
+  }
+ ],
+ "steps": [
+  {
+   "send": [
+    {
+     "id": "1",
+     "op": "hello",
+     "data": {
+      "units": "codepoint",
+      "client": "golden"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "1",
+     "result": {
+      "protocol": 1,
+      "version": "0.3.1",
+      "units": "codepoint",
+      "ops": [
+       "search",
+       "choose_norm",
+       "summary",
+       "library",
+       "hello",
+       "ping",
+       "parse",
+       "history",
+       "settings",
+       "set_setting",
+       "run_query",
+       "choose_law",
+       "open_law_name",
+       "references",
+       "open_doc",
+       "session_open",
+       "session_docs",
+       "session_toc",
+       "session_headings",
+       "session_prefetch",
+       "session_find",
+       "session_search",
+       "doc_search",
+       "marks_add",
+       "marks_remove",
+       "highlights_all",
+       "highlight_open",
+       "projects",
+       "project_add_current",
+       "item_open",
+       "item_move",
+       "item_copy",
+       "context",
+       "remember_law",
+       "record_position",
+       "norm_info",
+       "norm_history",
+       "norm_version",
+       "norm_diff",
+       "law_at",
+       "judikatur",
+       "watch_add",
+       "watch_remove",
+       "watch_toggle",
+       "watch_list",
+       "watch_check",
+       "watch_seen",
+       "citation",
+       "sources",
+       "data_export",
+       "data_import"
+      ],
+      "ai": {
+       "available": false,
+       "name": null,
+       "error": "KI-Fallback aus (RIS_NAVIGATOR_AI=off)"
+      },
+      "settings": {
+       "theme": null,
+       "ris_width": null,
+       "project": null,
+       "start_search": null,
+       "compare_layout": null,
+       "split": null
+      },
+      "db": ":memory:"
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "2",
+     "op": "hello",
+     "data": {
+      "units": "bytes"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "2",
+     "error": "unbekannte Einheit: bytes",
+     "error_type": "ValueError"
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "3",
+     "op": "nope",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "3",
+     "error": "Unbekannter Befehl: nope",
+     "error_type": "ValueError"
+    }
+   ]
+  },
+  {
+   "send": [
+    "{kaputt"
+   ],
+   "expect": [
+    {
+     "id": null,
+     "error": "ungültiges JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+     "error_type": "ProtocolError"
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "4",
+     "op": "ping",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "4",
+     "result": {
+      "pong": true,
+      "t": 1795780800.0
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "5",
+     "op": "parse",
+     "data": {
+      "text": "533 abgb"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "5",
+     "result": {
+      "queries": [
+       {
+        "kind": "norm",
+        "law": "ABGB",
+        "section": "533",
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "Normzitat",
+        "label": "§ 533 ABGB",
+        "badge_label": "Gesetz"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "6",
+     "op": "parse",
+     "data": {
+      "text": "art 6 dsgvo"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "6",
+     "result": {
+      "queries": [
+       {
+        "kind": "eu",
+        "law": "DSGVO",
+        "section": "6",
+        "section_type": "Artikel",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": "32016R0679",
+        "case": null,
+        "badge": "EU-VO",
+        "text": null,
+        "note": "EU-Norm (EUR-Lex)",
+        "label": "Art 6 DSGVO",
+        "badge_label": "EU-VO"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "7",
+     "op": "parse",
+     "data": {
+      "text": "4 Ob 8/25t"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "7",
+     "result": {
+      "queries": [
+       {
+        "kind": "decision",
+        "law": null,
+        "section": null,
+        "section_type": "Paragraph",
+        "court": "Justiz",
+        "gz": "4Ob8/25t",
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "GZ Justiz",
+        "label": "4Ob8/25t",
+        "badge_label": "Entsch."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "8",
+     "op": "parse",
+     "data": {
+      "text": "RS0038461"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "8",
+     "result": {
+      "queries": [
+       {
+        "kind": "decision",
+        "law": null,
+        "section": null,
+        "section_type": "Paragraph",
+        "court": "Justiz",
+        "gz": null,
+        "rs": "RS0038461",
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "Rechtssatznummer",
+        "label": "RS0038461",
+        "badge_label": "RS"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "9",
+     "op": "parse",
+     "data": {
+      "text": "BGBl I 2018/32"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "9",
+     "result": {
+      "queries": [
+       {
+        "kind": "bgbl",
+        "law": null,
+        "section": null,
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": "I",
+        "bgbl_nr": "32",
+        "bgbl_jahr": "2018",
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "BGBl",
+        "label": "BGBl. I Nr. 32/2018",
+        "badge_label": "BGBl"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "10",
+     "op": "parse",
+     "data": {
+      "text": "EStR Rz 102"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "10",
+     "result": {
+      "queries": [
+       {
+        "kind": "findok",
+        "law": "EStR",
+        "section": "102",
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "Richtlinie (Findok)",
+        "label": "EStR Rz 102",
+        "badge_label": "Findok"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "11",
+     "op": "parse",
+     "data": {
+      "text": "rv 1 d.B. xxviii"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "11",
+     "result": {
+      "queries": [
+       {
+        "kind": "regv",
+        "law": null,
+        "section": null,
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": "XXVIII",
+        "doc_nr": "1",
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "RV (Parlament)",
+        "label": "RV 1 d.B. XXVIII. GP",
+        "badge_label": "RV"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "12",
+     "op": "parse",
+     "data": {
+      "text": "C-311/18"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "12",
+     "result": {
+      "queries": [
+       {
+        "kind": "eu",
+        "law": null,
+        "section": null,
+        "section_type": "Paragraph",
+        "court": "C",
+        "gz": "311",
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": "C-311/18",
+        "badge": "EuGH",
+        "text": "18",
+        "note": "Rechtssache EuGH/EuG",
+        "label": "C-311/18",
+        "badge_label": "EuGH"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "13",
+     "op": "parse",
+     "data": {
+      "text": "liebhaberei"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "13",
+     "result": {
+      "queries": [
+       {
+        "kind": "law",
+        "law": "liebhaberei",
+        "section": null,
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "Gesetz",
+        "label": "liebhaberei (Gesetz)",
+        "badge_label": "Gesetz"
+       },
+       {
+        "kind": "search",
+        "law": null,
+        "section": null,
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": "liebhaberei",
+        "note": "Volltext",
+        "label": "Suche: liebhaberei",
+        "badge_label": "Volltext"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "14",
+     "op": "parse",
+     "data": {
+      "text": "§§ 1 f mrg"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "14",
+     "result": {
+      "queries": [
+       {
+        "kind": "norm",
+        "law": "mrg",
+        "section": "1",
+        "section_type": "Paragraph",
+        "court": null,
+        "gz": null,
+        "rs": null,
+        "ecli": null,
+        "bgbl_teil": null,
+        "bgbl_nr": null,
+        "bgbl_jahr": null,
+        "gp": null,
+        "doc_nr": null,
+        "celex": null,
+        "case": null,
+        "badge": null,
+        "text": null,
+        "note": "Normzitat",
+        "label": "§ 1 mrg",
+        "badge_label": "Gesetz"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "15",
+     "op": "parse",
+     "data": {
+      "text": ""
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "15",
+     "result": {
+      "queries": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "16",
+     "op": "settings",
+     "data": {
+      "keys": [
+       "theme",
+       "split"
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "16",
+     "result": {
+      "theme": null,
+      "split": null
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "17",
+     "op": "set_setting",
+     "data": {
+      "key": "theme",
+      "value": "dark"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "17",
+     "result": true
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "18",
+     "op": "set_setting",
+     "data": {
+      "key": "split",
+      "value": 1
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "18",
+     "result": true
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "19",
+     "op": "settings",
+     "data": {
+      "keys": [
+       "theme",
+       "split",
+       "unbekannt"
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "19",
+     "result": {
+      "theme": "dark",
+      "split": "1",
+      "unbekannt": null
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "20",
+     "op": "history",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "20",
+     "result": []
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "21",
+     "op": "context",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "21",
+     "result": {
+      "zuletzt_gesetze": []
+     }
+    }
+   ]
+  },
+  {
+   "send": [
+    {
+     "id": "22",
+     "op": "hello",
+     "data": {}
+    }
+   ],
+   "expect": [
+    {
+     "id": "22",
+     "result": {
+      "protocol": 1,
+      "version": "0.3.1",
+      "units": "utf16",
+      "ops": [
+       "search",
+       "choose_norm",
+       "summary",
+       "library",
+       "hello",
+       "ping",
+       "parse",
+       "history",
+       "settings",
+       "set_setting",
+       "run_query",
+       "choose_law",
+       "open_law_name",
+       "references",
+       "open_doc",
+       "session_open",
+       "session_docs",
+       "session_toc",
+       "session_headings",
+       "session_prefetch",
+       "session_find",
+       "session_search",
+       "doc_search",
+       "marks_add",
+       "marks_remove",
+       "highlights_all",
+       "highlight_open",
+       "projects",
+       "project_add_current",
+       "item_open",
+       "item_move",
+       "item_copy",
+       "context",
+       "remember_law",
+       "record_position",
+       "norm_info",
+       "norm_history",
+       "norm_version",
+       "norm_diff",
+       "law_at",
+       "judikatur",
+       "watch_add",
+       "watch_remove",
+       "watch_toggle",
+       "watch_list",
+       "watch_check",
+       "watch_seen",
+       "citation",
+       "sources",
+       "data_export",
+       "data_import"
+      ],
+      "ai": {
+       "available": false,
+       "name": null,
+       "error": "KI-Fallback aus (RIS_NAVIGATOR_AI=off)"
+      },
+      "settings": {
+       "theme": "dark",
+       "ris_width": null,
+       "project": null,
+       "start_search": null,
+       "compare_layout": null,
+       "split": "1"
+      },
+      "db": ":memory:"
+     }
+    }
+   ]
+  }
+ ],
+ "http": []
+}
