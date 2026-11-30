@@ -46,3 +46,18 @@ def test_content_follows_pricing_doc_and_has_no_trackers():
                      "findok.bmf.gv.at"}
     for needed in ("RIS", "Parlament", "Europäische Union", "Findok", "Keine Rechtsberatung"):
         assert needed in html
+
+
+def test_download_and_legal_placeholders_and_no_external_assets():
+    html = (LANDING / "index.html").read_text()
+    legal = (LANDING / "rechtliches" / "index.html").read_text()
+    assert 'id="download"' in html and "folgt" in html
+    for name in ("IMPRESSUM", "DATENSCHUTZ", "EULA"):
+        assert f"docs/legal/{name}" in legal
+        assert (ROOT / "docs" / "legal" / f"{name}.md").exists()
+    css = (LANDING / "landing.css").read_text()
+    assert "url(" not in css and "@import" not in css   # no external fonts or assets
+    for page in LANDING.rglob("*.html"):
+        text = page.read_text()
+        assert "<script" not in text and "set-cookie" not in text.lower()
+        assert not re.search(r'<(?:link(?![^>]*canonical)|img|script)[^>]+(?:href|src)="https?://', text)
