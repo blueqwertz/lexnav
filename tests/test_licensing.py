@@ -308,3 +308,33 @@ def test_admin_command(tmp_path, capsys):
     assert '"tier": "free"' in capsys.readouterr().out
     assert main(["grant-pro", "acc-cli-0001", "--days", "5", *d]) == 0
     assert '"tier": "pro"' in capsys.readouterr().out
+
+
+def test_free_account_cannot_open_stored_findok_documents_or_marks(tmp_path):
+    """Findok doc ids are raw segment ids: the kind lives in the stored hit_info JSON (QA round 2)."""
+    import sqlite3
+
+    cfg = Config(data_dir=tmp_path, billing_secret=SECRET, pro_enforce=True)
+    app = create_app(cfg, resolve_account=lambda c: ACCOUNT if c.cookies.get("acc") == "x" else None,
+                     inner_transport=httpx.MockTransport(eu_upstream))
+    info = json.dumps({"kind": "findok", "title": "t", "meta": {"findok": "SEG1"}})
+    with TestClient(app) as client, connect(client, "x") as ws:
+        rpc = Rpc(ws)
+        assert "result" in rpc.call("projects")
+        db = sqlite3.connect(tmp_path / "users" / f"{ACCOUNT}.db")
+        db.execute("INSERT INTO project_items (project_id, position, kind, ref, label, title) "
+                   "SELECT id, 5, 'doc', 'SEG1', 'BFG', ? FROM projects LIMIT 1", (info,))
+        db.execute("INSERT INTO highlights (doc_id, block, start, end, color, text, created) "
+                   "VALUES ('SEG1', 0, 0, 3, 1, 'abc', 0)")
+        db.execute("INSERT INTO settings (key, value) VALUES ('doc:SEG1', ?)", (info,))
+        db.commit()
+        item = db.execute("SELECT id FROM project_items WHERE ref = 'SEG1'").fetchone()[0]
+        mark = db.execute("SELECT id FROM highlights").fetchone()[0]
+        db.close()
+        assert rpc.call("item_open", id=item).get("error_type") == "ProRequired"
+        assert rpc.call("highlight_open", id=mark).get("error_type") == "ProRequired"
+        # a client hit that only claims another kind but carries the Findok/EU routing meta
+        sneaky = dict(doc_id="SEG1", kind="decision", title="t", meta={"findok": "SEG1"})
+        for op in ("open_doc", "summary", "norm_version"):
+            assert rpc.call(op, hit=sneaky).get("error_type") == "ProRequired", op
+        assert "result" in rpc.call("highlights_all")        # the marks stay listed

@@ -359,8 +359,17 @@ class WebBridge(Bridge):
         if not isinstance(ref, dict):
             return False
         ident = str(ref.get("gesetzesnummer") or ref.get("doc_id") or "")
+        meta = ref.get("meta") if isinstance(ref.get("meta"), dict) else {}
         return (ref.get("kind") in PRO_KINDS or ident.split(":", 1)[0] in PRO_KINDS
-                or ref.get("source") in PRO_KINDS)
+                or ref.get("source") in PRO_KINDS or bool(meta.get("findok") or meta.get("celex")))
+
+    def stored_pro(self, info: str | None) -> bool:
+        """hit_info JSON of a stored document (Griffband item title, setting doc:<id>)."""
+        try:
+            data = json.loads(info or "")
+        except ValueError:
+            return False
+        return isinstance(data, dict) and self.is_pro_ref(data)
 
     def check_pro(self, op: str, data: dict) -> None:
         """Server-side Free/Pro cut: checked per request, so a purchase or expiry applies at once.
@@ -378,21 +387,30 @@ class WebBridge(Bridge):
             else:
                 text = data.get("text")
                 pro_source = isinstance(text, str) and any(q.kind.value in PRO_KINDS for q in parse(text)[:1])
-        elif op in ("open_doc", "norm_version"):
+        elif op in ("open_doc", "norm_version", "summary"):
             pro_source = self.is_pro_ref(data.get("hit"))
         elif op in ("choose_law", "session_open", "choose_norm"):
             pro_source = any(self.is_pro_ref(data.get(k)) for k in ("law", "focus", "query"))
         elif op in ("item_open", "highlight_open"):
-            table = "project_items" if op == "item_open" else "highlights"
             try:
-                row = self.store.db.execute(f"SELECT * FROM {table} WHERE id=?", (int(data.get("id")),)).fetchone()
+                ident = int(data.get("id"))
             except (TypeError, ValueError):
-                row = None
-            if row is not None:
-                keys = row.keys()
-                pro_source = self.is_pro_ref({"kind": row["kind"] if "kind" in keys else None,
-                                              "doc_id": row["ref"] if "ref" in keys else row["doc_id"],
-                                              "gesetzesnummer": row["gesetzesnummer"] if "gesetzesnummer" in keys else ""})
+                ident = None
+            db = self.store.db
+            if op == "item_open":
+                row = db.execute("SELECT * FROM project_items WHERE id=?", (ident,)).fetchone()
+                if row is not None:   # laws carry the source in the key, documents in hit_info JSON
+                    pro_source = (self.is_pro_ref({"kind": row["kind"], "doc_id": row["ref"],
+                                                   "gesetzesnummer": row["ref"] if row["kind"] == "law" else ""})
+                                  or self.stored_pro(row["title"]))
+            else:
+                row = db.execute("SELECT * FROM highlights WHERE id=?", (ident,)).fetchone()
+                if row is not None:
+                    setting = db.execute("SELECT value FROM settings WHERE key=?",
+                                         (f"doc:{row['doc_id']}",)).fetchone()
+                    pro_source = (self.is_pro_ref({"doc_id": row["doc_id"],
+                                                   "gesetzesnummer": row["gesetzesnummer"] or ""})
+                                  or self.stored_pro(setting["value"] if setting else None))
         if not pro_source and isinstance(data.get("key"), str):
             session = self.sessions.get(data["key"])      # a session opened while Pro
             pro_source = session is not None and session.law.source in PRO_KINDS
