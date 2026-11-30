@@ -23,6 +23,7 @@ import {
 } from '@/state/store'
 import type { Doc, DiffInfo, DiffMark, Hit, Opened, Version } from '@shared/types'
 import { applyOpened, openLaw } from './open'
+import { inNewTab } from './tabs'
 
 function busy(pid: number, d: 1 | -1): void {
   updatePane(pid, (p) => ({ loading: Math.max(0, p.loading + d) }))
@@ -178,7 +179,7 @@ export function openVersionHit(pid: number, h: Hit): void {
     .catch(() => openVersion(pid, v, [], 0))
 }
 
-function backOf(p: Pane): { law: Pane['session']; lawDoc: string } {
+export function backOf(p: Pane): { law: Pane['session']; lawDoc: string } {
   if (p.vview) return { law: p.vview.law, lawDoc: p.vview.lawDoc }
   return { law: p.session, lawDoc: cursorDoc(p)?.doc_id ?? '' }
 }
@@ -311,11 +312,24 @@ export function compareCurrent(pid: number): void {
   openCompare(pid, v.versions, v.idx)
 }
 
-/** Word diff + side-by-side rows in one call. */
-export function loadCompare(pid: number, c: Comparison, title: string, list: Version[], idx: number): void {
+/** Word diff + side-by-side rows in one call. A new comparison opens in a new tab; one that is
+ * already shown (< >, c, d in the comparison) changes in place. */
+export function loadCompare(
+  pid: number,
+  c: Comparison,
+  title: string,
+  list: Version[],
+  idx: number,
+  back?: ReturnType<typeof backOf>
+): void {
   const p = pane(pid)
   if (!p) return
-  const back = backOf(p)
+  const way = back ?? backOf(p)
+  if (back || !p.vview?.cmp) return inNewTab(pid, (id) => fetchCompare(id, c, title, list, idx, way))
+  fetchCompare(pid, c, title, list, idx, way)
+}
+
+function fetchCompare(pid: number, c: Comparison, title: string, list: Version[], idx: number, back: ReturnType<typeof backOf>): void {
   busy(pid, 1)
   rpc()
     .call<Doc>('norm_diff', { a: c.old.doc_id, b: c.new.doc_id, title, side: true })
@@ -552,8 +566,12 @@ export function openJudikatur(pid: number): void {
 
 /** Watchlist: diff of two documents by id (no version list). */
 export function openDiffIds(pid: number, oldId: string, newId: string, section: string, title: string): void {
-  updatePane(pid, { vview: null })
+  const p = pane(pid)
+  if (!p) return
   const old: Version = { doc_id: oldId, section, valid_from: 'bisher', kundmachung: '', current: false, never: false, future: false, label: '', span: '' }
   const nw: Version = { ...old, doc_id: newId, valid_from: 'jetzt' }
-  loadCompare(pid, { kind: 'watch', old, new: nw, markup: null, side: null, lTitle: 'zuletzt gesehen', rTitle: 'jetzt geltend' }, title, [], 0)
+  loadCompare(pid, { kind: 'watch', old, new: nw, markup: null, side: null, lTitle: 'zuletzt gesehen', rTitle: 'jetzt geltend' }, title, [], 0, {
+    law: p.session,
+    lawDoc: cursorDoc(p)?.doc_id ?? ''
+  })
 }

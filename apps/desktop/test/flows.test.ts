@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { FakeBridge, settle } from './fake'
 import { get, initialState, newPane, set, setTransport, useApp } from '../src/renderer/src/state/store'
-import { applyOpened, ensureLoaded, handleOutcome, loadLibrary, openLaw, pickResult, projectOp } from '../src/renderer/src/features/open'
+import { applyOpened, ensureLoaded, followReference, handleOutcome, loadLibrary, openLaw, pickResult, projectOp } from '../src/renderer/src/features/open'
 import { activateTab, allTabs, cycleTab, newTab, startView } from '../src/renderer/src/features/tabs'
 import { restoreSplit, splitValue, toggleSplit } from '../src/renderer/src/features/split'
 import { openFind, runFind, setFindQuery, stepFind } from '../src/renderer/src/features/find'
@@ -277,8 +277,13 @@ describe('Fassungsvergleich', () => {
       diff: { marks: [{ block: 1, start: 0, end: 3, op: '+' }], added: 1, removed: 0, a: 'V0', b: 'V1' },
       side: { doc: right, left: right.blocks, marks: [{ block: 1, start: 0, end: 2, op: '-', side: 'old' }, { block: 1, start: 0, end: 3, op: '+', side: 'new' }] }
     }))
+    const first = get().activeTab
     openCompare(pid, [ver('V0', '1991-03-01'), ver('V1', '2020-01-01', true)], 0)
     await settle()
+    // the comparison opens in a new tab, the law stays in the old one
+    expect(allTabs()).toHaveLength(2)
+    expect(get().activeTab).not.toBe(first)
+    expect(allTabs().find((t) => t.id === first)?.panes[0].cursor?.doc).toBe('D0')
     let p = focused()
     expect(f.last('norm_diff')).toMatchObject({ a: 'V0', b: 'V1', side: true })
     expect(compareLayout(p)).toBe('side')
@@ -381,5 +386,32 @@ describe('tabs', () => {
     activateTab(tabs[0].id)
     await settle()
     expect(focused().cursor?.doc).toBe('D3')
+  })
+})
+
+describe('Verweise', () => {
+  const ref = { doc_id: 'r1', kind: 'norm', title: 'MRG', subtitle: '', badge_label: 'Gesetz', meta: { law_name: 'MRG' } } as never
+  it('a Verweis opens in a new tab', async () => {
+    await openLaw(get().focus, law, null, 'D5', false)
+    const first = get().activeTab
+    f.on('open_law_name', () => ({ ok: true, note: '', message: '', law, laws: [], hits: [], open_hit: null }))
+    followReference(get().focus, ref)
+    await settle()
+    expect(allTabs()).toHaveLength(2)
+    expect(get().activeTab).not.toBe(first)
+    expect(focused().session?.key).toBe('10001622')
+    expect(allTabs().find((t) => t.id === first)?.panes[0].cursor?.doc).toBe('D5')
+  })
+  it('a Verweis that fails closes its tab again', async () => {
+    await openLaw(get().focus, law, null, 'D5', false)
+    const first = get().activeTab
+    f.on('open_law_name', () => {
+      throw new Error(JSON.stringify({ message: 'weg', type: 'ValueError' }))
+    })
+    followReference(get().focus, ref)
+    await settle()
+    expect(allTabs()).toHaveLength(1)
+    expect(get().activeTab).toBe(first)
+    expect(focused().cursor?.doc).toBe('D5')
   })
 })

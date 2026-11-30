@@ -5,7 +5,8 @@
 
 import { host } from '@/lib/host'
 import { notify } from '@/lib/notify'
-import { get, newPane, newTabId, pushDialog, rpc, set, type AppState, type Pane, type Tab } from '@/state/store'
+import { compactWeb } from '@/lib/responsive'
+import { get, newPane, newTabId, pane, pushDialog, rpc, set, updatePane, useApp, type AppState, type Pane, type Tab } from '@/state/store'
 import type { Hit, Law } from '@shared/types'
 import { nextSeq, syncGriff } from './open'
 import { openPaneRef, paneRef, saveSplit, type PaneRef } from './split'
@@ -110,8 +111,34 @@ export function cycleTab(d: 1 | -1): void {
   activateTab(tabs[(i + d + tabs.length) % tabs.length].id)
 }
 
-/** ⌘W: close a tab (default the active one); the last tab closes the app. */
-export function closeTab(id = get().activeTab): void {
+/** Verweis, Fassungsvergleich: `run` opens something in a new tab right of the current one
+ * (its pane seeded with `seed`). If the pane is still empty once loading ends (error, nothing
+ * found), the tab closes and the origin tab comes back. With too many tabs, or on a phone (no
+ * tab strip there), `run` gets `pid`. */
+export function inNewTab(pid: number, run: (pid: number) => void, seed?: Partial<Pane>): void {
+  if (compactWeb()) return run(pid)
+  const from = get().activeTab
+  const id = newTab('empty')
+  if (id === undefined) return run(pid)
+  if (seed) updatePane(id, seed)
+  let started = false
+  const stop = useApp.subscribe((s) => {
+    const p = pane(id)
+    const asked = s.dialogs.some((d) => (d as { pane?: number }).pane === id) // a list to choose from
+    if (!p || p.session || p.single || asked) return stop()
+    if (p.loading > 0) started = true
+    else if (started) {
+      stop()
+      const t = allTabs().find((x) => x.panes.some((q) => q.id === id))
+      if (t && t.panes.length === 1) closeTab(t.id, from)
+    }
+  })
+  run(id)
+}
+
+/** ⌘W: close a tab (default the active one); the last tab closes the app. `back`: the tab that
+ * comes to the front instead of the neighbour. */
+export function closeTab(id = get().activeTab, back?: number): void {
   const s = get()
   const tabs = allTabs(s)
   if (tabs.length <= 1) {
@@ -137,7 +164,7 @@ export function closeTab(id = get().activeTab): void {
     saveView()
     return
   }
-  const next = rest[Math.min(i, rest.length - 1)]
+  const next = rest.find((t) => t.id === back) ?? rest[Math.min(i, rest.length - 1)]
   const panes = wake(next)
   set({
     tabs: rest.map((x) => (x.id === next.id ? { ...x, stale: false } : x)),

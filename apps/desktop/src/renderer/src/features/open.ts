@@ -26,8 +26,8 @@ import {
 import type { Doc, Docs, Hit, Highlight, Law, Library, Opened, Outcome, Query, Session } from '@shared/types'
 import { stopFind } from './find'
 import { checkSources } from './sources'
-import { switchProjectView } from './tabs'
-import { openVersionHit, refsResults } from './versions'
+import { inNewTab, switchProjectView } from './tabs'
+import { backOf, openVersionHit, refsResults } from './versions'
 
 export interface OpenCtx {
   note?: string
@@ -116,7 +116,14 @@ export function retryResults(d: ResultsDialog, law: Law, msg: string): void {
   notify(text, 'error')
 }
 
+/** A Verweis opens in a new tab; a Fassung there keeps the way back (Esc) to the law. */
 export function followReference(pid: number, h: Hit): void {
+  const src = pane(pid)
+  const seed = h.meta?.version && src ? { vview: { versions: [], idx: 0, ...backOf(src), diff: false, cmp: null } } : undefined
+  inNewTab(pid, (id) => followIn(id, h), seed)
+}
+
+function followIn(pid: number, h: Hit): void {
   const name = typeof h.meta?.law_name === 'string' ? h.meta.law_name : ''
   if (name) {
     updatePane(pid, { status: `suche Gesetz „${name}“ …` })
