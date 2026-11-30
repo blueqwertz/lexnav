@@ -18,17 +18,19 @@ import { openFind, runFind, setFindQuery } from './features/find'
 import { loadLibrary, searchAndOpen } from './features/open'
 import { openPaneRef, paneRef, restoreSplit, saveSplit } from './features/split'
 import { watchCheck } from './features/watch'
-import { onRpcError } from './features/sources'
+import { checkSources, onRpcError } from './features/sources'
 import { notify } from './lib/notify'
 import { errText, RpcError } from './lib/rpc'
+import { refreshPlan } from './lib/pro'
 import { host } from './lib/host'
 import { browserNoticeSeen } from './lib/browser-notice'
-import type { Connection } from './lib/websocket'
+import { SERVER_DISCONNECTED, type Connection } from './lib/websocket'
 import { MobileNavigation } from './components/MobileNavigation'
 import { compactWeb, useCompactWeb, useTouchWeb } from './lib/responsive'
-import { OfflineReading, WebUpdate } from './components/WebPwa'
-import { rememberPublicDocument } from './lib/offline'
+import { OfflineReading, WebSourceStatus, WebUpdate } from './components/WebPwa'
+import { OFFLINE_SEARCH, rememberPublicDocument } from './lib/offline'
 import { WebFooter } from './components/WebFooter'
+import { WebErrorReports } from './components/WebErrorReports'
 import { closeDialog, cursorDoc, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
 
@@ -90,6 +92,7 @@ async function start(): Promise<void> {
     window.location.reload()
     return
   }
+  if (!desktop) void checkSources()
   if (!desktop && get().hello) {
     // Each connection owns its own bridge. Reopen the visible parts so reader RPCs
     // use sessions registered on the new bridge.
@@ -126,10 +129,22 @@ export function App() {
   const { desktop } = host()
   const [connection, setConnection] = useState<Connection>('connecting')
   const [online, setOnline] = useState(() => navigator.onLine)
+  const searchUnavailable = !online ? OFFLINE_SEARCH : connection === 'disconnected' ? SERVER_DISCONNECTED : null
   const compact = useCompactWeb()
   const touch = useTouchWeb()
   const focus = useApp((s) => s.focus)
   const ready = useApp((s) => !!s.hello)
+  useEffect(() => {
+    if (desktop) return
+    const refresh = () => void refreshPlan()
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [desktop])
+  const errorReports = useApp((s) => s.hello?.error_reports)
   const sidebarOpen = useApp((s) => s.sidebarOpen)
   const panes = useApp((s) => s.panes)
   const rightVisible = useApp((s) => s.rightOpen)
@@ -217,7 +232,8 @@ export function App() {
       <div className="app-shell flex h-screen flex-col bg-background text-foreground">
         {desktop && <TitleBar />}
         {!desktop && <WebUpdate />}
-        {!desktop && (!online || connection === 'disconnected') && <OfflineReading online={online} />}
+        {!desktop && errorReports && <WebErrorReports />}
+        {!desktop && searchUnavailable && <OfflineReading online={online} />}
         {!desktop && online && connection === 'connecting' && (
           <div role="status" className="border-b bg-muted px-3 py-2 text-sm">
             Verbindung zum LexNav-Server wird aufgebaut …
@@ -256,8 +272,9 @@ export function App() {
             </ResizablePanelGroup>
           )}
         </div>
-        <StatusBar shortcuts={!compact && !touch} />
-        {compact ? <MobileNavigation ready={ready} offline={!online || connection === 'disconnected'} /> : !desktop && <WebFooter ready={ready} touch={touch} />}
+        {!desktop && !searchUnavailable && connection === 'connected' && <WebSourceStatus />}
+        <StatusBar shortcuts={!compact && !touch} sourceWarnings={!!desktop} />
+        {compact ? <MobileNavigation ready={ready} searchUnavailable={searchUnavailable} /> : !desktop && <WebFooter ready={ready} offline={!online} touch={touch} />}
         <Dialogs />
         <Toaster
           theme={dark ? 'dark' : 'light'}

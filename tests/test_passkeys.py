@@ -6,12 +6,12 @@ import os
 import sqlite3
 
 import cbor2
+import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from starlette.testclient import TestClient
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
-from ris_core.accounts import COOKIE, IDLE_LIFETIME
 from ris_core.web import Config, create_app
 
 RP = "preview.example.ts.net"
@@ -115,7 +115,11 @@ def test_passkey_account_lifecycle(tmp_path, monkeypatch):
             second = Authenticator(user_id)
             assert complete(client, extra, second, create=True).status_code == 200
 
-            now[0] += IDLE_LIFETIME
+            idle_30_days = 30 * 86400
+            now[0] += idle_30_days - 1
+            assert client.get("/account/export").status_code == 200
+            # The successful export renews the session for another 30 days.
+            now[0] += idle_30_days
             assert client.get("/account/export").status_code == 401
             login = post(client, "options", mode="login").json()
             assert complete(client, login, second, create=False, origin=f"https://{RP}").status_code == 400
@@ -146,3 +150,30 @@ def test_passkey_rate_limit(tmp_path):
         for _ in range(60):
             assert post(client, "options", mode="login").status_code == 200
         assert post(client, "verify", challenge="invalid").status_code == 429
+
+
+@pytest.mark.parametrize(("first", "second"), [
+    ("100.64.0.1", "100.64.0.2"),
+    ("fd7a:115c:a1e0::1", "fd7a:115c:a1e0::2"),
+])
+def test_tailnet_passkey_rate_limit_per_device(tmp_path, monkeypatch, first, second):
+    monkeypatch.setenv("LEXNAV_TAILSCALE_SERVE", "1")
+    monkeypatch.setenv("LEXNAV_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LEXNAV_ACCOUNT_ORIGIN", ORIGIN)
+    monkeypatch.setenv("LEXNAV_PASSKEY_RP_ID", RP)
+    app = create_app(Config.from_env())
+    monkeypatch.setattr(app.state.accounts, "clock", lambda: 100 * 86400)
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 12000)) as client:
+        client.headers["x-forwarded-for"] = first
+        for _ in range(60):
+            assert post(client, "options", mode="login").status_code == 200
+        client.headers["forwarded"] = f'for="{second}"'
+        client.headers["x-real-ip"] = second
+        assert post(client, "verify", challenge="invalid").status_code == 429
+
+        client.headers["x-forwarded-for"] = second
+        for _ in range(60):
+            assert post(client, "options", mode="login").status_code == 200
+        assert post(client, "verify", challenge="invalid").status_code == 429
+        client.headers["x-forwarded-for"] = first
+        assert post(client, "options", mode="login").status_code == 429

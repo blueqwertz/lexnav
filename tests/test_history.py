@@ -118,6 +118,26 @@ async def test_norm_history_cached_in_store():
     await nav.aclose()
 
 
+@pytest.mark.parametrize("by_id", [False, True], ids=["version-without-url", "comparison-by-id"])
+async def test_history_loads_norm_xml_from_ris_ogd(by_id):
+    doc_id = "NOR40273496"
+    url = f"https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/{doc_id}/{doc_id}.xml"
+
+    def fetch(request):
+        assert str(request.url) == url
+        return httpx.Response(200, text=(FIX / "kstg_12.xml").read_text())
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(fetch)) as http:
+        nav = Navigator(Store(":memory:"), http=http)
+        if by_id:
+            doc = await hist.document_by_id(nav, doc_id)
+        else:
+            hit = Hit(doc_id, Kind.NORM, "KStG 1988", "§ 12", date="2026-01-01")
+            doc = await hist.version_document(nav, hit)
+        assert doc.doc_id == doc_id
+        assert doc.blocks
+
+
 def test_word_diff():
     a = Document("A", Kind.NORM, "alt", [Block("ptitle", "§ 1"), Block("abs", "Die Frist beträgt zwei Wochen."),
                                           Block("abs", "Gestrichen.")])

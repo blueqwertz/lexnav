@@ -1,15 +1,20 @@
 """Web server (ris_core.web, plan W.3): allow-list, accounts apart, limits, SSRF guard – offline."""
 
 import asyncio
+import contextlib
 import json
 import time
+from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
 
 import httpx
 import pytest
+from starlette.requests import HTTPConnection
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from ris_core import net, web
+from ris_core.store import Store
 from ris_core.web import Config, create_app
 
 OK = lambda req: httpx.Response(200, json={})  # noqa: E731
@@ -74,6 +79,17 @@ def test_health_and_static(tmp_path):
         assert notices.text == "Lizenztexte"
 
 
+def test_assets_are_compressed_but_account_pages_are_not(tmp_path):
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "index.html").write_text("<h1>LexNav</h1>" + "x" * 5000)
+    with TestClient(app_for(tmp_path, web_dir=tmp_path / "web")) as c:
+        shell = c.get("/", headers={"accept-encoding": "gzip"})
+        assert shell.headers["content-encoding"] == "gzip" and shell.text.endswith("x" * 5000)
+        assert shell.headers["content-security-policy"] and shell.headers["cache-control"] == "no-cache"
+        assert "content-encoding" not in c.get("/", headers={"accept-encoding": "identity"}).headers
+        assert "content-encoding" not in c.get("/account/unknown", headers={"accept-encoding": "gzip"}).headers
+
+
 def test_operational_metrics_and_logs_exclude_request_contents(tmp_path, caplog):
     secret = "synthetic-private-query"
 
@@ -100,6 +116,136 @@ def test_operational_metrics_and_logs_exclude_request_contents(tmp_path, caplog)
         assert after["sources"]["RIS"] == dict(requests=1, retries=0, failures=1, down=True)
         assert secret not in json.dumps(after)
         assert secret not in caplog.text
+
+
+def test_preview_source_counters_isolate_failure_and_recovery(tmp_path, monkeypatch, caplog):
+    monkeypatch.setenv("LEXNAV_SOURCE_LOG_INTERVAL", "1")
+    caplog.set_level("INFO", logger="ris_core.web.sources")
+    findok_unavailable = False
+    query = "synthetic-private-query"
+    attempts = []
+
+    def source(request):
+        attempts.append(request.url.host)
+        if request.url.host == "findok.bmf.gv.at":
+            assert request.url.params["suchbegriff"].startswith(query)
+            if findok_unavailable:
+                return httpx.Response(503, headers={"Retry-After": "0"})
+            event = {"registerName": "BFG", "pageResults": {"totalSize": 1, "searchResults": [
+                {"dokumentId": "synthetic-document", "title": "Testdokument"},
+            ]}}
+            return httpx.Response(200, text=f"data: {json.dumps(event)}\n\n")
+        return httpx.Response(200)
+
+    config = Config.from_env()
+    config.data_dir = tmp_path
+    config.host_rate = 0
+    app = create_app(config, inner_transport=httpx.MockTransport(source))
+
+    async def wait_for_report(findok):
+        async with asyncio.timeout(5):
+            while True:
+                for record in caplog.records:
+                    if record.name == "ris_core.web.sources":
+                        snapshot = json.loads(record.getMessage().removeprefix("source_stats "))
+                        if snapshot["Findok"] == findok:
+                            return snapshot
+                await asyncio.sleep(0.05)
+
+    def counters(requests=0, retries=0, failures=0, down=False):
+        return dict(requests=requests, retries=retries, failures=failures, down=down)
+
+    with TestClient(app) as client, connect(client) as ws:
+        rpc = Rpc(ws)
+        for host in ("data.bka.gv.at", "www.ris.bka.gv.at",
+                     "publications.europa.eu", "www.parlament.gv.at"):
+            assert client.portal.call(app.state.http.get, f"https://{host}/").status_code == 200
+        baseline = {"RIS": counters(2), "Findok": counters(),
+                    "EUR-Lex": counters(1), "Parlament": counters(1)}
+        assert client.portal.call(wait_for_report, counters()) == baseline
+        assert client.get("/metrics").status_code == 404
+
+        findok_unavailable = True
+        attempts.clear()
+        failure = rpc.call("search", text=f"findok {query}", ai=False)["result"]
+        assert failure["ok"] is False
+        assert attempts == ["findok.bmf.gv.at"] * 4
+        failed = counters(4, 3, 1, True)
+        assert client.portal.call(wait_for_report, failed) == {**baseline, "Findok": failed}
+        assert client.get("/health").json()["sources_down"] == ["Findok"]
+
+        findok_unavailable = False
+        recovered = rpc.call("search", text=f"findok {query}-recovery", ai=False)["result"]
+        assert recovered["ok"] is True
+        healthy = counters(5, 3, 1)
+        assert client.portal.call(wait_for_report, healthy) == {**baseline, "Findok": healthy}
+        assert client.get("/health").json()["sources_down"] == []
+        assert all(query not in record.getMessage() for record in caplog.records
+                   if record.name == "ris_core.web.sources")
+
+
+@pytest.mark.parametrize("expired", [False, True])
+def test_shared_document_cache_is_reported_only_in_log(tmp_path, monkeypatch, caplog, expired):
+    monkeypatch.setenv("LEXNAV_CACHE_LOG_INTERVAL", "1")
+    caplog.set_level("INFO", logger="ris_core.web.cache")
+    fixture = Path(__file__).parent / "fixtures" / "docs" / "bfg.json"
+    document = json.loads(fixture.read_text(encoding="utf-8"))["doc"]
+    hit = document["hit"]
+    ids = dict(parse_qsl(urlsplit(hit["web_url"]).query))
+    hit["meta"]["findok"] = ids
+    text = document["blocks"][0]["text"]
+    account_id = "acct-cache-test"
+    query = "synthetic-private-query"
+
+    if expired:
+        with contextlib.closing(Store(tmp_path / "cache.db").db) as db, db:
+            db.execute("INSERT INTO cache VALUES (?, ?, ?)", ("findok:vt:" + hit["doc_id"], "expired", 0))
+
+    requests = []
+
+    def source(request):
+        requests.append(request)
+        assert request.url.path == "/findok/api/volltext"
+        assert dict(request.url.params) == ids
+        return httpx.Response(200, json={"titel": hit["title"], "content": f"<h1>{text}</h1>"})
+
+    def new_app():
+        config = Config.from_env()
+        config.data_dir = tmp_path
+        config.metrics = True
+        return create_app(config, resolve_account=lambda conn: account_id if conn.cookies.get("acc") else None,
+                          inner_transport=httpx.MockTransport(source))
+
+    async def wait_for_report(hits, misses, stale, rate):
+        message = f"cache_stats interval_seconds=1 hits={hits} misses={misses} stale={stale} hit_rate={rate}"
+        async with asyncio.timeout(5):
+            while message not in caplog.messages:
+                await asyncio.sleep(0.05)
+
+    misses, stale = (0, 2) if expired else (2, 0)
+    with TestClient(new_app()) as client:
+        client.portal.call(wait_for_report, 0, 0, 0, "n/a")
+        with connect(client, "a") as ws:
+            rpc = Rpc(ws)
+            assert "result" in rpc.call("parse", text=query)
+            first = rpc.call("open_doc", hit=hit)["result"]
+            assert first["doc"]["blocks"][0]["text"] == text
+            client.portal.call(wait_for_report, 1, misses, stale, "33.33%")
+        with connect(client) as ws:
+            rpc = Rpc(ws)
+            assert rpc.call("open_doc", hit=hit)["result"] == first
+            assert set(rpc.call("sources")["result"]) == {"down", "sources"}
+        assert len(requests) == 1
+        client.portal.call(wait_for_report, 3, misses, stale, "60.00%")
+        assert set(client.get("/metrics").json()) == {"uptime_seconds", "connections", "errors", "sources"}
+        assert set(client.get("/health").json()) == {"ok", "protocol", "version", "sources_down"}
+        assert all(value not in caplog.text for value in (account_id, query, hit["doc_id"], text))
+
+    caplog.clear()
+    with TestClient(new_app()) as client, connect(client) as ws:
+        assert Rpc(ws).call("open_doc", hit=hit)["result"] == first
+        client.portal.call(wait_for_report, 2, 0, 0, "100.00%")
+        assert len(requests) == 1
 
 
 def test_hello_hides_server_paths_and_lists_allowlist(tmp_path):
@@ -150,7 +296,6 @@ def test_two_accounts_in_parallel_do_not_mix(tmp_path):
 
 
 def test_legal_data_cache_is_shared_but_user_data_is_not(tmp_path):
-    from ris_core.store import Store
     sh = tmp_path / "cache.db"
     a, b = Store(tmp_path / "u" / "a.db", shared=sh), Store(tmp_path / "u" / "b.db", shared=sh)
     a.cache_put("k", "v")
@@ -199,6 +344,26 @@ def test_daily_limits_per_ip_and_account(tmp_path):
             assert r.call("parse", text="x")["error_type"] == "RateLimited"
 
 
+@pytest.mark.parametrize("cookie", [None, "a"])
+@pytest.mark.parametrize("enabled", ["0", "1"])
+def test_read_ops_daily_limit_from_env(tmp_path, monkeypatch, cookie, enabled):
+    monkeypatch.setenv("LEXNAV_LIMIT_EXEMPT_READ_OPS", enabled)
+    monkeypatch.setenv("LEXNAV_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LEXNAV_LIMIT_ANON_DAY", "1")
+    monkeypatch.setenv("LEXNAV_LIMIT_ACCOUNT_DAY", "1")
+    config = Config.from_env()
+    app = create_app(config, resolve_account=lambda conn: "acct-aaaa1111" if conn.cookies.get("acc") else None)
+    with TestClient(app) as client, connect(client, cookie) as ws:
+        rpc = Rpc(ws)
+        assert "result" in rpc.call("parse", text="§ 1 ABGB")
+        if enabled == "1":
+            assert "result" in rpc.call("projects")
+            assert rpc.call("projects")["error_type"] == "RateLimited"
+            assert "result" in rpc.call("parse", text="§ 1 ABGB")
+        else:
+            assert rpc.call("parse", text="§ 1 ABGB")["error_type"] == "RateLimited"
+
+
 def test_connection_limit_per_ip(tmp_path):
     with TestClient(app_for(tmp_path, max_connections_per_ip=1)) as c:
         with connect(c):
@@ -223,6 +388,23 @@ def test_ip_key_and_forwarded_for():
         headers = {"x-forwarded-for": "6.6.6.6, 1.2.3.4"}
     assert web.client_ip(C, 0) == "10.0.0.1"
     assert web.client_ip(C, 1) == "1.2.3.4"          # the forged left entry is ignored
+
+
+@pytest.mark.parametrize(("peer", "values", "expected"), [
+    ("127.0.0.1", [b"100.64.0.1"], "100.64.0.1"),
+    ("127.0.0.1", [b"fd7a:115c:a1e0:0::1"], "fd7a:115c:a1e0::1"),
+    ("127.0.0.1", [], "127.0.0.1"),
+    ("127.0.0.1", [b"invalid"], "127.0.0.1"),
+    ("127.0.0.1", [b"192.0.2.5"], "127.0.0.1"),
+    ("127.0.0.1", [b"fd7a:115c:a1e0::1%test"], "127.0.0.1"),
+    ("127.0.0.1", [b"100.64.0.1, 100.64.0.2"], "127.0.0.1"),
+    ("127.0.0.1", [b"100.64.0.1", b"100.64.0.2"], "127.0.0.1"),
+    ("192.0.2.5", [b"100.64.0.1"], "192.0.2.5"),
+])
+def test_tailnet_client_key(peer, values, expected):
+    conn = HTTPConnection({"type": "http", "client": (peer, 12000),
+                           "headers": [(b"x-forwarded-for", value) for value in values]})
+    assert web.client_key(conn, Config(tailscale_serve=True, proxy_hops=1)) == expected
 
 
 def test_daily_limiter_resets_next_day():
@@ -284,3 +466,31 @@ async def test_source_parallel_cap_includes_streamed_responses():
             assert await first.aread() == b"body"
         assert (await asyncio.wait_for(second, timeout=1)).content == b"body"
         assert second_started.is_set()
+
+
+def test_rpc_errors_log_only_fixed_codes(tmp_path, monkeypatch, caplog):
+    secret = "synthetic-lex37-query"
+    caplog.set_level("INFO", logger="ris_core")
+
+    def source_failure(request):
+        raise httpx.ConnectError(secret, request=request)
+
+    async def boom(self, op, data, emit):
+        if op == "hello":
+            return {}
+        if data.get("query") == "source":
+            raise net.SourceUnavailable("RIS", secret)
+        raise RuntimeError(secret)
+
+    app = app_for(tmp_path, handler=source_failure)
+    with TestClient(app) as client:
+        with connect(client) as ws:
+            rpc = Rpc(ws)
+            monkeypatch.setattr("ris_core.bridge.Bridge.dispatch", boom)
+            assert rpc.call("search", query=secret)["error_type"] == "RuntimeError"
+            reply = rpc.call("search", query="source")
+            assert reply["error_type"] == "SourceUnavailable" and secret not in json.dumps(reply)
+    assert secret not in caplog.text
+    lines = [m for m in caplog.messages if m.startswith("rpc_error")]
+    assert "rpc_error error_type=RuntimeError source=-" in lines
+    assert "rpc_error error_type=SourceUnavailable source=RIS" in lines

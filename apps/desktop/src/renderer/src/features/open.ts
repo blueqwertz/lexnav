@@ -1,8 +1,9 @@
 // Opening things and keeping the reading stream filled – port of apps/tui/internal/ui/flows.go.
 // Every function takes the id of the pane that asks; answers go to that pane only.
 
+import { proGate } from '@/lib/pro'
 import { errText, isCancel, SEARCH_TIMEOUT } from '@/lib/rpc'
-import { OFFLINE_SEARCH } from '@/lib/offline'
+import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { host } from '@/lib/host'
 import { notify } from '@/lib/notify'
 import { truncate } from '@/lib/text'
@@ -24,6 +25,7 @@ import {
 } from '@/state/store'
 import type { Doc, Docs, Hit, Highlight, Law, Library, Opened, Outcome, Query, Session } from '@shared/types'
 import { stopFind } from './find'
+import { checkSources } from './sources'
 import { openVersionHit, refsResults } from './versions'
 
 export interface OpenCtx {
@@ -138,16 +140,22 @@ export function followReference(pid: number, h: Hit): void {
 }
 
 export function searchAndOpen(pid: number, q: string): void {
-  if (!host().desktop && !navigator.onLine) {
+  if (isOfflineWeb()) {
     notify(OFFLINE_SEARCH, 'warning')
     return
   }
   busy(pid, 1)
-  rpc()
-    .call<Outcome>('search', { text: q, context: searchContext(pid) }, { timeoutMs: SEARCH_TIMEOUT })
+  searchOutcome(pid, q)
     .then((out) => handleOutcome(pid, out))
     .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
     .finally(() => busy(pid, -1))
+}
+
+export async function searchOutcome(pid: number, text: string, signal?: AbortSignal): Promise<Outcome> {
+  const out = await rpc().call<Outcome>('search', { text, context: searchContext(pid) }, { signal, timeoutMs: SEARCH_TIMEOUT })
+  // The core returns source failures as search outcomes as well as RPC errors.
+  if (!host().desktop && (!out.ok || get().down.length)) void checkSources()
+  return out
 }
 
 /** Compact context for the Jev fallback (open law/document, Griffband). */
@@ -507,7 +515,7 @@ export function syncGriff(): void {
 
 export function addToProject(pid: number): void {
   const p = pane(pid)
-  if (!p) return
+  if (!p || !proGate('griff')) return
   const data: Record<string, unknown> = {}
   if (p.vview?.law) data.key = p.vview.law.key
   else if (p.session) data.key = p.session.key

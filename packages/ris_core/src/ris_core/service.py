@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from . import eurlex, findok, parlament, shrinkwrap
-from .api import DOC_BASE, RisClient, RisError
+from .api import RisClient, RisError, norm_xml_url
 from .htmlblocks import html_blocks
 from . import jev
 from .llm import Interpreter
@@ -132,10 +132,6 @@ def law_name_variants(name: str) -> list[str]:
         if v and v not in out:
             out.append(v)
     return out
-
-
-def _xml_url(doc_id: str) -> str:
-    return f"{DOC_BASE}/Bundesnormen/{doc_id}/{doc_id}.xml"
 
 
 def _ecli_to_gz(ecli: str) -> tuple[str, str | None]:
@@ -901,7 +897,7 @@ class Navigator:
                       section=e.section, web_url=e.xml_url)
             return Document(e.doc_id, Kind.REGV, f"{session.law.label} · {e.section}",
                             html_blocks(html), hit)
-        xml = await self._xml(e.doc_id, e.xml_url or _xml_url(e.doc_id))
+        xml = await self._xml(e.doc_id, e.xml_url or norm_xml_url(e.doc_id))
         blocks, meta, heading = law_blocks(xml)
         if heading and heading != e.heading:
             e.heading = heading

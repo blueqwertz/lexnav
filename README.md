@@ -1,5 +1,7 @@
 # LexNav
 
+[![LexNav CI](https://github.com/blueqwertz/ris-navigator/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/blueqwertz/ris-navigator/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+
 Schneller Zugang zum österreichischen Rechtsinformationssystem (RIS, OGD-Schnittstelle v2.6)
 am Laptop: Gesetze, Entscheidungen, BGBl, Regierungsvorlagen, Findok, EU-Recht.
 Verfügbar als Terminal-App (TUI) und als Desktop-App (Electron).

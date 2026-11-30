@@ -1,0 +1,66 @@
+name: LexNav CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.13.8'
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install pnpm
+        id: pnpm
+        working-directory: apps/desktop
+        run: |
+          npm install --global pnpm@11.25.0
+          echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        with:
+          path: ${{ steps.pnpm.outputs.store }}
+          key: pnpm-11.25.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/pnpm-lock.yaml') }}
+      - name: Python tests
+        run: |
+          uv sync --locked --extra web
+          uv run --locked --extra web pytest -q -m 'not network'
+      - name: Install renderer dependencies
+        working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Typecheck the desktop app and shared renderer
+        working-directory: apps/desktop
+        run: pnpm typecheck
+      - name: Test desktop and web behavior
+        working-directory: apps/desktop
+        run: |
+          pnpm test
+          pnpm test:renderer
+      - name: Build the web app
+        working-directory: apps/desktop
+        run: pnpm build:web
+      - name: Test source outages, reconnects, error reports, help and accessibility in headless Chromium
+        working-directory: apps/desktop
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:outage
+          pnpm test:error-reports
+          pnpm test:help
+          pnpm test:a11y

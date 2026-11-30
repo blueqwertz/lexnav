@@ -1,0 +1,14 @@
+[Unit]
+Description=Deploy the green main commit to the LexNav Tailnet preview
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/projects/ris-navigator
+Environment=PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=GIT_TERMINAL_PROMPT=0
+Environment=GH_PROMPT_DISABLED=1
+ExecStart=/home/ubuntu/projects/ris-navigator/scripts/deploy-preview.sh --auto
+TimeoutStartSec=20min

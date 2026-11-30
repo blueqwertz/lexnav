@@ -692,7 +692,7 @@ wheels = [
 
 [[package]]
 name = "ris-core"
-version = "0.1.0"
+version = "0.3.1"
 source = { editable = "packages/ris_core" }
 dependencies = [
     { name = "httpx" },
@@ -726,7 +726,7 @@ provides-extras = ["ai", "jev", "web"]
 
 [[package]]
 name = "ris-navigator"
-version = "0.1.0"
+version = "0.3.1"
 source = { virtual = "." }
 dependencies = [
     { name = "ris-core" },

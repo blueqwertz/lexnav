@@ -1,0 +1,9 @@
+[Unit]
+Description=Check LexNav Tailnet preview certificate every six hours
+
+[Timer]
+OnCalendar=*-*-* 00/6:45:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

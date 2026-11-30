@@ -104,7 +104,7 @@ export function Sidebar({ onOpen }: { onOpen?: () => void } = {}) {
             </DropdownMenu>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm" className="shrink-0 hover:bg-sidebar-accent" onClick={() => run('addToProject')}>
+                <Button variant="ghost" size="icon-sm" aria-label="Ins Griffband" className="shrink-0 hover:bg-sidebar-accent" onClick={() => run('addToProject')}>
                   <Plus />
                 </Button>
               </TooltipTrigger>

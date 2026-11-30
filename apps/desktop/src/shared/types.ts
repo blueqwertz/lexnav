@@ -1,3 +1,4 @@
+import type { Plan } from './features'
 // Data types of the bridge protocol (ris_core.bridge, see docs/DESIGN.md). Same shapes as the
 // Go TUI's apps/tui/internal/rpc/types.go. Text offsets are UTF-16 code units per block text
 // (the desktop app announces "utf16" in hello – JavaScript string indices).
@@ -248,6 +249,8 @@ export interface Hello {
   settings: Record<string, string | null>
   db?: string
   account?: boolean
+  plan?: Plan
+  error_reports?: boolean
 }
 
 export interface Version {

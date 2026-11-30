@@ -37,6 +37,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -45,8 +46,9 @@ from typing import Awaitable, Callable
 import httpx
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import HTTPConnection
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -54,11 +56,16 @@ from starlette.websockets import WebSocket, WebSocketDisconnect
 from . import net
 from .accounts import Accounts, Connection, page
 from .bridge import PROTOCOL, VERSION, Bridge, serve
+from .error_reports import BROWSER_EVENTS, ErrorReports
+from .licensing import PRO_KINDS, Licenses, ProRequired
+from .query import parse
 from .service import Navigator
 from .store import Store
 from .useragent import USER_AGENT
 
 log = logging.getLogger("ris_core.web")
+cache_log = log.getChild("cache")
+source_log = log.getChild("sources")
 
 # ---------------------------------------------------------------------- allow-list
 # Review new core operations before exposing them to the browser.
@@ -71,7 +78,7 @@ WEB_OPS = (
     "item_open", "item_move", "item_copy", "context", "record_position", "norm_info",
     "norm_history", "norm_version", "norm_diff", "law_at", "judikatur", "watch_add",
     "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
-    "sources", "data_export", "data_import",
+    "sources", "data_export", "data_import", "plan",
 )
 
 # Client-writable settings (UI state). Everything else ("pos:…", "doc:…", "project") is written by
@@ -85,13 +92,24 @@ ACCOUNT_PROJECT_OPS = {"new", "open", "delete"}
 # Ops that do not count against the daily limit.
 FREE_OPS = {"hello", "ping"}
 
+# Legal search and reading can be exempted from the daily limit in the private preview.
+READ_OPS = frozenset({
+    "parse", "search", "run_query", "choose_norm", "choose_law", "open_law_name",
+    "references", "open_doc", "session_open", "session_docs", "session_toc",
+    "session_headings", "session_prefetch", "session_find", "session_search",
+    "doc_search", "norm_info", "norm_history", "norm_version", "norm_diff",
+    "law_at", "judikatur", "citation",
+})
+
 MSG_ACCOUNT = "Dafür braucht es ein kostenloses Konto."
 MSG_DAY_ANON = "Tageslimit ohne Konto erreicht – mit kostenlosem Konto weiterarbeiten."
 MSG_DAY_ACCOUNT = "Tageslimit erreicht – bitte morgen wieder versuchen."
+MSG_PRO_SOURCE = "Findok und EU-Recht sind Pro-Funktionen. RIS-Suche und Lesen bleiben frei."
 MSG_BUSY = "Zu viele Anfragen auf einmal – bitte kurz warten."
 
 # fixed source hosts (SSRF guard) – everything else is refused by the outgoing client
 SOURCE_HOSTS = frozenset(net.SOURCES) - {"api.shrinkwrap.legal"}
+WEB_SOURCES = sorted({net.SOURCES[host] for host in SOURCE_HOSTS})
 ACCOUNT_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
 
@@ -118,8 +136,10 @@ class Config:
     port: int = 8080
     allowed_origins: tuple[str, ...] = ()      # empty: Origin host must equal Host header
     proxy_hops: int = 0                        # trusted reverse proxies in front (X-Forwarded-For)
+    tailscale_serve: bool = False              # private Tailscale Serve on IPv4 loopback
     limit_anon_day: int = 200                  # requests per day and IP without account
     limit_account_day: int = 2000              # requests per day and account
+    limit_exempt_read_ops: bool = False
     max_connections: int = 500
     max_connections_per_ip: int = 10
     max_message: int = 256 * 1024
@@ -128,12 +148,18 @@ class Config:
     host_parallel: int = 4                     # (net.MAX_PER_HOST, LEXNAV_MAX_PER_HOST)
 
     metrics: bool = False
+    error_reports: bool = False
+    cache_log_interval: int = 0
+    source_log_interval: int = 0
     account_origin: str = ""
     passkey_rp_id: str = ""
     smtp_host: str = ""
     smtp_port: int = 25
     smtp_starttls: bool = False
     mail_from: str = "lexnav@localhost"
+    billing_secret: str = ""                   # webhook signature secret (licensing.py)
+    pro_enforce: bool = False                  # off: every visitor keeps all functions (beta)
+    pro_grace_days: int = 3
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -147,8 +173,10 @@ class Config:
             port=_int("LEXNAV_PORT", 8080),
             allowed_origins=origins,
             proxy_hops=_int("LEXNAV_PROXY_HOPS", 0),
+            tailscale_serve=os.environ.get("LEXNAV_TAILSCALE_SERVE") == "1",
             limit_anon_day=_int("LEXNAV_LIMIT_ANON_DAY", 200),
             limit_account_day=_int("LEXNAV_LIMIT_ACCOUNT_DAY", 2000),
+            limit_exempt_read_ops=os.environ.get("LEXNAV_LIMIT_EXEMPT_READ_OPS") == "1",
             max_connections=_int("LEXNAV_MAX_CONNECTIONS", 500),
             max_connections_per_ip=_int("LEXNAV_MAX_CONNECTIONS_PER_IP", 10),
             max_message=_int("LEXNAV_MAX_MESSAGE", 256 * 1024),
@@ -156,12 +184,18 @@ class Config:
             host_rate=_float("LEXNAV_RATE_PER_HOST", 5.0),
             host_parallel=net.MAX_PER_HOST,
             metrics=os.environ.get("LEXNAV_METRICS") == "1",
+            error_reports=os.environ.get("LEXNAV_ERROR_REPORTS") == "1",
+            cache_log_interval=_int("LEXNAV_CACHE_LOG_INTERVAL", 0),
+            source_log_interval=_int("LEXNAV_SOURCE_LOG_INTERVAL", 0),
             account_origin=os.environ.get("LEXNAV_ACCOUNT_ORIGIN", "").rstrip("/"),
             passkey_rp_id=os.environ.get("LEXNAV_PASSKEY_RP_ID", ""),
             smtp_host=os.environ.get("LEXNAV_SMTP_HOST", ""),
             smtp_port=_int("LEXNAV_SMTP_PORT", 25),
             smtp_starttls=os.environ.get("LEXNAV_SMTP_STARTTLS") == "1",
             mail_from=os.environ.get("LEXNAV_MAIL_FROM", "lexnav@localhost"),
+            billing_secret=os.environ.get("LEXNAV_BILLING_SECRET", ""),
+            pro_enforce=os.environ.get("LEXNAV_PRO_ENFORCE") == "1",
+            pro_grace_days=_int("LEXNAV_PRO_GRACE_DAYS", 3),
         )
 
 
@@ -208,6 +242,10 @@ def make_shared_client(cfg: Config, inner: httpx.AsyncBaseTransport | None = Non
 
 
 # ---------------------------------------------------------------------- limits
+TAILSCALE_IPV4 = ipaddress.ip_network("100.64.0.0/10")
+TAILSCALE_IPV6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")
+
+
 def client_ip(conn: HTTPConnection, hops: int = 0) -> str:
     """Client address; behind ``hops`` trusted proxies the entry they appended to X-Forwarded-For
     (counted from the right, so a forged header on the left is ignored)."""
@@ -230,6 +268,25 @@ def ip_key(ip: str) -> str:
             return str(a.ipv4_mapped)
         return str(ipaddress.ip_network(f"{a}/64", strict=False).network_address)
     return str(a)
+
+
+def client_key(conn: HTTPConnection, cfg: Config) -> str:
+    if not cfg.tailscale_serve:
+        return ip_key(client_ip(conn, cfg.proxy_hops))
+    if conn.client and conn.client.host == "127.0.0.1":
+        # Serve replaces X-Forwarded-For with the tailnet source address. The preview
+        # backend is reachable only on loopback, within the trusted preview host.
+        forwarded = conn.headers.getlist("x-forwarded-for")
+        if len(forwarded) == 1 and "%" not in forwarded[0]:
+            try:
+                address = ipaddress.ip_address(forwarded[0])
+            except ValueError:
+                pass
+            else:
+                if address in TAILSCALE_IPV4 or address in TAILSCALE_IPV6:
+                    # Multiple tailnet devices can share a /64.
+                    return str(address)
+    return ip_key(client_ip(conn))
 
 
 class DailyLimiter:
@@ -276,10 +333,14 @@ class SharedNavigator(Navigator):
 class WebBridge(Bridge):
     OPS = WEB_OPS
 
-    def __init__(self, nav: Navigator, account: str | None, doc_cache: int = 50):
+    def __init__(self, nav: Navigator, account: str | None, doc_cache: int = 50, *,
+                 report_failure: Callable[[], None] | None = None,
+                 licenses: Licenses | None = None):
         super().__init__(nav)
         self.account = account
+        self.licenses = licenses
         self.doc_cache = doc_cache
+        self.report_failure = report_failure
 
     def remember_doc(self, doc) -> None:
         self.docs[doc.doc_id] = doc
@@ -287,18 +348,107 @@ class WebBridge(Bridge):
         while len(self.docs) > self.doc_cache:
             self.docs.popitem(last=False)
 
+    async def op_sources(self, data, emit):
+        return dict(down=net.down_sources(), sources=net.status())
+
+    async def op_plan(self, data, emit):
+        return self.licenses.plan(self.account) if self.licenses else Licenses.BETA
+
+    def is_pro_ref(self, ref) -> bool:
+        """Does a client-supplied hit/law/query/key point at Findok or EU law?"""
+        if not isinstance(ref, dict):
+            return False
+        ident = str(ref.get("gesetzesnummer") or ref.get("doc_id") or "")
+        meta = ref.get("meta") if isinstance(ref.get("meta"), dict) else {}
+        return (ref.get("kind") in PRO_KINDS or ident.split(":", 1)[0] in PRO_KINDS
+                or ref.get("source") in PRO_KINDS or bool(meta.get("findok") or meta.get("celex")))
+
+    def stored_pro(self, info: str | None) -> bool:
+        """hit_info JSON of a stored document (Griffband item title, setting doc:<id>)."""
+        try:
+            data = json.loads(info or "")
+        except ValueError:
+            return False
+        return isinstance(data, dict) and self.is_pro_ref(data)
+
+    def check_pro(self, op: str, data: dict) -> None:
+        """Server-side Free/Pro cut: checked per request, so a purchase or expiry applies at once.
+        Covers every way into Findok/EU: queries, hits, laws, open sessions, stored items."""
+        if self.licenses is None:
+            return
+        self.licenses.check(self.account, op, data)
+        if self.licenses.is_pro(self.account):
+            return
+        pro_source = False
+        if op in ("search", "run_query"):
+            data["ai"] = False        # KI-Suche (Jev) is Pro; Free gets rules + full text
+            if op == "run_query":
+                pro_source = self.is_pro_ref(data.get("query"))
+            else:
+                text = data.get("text")
+                pro_source = isinstance(text, str) and any(q.kind.value in PRO_KINDS for q in parse(text)[:1])
+        elif op in ("open_doc", "norm_version", "summary"):
+            pro_source = self.is_pro_ref(data.get("hit"))
+        elif op in ("choose_law", "session_open", "choose_norm"):
+            pro_source = any(self.is_pro_ref(data.get(k)) for k in ("law", "focus", "query"))
+        elif op in ("item_open", "highlight_open"):
+            try:
+                ident = int(data.get("id"))
+            except (TypeError, ValueError):
+                ident = None
+            db = self.store.db
+            if op == "item_open":
+                row = db.execute("SELECT * FROM project_items WHERE id=?", (ident,)).fetchone()
+                if row is not None:   # laws carry the source in the key, documents in hit_info JSON
+                    pro_source = (self.is_pro_ref({"kind": row["kind"], "doc_id": row["ref"],
+                                                   "gesetzesnummer": row["ref"] if row["kind"] == "law" else ""})
+                                  or self.stored_pro(row["title"]))
+            else:
+                row = db.execute("SELECT * FROM highlights WHERE id=?", (ident,)).fetchone()
+                if row is not None:
+                    setting = db.execute("SELECT value FROM settings WHERE key=?",
+                                         (f"doc:{row['doc_id']}",)).fetchone()
+                    pro_source = (self.is_pro_ref({"doc_id": row["doc_id"],
+                                                   "gesetzesnummer": row["gesetzesnummer"] or ""})
+                                  or self.stored_pro(setting["value"] if setting else None))
+        if not pro_source and isinstance(data.get("key"), str):
+            session = self.sessions.get(data["key"])      # a session opened while Pro
+            pro_source = session is not None and session.law.source in PRO_KINDS
+        if pro_source:
+            raise ProRequired(MSG_PRO_SOURCE)
+
+    def check_pro_result(self, op: str, res) -> None:
+        """Name lookups only reveal their source in the answer (open_law_name: "DSGVO")."""
+        if (op == "open_law_name" and self.licenses is not None and isinstance(res, dict)
+                and not self.licenses.is_pro(self.account)):
+            laws = [res.get("law"), *(res.get("laws") or [])]
+            if any(self.is_pro_ref(law) for law in laws if law) or self.is_pro_ref(res.get("open_hit")):
+                raise ProRequired(MSG_PRO_SOURCE)
+
     async def dispatch(self, op: str, data: dict, emit):
         if not isinstance(data, dict):
             raise ValueError("data muss ein Objekt sein")
+        if op in self.OPS:
+            self.check_pro(op, data)
         if self.account is None and (op in ACCOUNT_OPS or (
                 op == "projects" and data.get("op") in ACCOUNT_PROJECT_OPS)):
             raise AccountRequired(MSG_ACCOUNT)
         if op == "set_setting" and data.get("key") not in SETTING_KEYS:
             raise ValueError("Einstellung nicht erlaubt")
-        res = await super().dispatch(op, data, emit)
+        try:
+            res = await super().dispatch(op, data, emit)
+        except Exception as exc:
+            if (self.report_failure and op in self.OPS and not isinstance(exc, RPC_INPUT_ERRORS)
+                    and not isinstance(exc.__cause__, net.SourceUnavailable)):
+                self.report_failure()
+            raise
+        self.check_pro_result(op, res)
         if op == "hello":
             res["db"] = ""        # never tell the browser where the server keeps its files
             res["account"] = self.account is not None
+            res["plan"] = self.licenses.plan(self.account) if self.licenses else Licenses.BETA
+            if self.report_failure:
+                res["error_reports"] = True
         return res
 
 
@@ -310,6 +460,16 @@ class AccountRequired(Exception):
 Resolver = Callable[[HTTPConnection], "str | None | Awaitable[str | None]"]
 
 
+class StaticGzip(GZipMiddleware):
+    """Compress the app shell and its assets; account pages carry secrets and stay uncompressed."""
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and (scope["path"] == "/account" or scope["path"].startswith("/account/")):
+            await self.app(scope, receive, send)
+        else:
+            await super().__call__(scope, receive, send)
+
+
 class Headers(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         try:
@@ -319,6 +479,8 @@ class Headers(BaseHTTPMiddleware):
             r = JSONResponse({"error": "Interner Serverfehler"}, status_code=500)
         if r.status_code >= 500:
             request.app.state.errors["http"] += 1
+            if request.url.path not in REPORT_PATHS:
+                request.app.state.report_error(request, "server_http_error")
         r.headers.setdefault("X-Content-Type-Options", "nosniff")
         r.headers.setdefault("Referrer-Policy", "no-referrer")
         r.headers.setdefault("X-Frame-Options", "DENY")
@@ -336,6 +498,13 @@ class Headers(BaseHTTPMiddleware):
         return r
 
 
+REPORT_PREFERENCE_PATH = "/account/error-reports"
+REPORT_EVENT_PATH = "/account/error-reports/events"
+REPORT_DASHBOARD_PATH = "/ops/error-reports"
+REPORT_PATHS = {REPORT_PREFERENCE_PATH, REPORT_EVENT_PATH, REPORT_DASHBOARD_PATH}
+RPC_INPUT_ERRORS = (ValueError, KeyError, net.SourceUnavailable, httpx.HTTPError)
+
+
 def create_app(cfg: Config | None = None, resolve_account: Resolver | None = None,
                inner_transport: httpx.AsyncBaseTransport | None = None) -> Starlette:
     cfg = cfg or Config.from_env()
@@ -344,14 +513,40 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     os.environ.setdefault("RIS_NAVIGATOR_AI", "off")   # no AI costs on the server (3.2a decides)
     net.setup_logging()
     shared_db = cfg.data_dir / "cache.db"
+    cache_stats = {"hits": 0, "misses": 0, "stale": 0}
     users_dir = cfg.data_dir / "users"
     http = make_shared_client(cfg, inner_transport)
     daily = DailyLimiter()
     started = time.monotonic()
     errors = {"http": 0, "rpc": 0}
     conns = {"total": 0, "ip": defaultdict(int)}
-    accounts = (Accounts(cfg, lambda conn: ip_key(client_ip(conn, cfg.proxy_hops)))
+    accounts = (Accounts(cfg, lambda conn: client_key(conn, cfg))
                 if cfg.account_origin and resolve_account is None else None)
+    licenses = Licenses(cfg.data_dir / "billing.db", secret=cfg.billing_secret,
+                        enforce=cfg.pro_enforce, grace_days=cfg.pro_grace_days)
+    reports = ErrorReports(cfg.data_dir) if cfg.error_reports and accounts else None
+    report_limit = DailyLimiter()
+
+    def report_error(conn: HTTPConnection, event: str) -> None:
+        if reports is None:
+            return
+        try:
+            account = accounts.resolve(conn, touch=False)
+            if (account and accounts.error_report_preference(account) == "on"
+                    and report_limit.hit(f"{event}:{account}", 20)):
+                reports.record(event)
+        except sqlite3.Error:
+            # Diagnostics must fail closed without affecting the original request.
+            return
+
+    async def browser_error(request):
+        form = await accounts.form(request, max_bytes=40)
+        if form is None:
+            return Response(status_code=403)
+        if set(form) != {"event"} or form["event"] not in BROWSER_EVENTS:
+            return Response(status_code=400)
+        report_error(request, form["event"])
+        return Response(status_code=204)
 
     def origin_ok(ws: HTTPConnection) -> bool:
         origin = ws.headers.get("origin")
@@ -369,24 +564,32 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
         return JSONResponse(dict(ok=True, protocol=PROTOCOL, version=VERSION,
                                  sources_down=net.down_sources()))
 
-    async def metrics(request):
+    def source_metrics(names):
         observed = net.status()
-        sources = {}
         defaults = dict(requests=0, retries=0, failures=0, down=False)
-        for name in sorted(set(net.SOURCES.values())):
-            stats = observed.get(name, {})
-            sources[name] = {key: stats.get(key, default) for key, default in defaults.items()}
-        return JSONResponse(dict(uptime_seconds=time.monotonic() - started,
-                                 connections=conns["total"], errors=errors, sources=sources))
+        return {
+            name: {key: observed.get(name, {}).get(key, default) for key, default in defaults.items()}
+            for name in names
+        }
 
-    def rpc_error():
+    async def metrics(request):
+        return JSONResponse(dict(uptime_seconds=time.monotonic() - started,
+                                 connections=conns["total"], errors=errors,
+                                 sources=source_metrics(sorted(set(net.SOURCES.values())))))
+
+    def rpc_error(exc: BaseException | None = None):
         errors["rpc"] += 1
+        if exc is not None:
+            # Fixed codes only: never the message, request data or traceback.
+            src = exc if isinstance(exc, net.SourceUnavailable) else exc.__cause__
+            log.warning("rpc_error error_type=%s source=%s", type(exc).__name__,
+                        src.source if isinstance(src, net.SourceUnavailable) else "-")
 
     async def rpc(ws: WebSocket):
         if not origin_ok(ws):
             await ws.close(code=1008)
             return
-        ip = ip_key(client_ip(ws, cfg.proxy_hops))
+        ip = client_key(ws, cfg)
         if conns["total"] >= cfg.max_connections or conns["ip"][ip] >= cfg.max_connections_per_ip:
             await ws.close(code=1013)
             return
@@ -406,11 +609,13 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
         conns["ip"][ip] += 1
         try:
             await ws.accept()
-            if account:
-                store = Store(users_dir / f"{account}.db", shared=shared_db)
-            else:   # user data only in memory, gone when the connection closes
-                store = Store(":memory:", shared=shared_db)
-            bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache)
+            # Guest user data lives only for the duration of the connection.
+            user_db = users_dir / f"{account}.db" if account else ":memory:"
+            store = Store(user_db, shared=shared_db, cache_stats=cache_stats)
+            bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache,
+                               licenses=licenses,
+                               report_failure=(lambda: report_error(ws, "server_rpc_error"))
+                               if reports and account else None)
             key, limit, msg = ((f"acc:{account}", cfg.limit_account_day, MSG_DAY_ACCOUNT) if account
                                else (f"ip:{ip}", cfg.limit_anon_day, MSG_DAY_ANON))
 
@@ -461,8 +666,10 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                         write_line(json.dumps(dict(id=None, error="Ungültige RPC-Anfrage",
                                                    error_type="ProtocolError")))
                         continue
-                    if "cancel" not in req and req.get("op") not in FREE_OPS:
-                        if not daily.hit(key, limit):
+                    op = req.get("op")
+                    if "cancel" not in req and op not in FREE_OPS:
+                        exempt = cfg.limit_exempt_read_ops and op in READ_OPS
+                        if not exempt and not daily.hit(key, limit):
                             write_line(json.dumps(dict(id=req.get("id"), error=msg,
                                                        error_type="RateLimited"), ensure_ascii=False))
                             continue
@@ -482,6 +689,9 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                     await out
                 except (Exception, asyncio.CancelledError):  # noqa: BLE001 – client already gone
                     pass
+        except Exception:
+            report_error(ws, "server_rpc_error")
+            raise
         finally:
             if connection:
                 accounts.sockets[account].remove(connection)
@@ -500,6 +710,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     routes: list = [Route("/health", health), WebSocketRoute("/rpc", rpc)]
     if cfg.metrics:
         routes.append(Route("/metrics", metrics))
+    routes.extend(licenses.routes())
     if accounts:
         routes.extend(accounts.routes())
     else:
@@ -507,6 +718,11 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             return page("Anmeldung ist hier nicht eingerichtet", "<p>Suche und Lesen sind als Gast verfügbar.</p>")
 
         routes.append(Route("/account", unavailable))
+    if reports:
+        routes.extend([
+            Route(REPORT_EVENT_PATH, browser_error, methods=["POST"]),
+            Route(REPORT_DASHBOARD_PATH, reports.dashboard),
+        ])
     if cfg.web_dir and cfg.web_dir.is_dir():
         notices = cfg.web_dir / "drittlizenzen"
         if notices.is_file():
@@ -514,26 +730,67 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 return FileResponse(notices, media_type="text/plain")
 
             routes.append(Route("/drittlizenzen", third_party_notices))
+        bot = cfg.web_dir / "landing" / "bot" / "index.html"
+        if bot.is_file():
+            async def bot_page(request):
+                return FileResponse(bot, media_type="text/html")
+
+            routes.append(Route("/bot", bot_page))
         routes.append(Mount("/", StaticFiles(directory=cfg.web_dir, html=True), name="web"))
+
+    async def report_cache():
+        while True:
+            await asyncio.sleep(cfg.cache_log_interval)
+            hits, misses, stale = (cache_stats[key] for key in ("hits", "misses", "stale"))
+            lookups = hits + misses + stale
+            hit_rate = f"{hits / lookups:.2%}" if lookups else "n/a"
+            cache_log.info("cache_stats interval_seconds=%d hits=%d misses=%d stale=%d hit_rate=%s",
+                           cfg.cache_log_interval, hits, misses, stale, hit_rate)
+
+    async def report_sources():
+        while True:
+            await asyncio.sleep(cfg.source_log_interval)
+            source_log.info("source_stats %s", json.dumps(source_metrics(WEB_SOURCES)))
+
+    async def prune_reports():
+        while True:
+            await asyncio.sleep(3600)
+            reports.prune()
 
     @contextlib.asynccontextmanager
     async def lifespan(app):
         if accounts:
             accounts.open()
+        licenses.open()
+        jobs = []
+        if cfg.cache_log_interval > 0:
+            jobs.append(asyncio.create_task(report_cache()))
+        if cfg.source_log_interval > 0:
+            jobs.append(asyncio.create_task(report_sources()))
+        if reports:
+            reports.prune()
+            jobs.append(asyncio.create_task(prune_reports()))
         try:
             yield
         finally:
+            for job in jobs:
+                job.cancel()
+            await asyncio.gather(*jobs, return_exceptions=True)
             await http.aclose()
+            licenses.close()
             if accounts:
                 accounts.db.close()
 
     app = Starlette(routes=routes, lifespan=lifespan)
     app.add_middleware(Headers)
+    app.add_middleware(StaticGzip, minimum_size=1024)
     app.state.errors = errors
     app.state.config = cfg
     app.state.http = http
     app.state.daily = daily
     app.state.accounts = accounts
+    app.state.licenses = licenses
+    app.state.report_error = report_error
     return app
 
 
@@ -543,6 +800,10 @@ def main() -> None:
     cfg = Config.from_env()
     logging.basicConfig(level=os.environ.get("LEXNAV_LOG", "INFO"),
                         format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    if cfg.cache_log_interval > 0:
+        cache_log.setLevel(logging.INFO)
+    if cfg.source_log_interval > 0:
+        source_log.setLevel(logging.INFO)
     # httpx INFO includes full outbound URLs, which may contain search terms.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)

@@ -169,6 +169,25 @@ bis dahin die Vorschau-Adresse des Anbieters.
 - Davon getrennt und wichtiger für das RIS: die **Lastgrenze je Quelle für den ganzen Server**
   (W.3). Sie gilt unabhängig von Konto und IP.
 
+## Pro-Status am Konto (Plan 3.2, Web-Teil)
+
+Der Server kennt je Konto einen Plan (`billing.db`, Tabelle `entitlements`; Migration beim Öffnen).
+`Licenses.plan()` liefert `{tier: free|pro, beta, pro_until, canceled, trial}`; die Prüfung der
+Pro-Funktionen passiert im WebSocket-Handler (`web.py`, `licensing.py`: `PRO_OPS`, `PRO_KINDS`), nicht
+im Browser. `features.ts` ist die eine Stelle für den Schnitt im Renderer (Hinweis „Pro testen“);
+`tests/test_licensing.py::test_server_cut_matches_features_ts` gleicht beide Listen ab.
+
+- **Schalter:** `LEXNAV_PRO_ENFORCE=1` schaltet den Schnitt ein, sonst bleibt alles frei (Beta).
+- **Setzen:** nur intern. Signierter Webhook `POST /billing/webhook` (später Paddle-Adapter) oder der
+  Admin-Befehl auf dem Server (kein öffentlicher Weg):
+  `LEXNAV_DATA_DIR=… uv run --locked --extra web python -m ris_core.licensing grant-pro|grant-trial|revoke|show <konto> [--days N]`
+- **Testphase:** 14 Tage Pro, einmal je Konto, ohne Kulanzfrist; ein Kauf ersetzt sie.
+- **Ablauf:** Abo gilt bis `period_end` plus Kulanz (`LEXNAV_PRO_GRACE_DAYS`, Standard 3), danach Free.
+  Lesen, Markierungen, Verlauf, Export und Löschen bleiben in Free offen; nichts wird gelöscht.
+- **Konten sind getrennt:** der Plan hängt an der Konto-Kennung, Test mit zwei Konten.
+- Annahmen zu Lücken in `docs/PRICING.md`: Testphase je *Konto* (Organisation ist technisch nicht
+  erkennbar); Gäste ohne Konto sind bei eingeschaltetem Schnitt Free; Kanzleilizenz erst mit Zahlungsanbieter.
+
 ## Mobil (E14)
 
 PWA (W.6): Web-Manifest, Icons, Service Worker; „Zum Home-Bildschirm“ auf iOS und Android.
@@ -314,8 +333,8 @@ die HTTPS-Domain und die rechtliche Freigabe der Web-Texte offen.
 
 `uv run --locked --extra web python scripts/loadtest_web.py --users 50` verwendet lokale
 Testtransporte für RIS, Findok, EUR-Lex und Parlament. Der Test misst ausgehende Abrufstarts
-und parallele Abrufe an diesen Transporten. Die echten Cache-Trefferquoten in 4.3 brauchen
-repräsentative Nutzungsdaten und bleiben separat offen.
+und parallele Abrufe an diesen Transporten. Die Vorschau protokolliert die
+[Cache-Trefferquote im internen Journal](WEB-OPERATIONS.md#cache-trefferquote-der-tailnet-vorschau).
 
 ## PWA auf iPhone und Android abnehmen
 

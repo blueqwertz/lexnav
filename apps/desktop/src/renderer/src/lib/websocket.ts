@@ -2,7 +2,7 @@ import { CancelledError, RpcError, type Transport } from './rpc'
 
 export type Connection = 'connecting' | 'connected' | 'disconnected'
 
-const DISCONNECTED = 'Verbindung zum LexNav-Server unterbrochen.'
+export const SERVER_DISCONNECTED = 'Verbindung zum LexNav-Server unterbrochen.'
 const CONNECT_TIMEOUT = 8_000
 
 export class WebSocketTransport implements Transport {
@@ -33,14 +33,14 @@ export class WebSocketTransport implements Transport {
   call(id: string, op: string, data: unknown): Promise<unknown> {
     const socket = this.socket
     if (this.state !== 'connected' || !socket) {
-      return Promise.reject(new RpcError(DISCONNECTED, 'BridgeDown', op))
+      return Promise.reject(new RpcError(SERVER_DISCONNECTED, 'BridgeDown', op))
     }
     return new Promise((resolve, reject) => {
       try {
         socket.send(JSON.stringify({ id, op, data }))
         this.pending.set(id, { resolve, reject })
       } catch {
-        reject(new RpcError(DISCONNECTED, 'BridgeDown', op))
+        reject(new RpcError(SERVER_DISCONNECTED, 'BridgeDown', op))
       }
     })
   }
@@ -73,7 +73,7 @@ export class WebSocketTransport implements Transport {
     socket.addEventListener('close', () => {
       clearTimeout(deadline)
       this.setState('disconnected')
-      for (const request of this.pending.values()) request.reject(new RpcError(DISCONNECTED, 'BridgeDown'))
+      for (const request of this.pending.values()) request.reject(new RpcError(SERVER_DISCONNECTED, 'BridgeDown'))
       this.pending.clear()
       setTimeout(() => this.connect(), this.retry)
       this.retry = Math.min(this.retry * 2, 15_000)

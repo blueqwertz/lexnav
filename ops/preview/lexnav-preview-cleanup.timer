@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly storage hygiene of the LexNav Tailnet preview
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

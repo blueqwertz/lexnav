@@ -1,0 +1,63 @@
+name: LexNav Release (build and check only)
+
+# Tags v*: tests, web build, THIRD_PARTY_NOTICES, artifacts. No signing, no notarizing,
+# no publishing, no secrets. Attaches the files to the workflow run only.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.13.8'
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Tag must match the version
+        run: |
+          version="$(python3 scripts/set-version.py)"
+          test "${GITHUB_REF_NAME}" = "v${version}" || { echo "Tag ${GITHUB_REF_NAME} != v${version}"; exit 1; }
+          grep -q "^## \[${version}\]" CHANGELOG.md
+      - name: Install pnpm
+        run: npm install --global pnpm@11.25.0
+      - name: Python tests
+        run: |
+          uv sync --locked --extra web
+          uv run --locked --extra web pytest -q -m 'not network'
+      - name: Typecheck and tests
+        working-directory: apps/desktop
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm typecheck
+          pnpm test
+          pnpm test:renderer
+      - name: Web build and THIRD_PARTY_NOTICES
+        working-directory: apps/desktop
+        run: pnpm build:web
+      - name: Collect artifacts
+        run: |
+          mkdir -p release
+          tar -czf "release/lexnav-web-${GITHUB_REF_NAME}.tar.gz" -C apps/desktop/dist web
+          cp CHANGELOG.md release/
+          cp -r apps/desktop/dist/web/drittlizenzen release/ 2>/dev/null || true
+          (cd release && sha256sum *.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexnav-${{ github.ref_name }}
+          path: release/
+          if-no-files-found: error

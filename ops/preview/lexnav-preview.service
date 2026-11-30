@@ -1,0 +1,23 @@
+[Unit]
+Description=LexNav private Tailnet preview
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Environment=LEXNAV_DATA_DIR=/var/lib/lexnav-preview
+Environment=LEXNAV_TAILSCALE_SERVE=1
+Environment=LEXNAV_SOURCE_LOG_INTERVAL=60
+StateDirectory=lexnav-preview
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target

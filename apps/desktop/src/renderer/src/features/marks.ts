@@ -3,6 +3,7 @@
 import { host } from '@/lib/host'
 import { errText } from '@/lib/rpc'
 import { notify } from '@/lib/notify'
+import { proGate } from '@/lib/pro'
 import { cursorDoc, pane, rpc, updatePane } from '@/state/store'
 import { readers, type SelSpan } from '@/state/readers'
 import type { Highlight } from '@shared/types'
@@ -22,7 +23,7 @@ export function spansFor(pid: number): SelSpan[] {
 
 export function mark(pid: number, color: number): void {
   const p = pane(pid)
-  if (!p) return
+  if (!p || !proGate('marks')) return
   if (p.vview?.cmp) return notify('Markieren geht in einer Fassung, nicht im Vergleich (c: zurück zur Fassung)', 'info')
   const spans = spansFor(pid)
   readers.get(pid)?.clearSelection()

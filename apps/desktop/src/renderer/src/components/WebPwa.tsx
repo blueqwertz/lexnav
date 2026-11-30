@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react'
 import { applyOpened } from '@/features/open'
+import { downText } from '@/features/sources'
 import { OFFLINE_SEARCH, recentDocuments } from '@/lib/offline'
-import { get } from '@/state/store'
+import { SERVER_DISCONNECTED } from '@/lib/websocket'
+import { get, useApp } from '@/state/store'
 import { Button } from './ui/button'
+
+export function WebSourceStatus() {
+  const down = useApp((s) => s.down.join(', '))
+  if (!down) return null
+  return (
+    <p role="status" className="shrink-0 border-t bg-muted px-3 py-2 text-sm font-medium text-destructive">
+      {downText(down)}. Andere Quellen können weiterhin durchsucht werden.
+    </p>
+  )
+}
 
 export function OfflineReading({ online }: { online: boolean }) {
   const docs = recentDocuments()
@@ -10,7 +22,7 @@ export function OfflineReading({ online }: { online: boolean }) {
     <div className="border-b bg-muted px-3 py-2 text-sm">
       <p role="status">
         {online
-          ? 'Verbindung zum LexNav-Server unterbrochen. LexNav verbindet sich automatisch neu. Neue Suchen sind derzeit nicht verfügbar.'
+          ? `${SERVER_DISCONNECTED} LexNav verbindet sich automatisch neu. Neue Suchen sind derzeit nicht verfügbar.`
           : OFFLINE_SEARCH}
       </p>
       {docs.length > 0 && (

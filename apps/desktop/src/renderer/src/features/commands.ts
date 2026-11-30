@@ -1,10 +1,13 @@
 // Command dispatcher: key presses (via the shared keymap), native menu clicks, palette and
 // context menus all end up in run(id).
 
+import { proGate } from '@/lib/pro'
+import type { FeatureId } from '@shared/features'
 import { host } from '@/lib/host'
 import { commandForKey, eventToSpec, type Ctx } from '@shared/keymap'
 import { platform } from '@/lib/platform'
 import { notify } from '@/lib/notify'
+import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { errText } from '@/lib/rpc'
 import { readers } from '@/state/readers'
 import { cursorIndex, focused, get, isDark, pushDialog, rpc, set, updatePane, type Pane } from '@/state/store'
@@ -105,14 +108,36 @@ export function commandAvailable(id: string): boolean {
   return !desktopCommands.has(id) || !!host().desktop
 }
 
+/** Commands that need Pro (docs/PRICING.md); the unmark, list and export commands stay free. */
+const PRO_COMMANDS: Record<string, FeatureId> = {
+  judikatur: 'judikatur',
+  fassungen: 'versions',
+  compareCurrent: 'versions',
+  compareLayout: 'versions',
+  diffPrevious: 'versions',
+  versionPrev: 'versions',
+  versionNext: 'versions',
+  lawAt: 'law_at',
+  watchToggle: 'watch',
+  watchLaw: 'watch',
+  watchCheck: 'watch',
+  mark1: 'marks',
+  mark2: 'marks',
+  mark3: 'marks',
+  mark4: 'marks',
+  addToProject: 'griff'
+}
+
 export function run(id: string): void {
   if (!commandAvailable(id)) return
+  if (PRO_COMMANDS[id] && !proGate(PRO_COMMANDS[id])) return
   const s = get()
   const p = focused()
   const pid = p.id
   const r = readers.get(pid)
   switch (id) {
     case 'quickSearch':
+      if (isOfflineWeb()) return notify(OFFLINE_SEARCH, 'warning')
       if (!s.dialogs.some((d) => d.type === 'quick')) pushDialog({ type: 'quick', pane: pid })
       return
     case 'find':

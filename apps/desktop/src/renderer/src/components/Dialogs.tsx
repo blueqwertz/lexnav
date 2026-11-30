@@ -5,14 +5,15 @@ import { host } from '@/lib/host'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, ExternalLink, FolderSearch, GitCompare, Monitor, Moon, Plus, RefreshCw, Sun, Trash2, X } from 'lucide-react'
 import { COMMANDS, formatKey, keysFor, shortcutHint, type HelpGroup } from '@shared/keymap'
-import type { FindTarget, HighlightRow, HistoryRow, Opened, Outcome, Query, Watch } from '@shared/types'
+import type { FindTarget, HighlightRow, HistoryRow, Opened, Query, Watch } from '@shared/types'
 import { cn } from '@/lib/utils'
 import { platform } from '@/lib/platform'
-import { errText, isCancel, SEARCH_TIMEOUT, TimeoutError } from '@/lib/rpc'
+import { errText, isCancel, RpcError, TimeoutError } from '@/lib/rpc'
 import { notify } from '@/lib/notify'
+import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { HL_DARK, HL_NAMES } from '@/lib/theme'
 import { commandAvailable, run, setMode } from '@/features/commands'
-import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchContext } from '@/features/open'
+import { applyOpened, dropMark, handleOutcome, jumpTo, pickResult, projectOp, searchOutcome } from '@/features/open'
 import { hitVersion, lawAt } from '@/features/versions'
 import { watchCheck, watchOpen, watchRemove, watchSeen } from '@/features/watch'
 import { closeDialog, get, pushDialog, rpc, set, setting, topDialog, useApp, type Dialog as DialogT, type ResultItem, type ResultsDialog } from '@/state/store'
@@ -38,6 +39,7 @@ import { acknowledgeBrowserNotice } from '@/lib/browser-notice'
 import IMPRINT_TEXT from '@legal/IMPRESSUM.md?raw'
 import PRIVACY_TEXT from '@legal/DATENSCHUTZ-WEB.md?raw'
 import { legalTitles } from './WebFooter'
+import { WebHelp, HelpArticleView } from './WebHelp'
 
 export function Dialogs() {
   const top = useApp((s) => s.dialogs[s.dialogs.length - 1])
@@ -73,6 +75,24 @@ function DialogBody({ top }: { top: DialogT }) {
       return <Highlights key={top.id} id={top.id} rows={top.rows} />
     case 'help':
       return <Help key={top.id} id={top.id} />
+    case 'webHelp':
+      return <Shell key={top.id} id={top.id} title="Hilfe" className="max-w-xl"
+        titleClassName="px-4 pt-4 pr-12 text-xl font-semibold leading-tight sm:px-6 sm:pt-5">
+        <WebHelp onSearch={(initial) => {
+          closeDialog(top.id)
+          pushDialog({ type: 'quick', pane: get().focus, initial })
+        }} />
+      </Shell>
+    case 'helpArticle':
+      return <Shell key={top.id} id={top.id} title="Anleitung (Entwurf)" className="max-w-xl"
+        titleClassName="px-4 pt-4 pr-12 text-xl font-semibold leading-tight sm:px-6 sm:pt-5">
+        <HelpArticleView slug={top.slug}
+          onBack={() => closeDialog(top.id)}
+          onSearch={(initial) => {
+            for (const d of get().dialogs) if (d.type === 'webHelp' || d.type === 'helpArticle') closeDialog(d.id)
+            pushDialog({ type: 'quick', pane: get().focus, initial })
+          }} />
+      </Shell>
     case 'palette':
       return <Palette key={top.id} id={top.id} />
     case 'date':
@@ -95,6 +115,7 @@ function DialogBody({ top }: { top: DialogT }) {
 function Shell({
   id,
   title,
+  titleClassName = 'sr-only',
   hints,
   children,
   className,
@@ -102,6 +123,7 @@ function Shell({
 }: {
   id: number
   title: ReactNode
+  titleClassName?: string
   hints?: ReactNode
   children: ReactNode
   className?: string
@@ -113,7 +135,7 @@ function Shell({
   if (compact) {
     return (
       <>
-        <DrawerTitle className="sr-only">{label}</DrawerTitle>
+        <DrawerTitle className={titleClassName}>{label}</DrawerTitle>
         {children}
       </>
     )
@@ -130,7 +152,7 @@ function Shell({
     >
       <DialogContent className={cn('gap-0 overflow-hidden p-0 [&>*]:min-w-0', className)} aria-describedby={undefined}
         onOpenAutoFocus={touch ? (e) => e.preventDefault() : undefined}>
-        <DialogTitle className="sr-only">{label}</DialogTitle>
+        <DialogTitle className={titleClassName}>{label}</DialogTitle>
         {children}
         {hints && !touch && (
           <div className="flex min-h-9 items-center border-t bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
@@ -216,13 +238,16 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
   const start = (q: string) => {
     const t = q.trim()
     if (!t || busy) return
+    if (isOfflineWeb()) {
+      setErr(OFFLINE_SEARCH)
+      return
+    }
     setText(t)
     setBusy(true)
     setErr('')
     const c = new AbortController()
     ac.current = c
-    rpc()
-      .call<Outcome>('search', { text: t, context: searchContext(d.pane) }, { signal: c.signal, timeoutMs: SEARCH_TIMEOUT })
+    searchOutcome(d.pane, t, c.signal)
       .then((out) => {
         if (topDialog()?.id !== d.id) return
         if (!out.ok) {
@@ -234,7 +259,9 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
       })
       .catch((e) => {
         if (isCancel(e)) return
-        setErr(e instanceof TimeoutError ? e.message : `Fehler: ${errText(e)}`)
+        if (isOfflineWeb()) setErr(OFFLINE_SEARCH)
+        else if (e instanceof TimeoutError || (e instanceof RpcError && e.type === 'BridgeDown' && !host().desktop)) setErr(e.message)
+        else setErr(`Fehler: ${errText(e)}`)
       })
       .finally(() => setBusy(false))
   }
@@ -340,7 +367,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
           {u && <span className="text-muted-foreground">→</span>}
           {summary}
         </div>
-        {err && <div className="border-b px-3 py-2 text-xs font-semibold text-destructive">{err}</div>}
+        {err && <div role="alert" className="border-b px-3 py-2 text-xs font-semibold text-destructive">{err}</div>}
         <CommandList className="max-h-[50vh]">
           {text.trim() && (
             <CommandGroup>

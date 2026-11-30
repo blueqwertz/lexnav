@@ -18,7 +18,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from .api import RisError, parse_brkons
+from .api import RisError, norm_xml_url, parse_brkons
 from .models import Document, Hit, Kind
 from .xmlparse import law_blocks
 
@@ -275,7 +275,7 @@ async def norm_history(nav, doc: Document, refresh: bool = False) -> list[NormVe
 
 async def version_document(nav, hit: Hit) -> Document:
     """One version of a § (XML of that Fassung)."""
-    url = hit.xml_url or f"https://ris.bka.gv.at/Dokumente/Bundesnormen/{hit.doc_id}/{hit.doc_id}.xml"
+    url = hit.xml_url or norm_xml_url(hit.doc_id)
     xml = await nav._xml(hit.doc_id, url)
     blocks, meta, heading = law_blocks(xml)
     hit.meta = dict(hit.meta or {}, **meta)
@@ -286,7 +286,7 @@ async def version_document(nav, hit: Hit) -> Document:
 
 
 async def document_by_id(nav, doc_id: str) -> Document:
-    xml = await nav._xml(doc_id, f"https://ris.bka.gv.at/Dokumente/Bundesnormen/{doc_id}/{doc_id}.xml")
+    xml = await nav._xml(doc_id, norm_xml_url(doc_id))
     blocks, meta, heading = law_blocks(xml)
     hit = Hit(doc_id, Kind.NORM, "", "", meta=meta)
     return Document(doc_id, Kind.NORM, doc_id, blocks, hit, heading)

@@ -1,5 +1,4 @@
 import { useRef, useState, type MouseEvent } from 'react'
-import { OFFLINE_SEARCH } from '@/lib/offline'
 import { notify } from '@/lib/notify'
 import { run } from '@/features/commands'
 import { cursorDoc, pushDialog, set, useApp } from '@/state/store'
@@ -14,7 +13,7 @@ function focusTrigger(event: MouseEvent<HTMLButtonElement>) {
   event.currentTarget.focus({ preventScroll: true })
 }
 
-export function MobileNavigation({ ready, offline }: { ready: boolean; offline: boolean }) {
+export function MobileNavigation({ ready, searchUnavailable }: { ready: boolean; searchUnavailable: string | null }) {
   const [sheet, setSheet] = useState<'toc' | 'library' | 'more' | null>(null)
   const p = useApp((s) => s.panes.find((pane) => pane.id === s.focus) ?? s.panes[0])
   const panes = useApp((s) => s.panes)
@@ -43,9 +42,9 @@ export function MobileNavigation({ ready, offline }: { ready: boolean; offline: 
         </nav>
       )}
       <nav aria-label="Hauptnavigation" className="grid shrink-0 grid-cols-4 border-t bg-sidebar">
-        <Button variant="ghost" disabled={!ready && !offline} aria-haspopup="dialog" onClick={(event) => {
+        <Button variant="ghost" disabled={!ready && !searchUnavailable} aria-haspopup="dialog" onClick={(event) => {
           focusTrigger(event)
-          if (offline) notify(OFFLINE_SEARCH, 'warning')
+          if (searchUnavailable) notify(searchUnavailable, 'warning')
           else run('quickSearch')
         }}>Suche</Button>
         <Button variant="ghost" disabled={!ready} aria-haspopup="dialog" onClick={(event) => { focusTrigger(event); setSheet('library') }}>Verlauf</Button>
@@ -69,6 +68,7 @@ export function MobileNavigation({ ready, offline }: { ready: boolean; offline: 
           {canRead && <Button variant="ghost" onClick={() => action('find')}>Im Dokument suchen</Button>}
           {canRead && <Button variant="ghost" onClick={() => action('addToProject')}>Ins Griffband</Button>}
           <Button variant="ghost" disabled={!ready} onClick={() => action('settings')}>Einstellungen</Button>
+          <Button variant="ghost" aria-haspopup="dialog" onClick={() => closeAndRun(() => pushDialog({ type: 'webHelp' }))}>Hilfe</Button>
           <Button variant="ghost" asChild><a href="/account">Konto</a></Button>
           {Object.entries(legalTitles).map(([page, title]) => (
             <Button key={page} variant="ghost" onClick={() => closeAndRun(() => {

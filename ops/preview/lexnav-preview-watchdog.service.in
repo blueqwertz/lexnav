@@ -1,0 +1,15 @@
+[Unit]
+Description=Check the LexNav Tailnet preview and restart it on failure
+After=lexnav-preview.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=5min
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+NoNewPrivileges=yes
+Environment=LEXNAV_WATCHDOG_URL=http://127.0.0.1:18711/health
+Environment=LEXNAV_WATCHDOG_SERVICE=lexnav-preview.service
+Environment=LEXNAV_WATCHDOG_LOCK=/home/ubuntu/.local/share/lexnav-preview/deploy.lock
+ExecStart=/bin/bash @SCRIPT@ check

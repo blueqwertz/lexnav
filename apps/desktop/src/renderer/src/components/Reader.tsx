@@ -432,7 +432,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
       }}
       onPointerUp={cancelPress}
       onPointerCancel={cancelPress}
-      tabIndex={-1}
+      tabIndex={0}
       className={cn('reader-scroll h-full overflow-y-auto outline-none', serif ? 'reader-serif' : 'reader-sans')}
       onScroll={() => requestAnimationFrame(onScroll)}
       onMouseDown={onMouseDown}
