@@ -85,6 +85,13 @@ WEB_OPS = (
 # the core itself.
 SETTING_KEYS = {"theme", "ris_width", "start_search", "compare_layout", "split", "project"}
 
+
+
+def allowed_setting(key) -> bool:
+    """UI settings plus the saved view of a project ("view:<project id>")."""
+    return key in SETTING_KEYS or (isinstance(key, str) and re.fullmatch(r"view:\d{1,9}", key) is not None)
+
+
 # Ops that store user data: need an account (E15). Without one: error "AccountRequired".
 ACCOUNT_OPS = {"marks_add", "marks_remove", "project_add_current", "item_move", "watch_add",
                "watch_remove", "watch_toggle", "watch_seen", "data_import"}
@@ -433,7 +440,7 @@ class WebBridge(Bridge):
         if self.account is None and (op in ACCOUNT_OPS or (
                 op == "projects" and data.get("op") in ACCOUNT_PROJECT_OPS)):
             raise AccountRequired(MSG_ACCOUNT)
-        if op == "set_setting" and data.get("key") not in SETTING_KEYS:
+        if op == "set_setting" and not allowed_setting(data.get("key")):
             raise ValueError("Einstellung nicht erlaubt")
         try:
             res = await super().dispatch(op, data, emit)

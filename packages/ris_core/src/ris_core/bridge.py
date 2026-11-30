@@ -37,7 +37,7 @@ from urllib.parse import urlencode
 from . import history as hist
 from . import net
 from .net import SourceUnavailable
-from . import shrinkwrap, userdata
+from . import jev, shrinkwrap, userdata
 from ._version import __version__ as VERSION
 from .models import Block, Document, Hit, Kind, Query
 from .query import parse
@@ -507,6 +507,8 @@ class Bridge:
 
     async def op_set_setting(self, data, emit):
         self.store.set_setting(data["key"], str(data["value"]))
+        if data["key"] == jev.KEY_SETTING:
+            await self.nav.reset_ai()
         return True
 
     async def op_parse(self, data, emit):

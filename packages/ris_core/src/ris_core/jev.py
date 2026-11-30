@@ -349,6 +349,8 @@ def interpret(text: str, answers: dict, laws: list[LawInfo], secs: list[str],
 
 
 # ====================================================================== client
+KEY_SETTING = "typesafe_api_key"
+
 class Interpreter:
     """Same role as llm.Interpreter, but returns a JevResult (ranked Query candidates)."""
 
@@ -356,6 +358,9 @@ class Interpreter:
 
     def __init__(self, store=None, model: str = MODEL, timeout: float = TIMEOUT) -> None:
         self.store = store
+        # key from the settings dialog (setting "typesafe_api_key") wins over the environment
+        stored = (store.setting(KEY_SETTING) or "").strip() if store is not None else ""
+        self.api_key = stored or (os.environ.get("TYPESAFE_API_KEY") or "").strip()
         self.model = model
         self.timeout = timeout
         self.error: str | None = None
@@ -366,8 +371,8 @@ class Interpreter:
         except ImportError:
             self.error = "Paket 'typesafe-sdk' fehlt (uv sync --extra jev)"
             return
-        if not (os.environ.get("TYPESAFE_API_KEY") or "").strip():
-            self.error = "TYPESAFE_API_KEY nicht gesetzt"
+        if not self.api_key:
+            self.error = "kein API-Key (Einstellungen oder TYPESAFE_API_KEY)"
 
     @property
     def available(self) -> bool:
@@ -377,7 +382,7 @@ class Interpreter:
         if self._client is None:
             from typesafe_sdk import AsyncTypeSafeClient, RetryPolicy
             # no retries: the budget is a quick-search keystroke, a miss falls back to full text
-            self._client = AsyncTypeSafeClient(model=self.model, timeout=self.timeout,
+            self._client = AsyncTypeSafeClient(api_key=self.api_key, model=self.model, timeout=self.timeout,
                                                retry=RetryPolicy(max_retries=0))
         return self._client
 
@@ -425,7 +430,7 @@ class Interpreter:
             except Exception as e:  # noqa: BLE001 – SDK errors: auth, rate limit, network
                 name = e.__class__.__name__
                 if "Authentication" in name:
-                    self.error = "TYPESAFE_API_KEY ungültig"
+                    self.error = "API-Key ungültig"
                 self.error_last = f"Jev: {name}"
                 return None
             if self.store:

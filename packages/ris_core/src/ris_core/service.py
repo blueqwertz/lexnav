@@ -158,6 +158,15 @@ class Navigator:
         self.llm = make_interpreter(self.store)
         self._doc_locks: dict[str, asyncio.Lock] = {}
 
+    async def reset_ai(self) -> None:
+        """Rebuild the AI fallback (after the API key changed in the settings)."""
+        old, self.llm = self.llm, make_interpreter(self.store)
+        if hasattr(old, "aclose"):
+            try:
+                await old.aclose()
+            except Exception:  # noqa: BLE001
+                pass
+
     async def aclose(self) -> None:
         if hasattr(self.llm, "aclose"):
             try:

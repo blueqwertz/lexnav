@@ -335,3 +335,28 @@ async def test_law_search_covers_designations_headings_and_unloaded_text():
     text_docs = [m["doc_id"] for m in ms if m["kind"] != "heading" or m["block"] >= 0]
     assert text_docs[0] == "D879a" and text_docs[-1] in ("D1", "D879")
 
+
+
+async def test_ai_key_from_settings_rebuilds_the_interpreter(monkeypatch):
+    """The API key from the settings dialog wins over the environment; saving it rebuilds Jev."""
+    monkeypatch.delenv("RIS_NAVIGATOR_AI", raising=False)
+    monkeypatch.setenv("TYPESAFE_API_KEY", "env-key")
+    b = make_bridge()
+    assert b.nav.llm.api_key == "env-key"
+    old = b.nav.llm
+    assert await b.op_set_setting({"key": "typesafe_api_key", "value": " ui-key "}, None) is True
+    assert b.nav.llm is not old
+    assert b.nav.llm.api_key == "ui-key"
+    hello = await b.op_hello({}, None)
+    assert "typesafe_api_key" not in hello["settings"]
+    monkeypatch.delenv("TYPESAFE_API_KEY")
+    await b.op_set_setting({"key": "typesafe_api_key", "value": ""}, None)
+    assert b.nav.llm.api_key == ""
+    assert not b.nav.llm.available
+    await b.nav.aclose()
+
+
+def test_web_allows_the_project_view_setting():
+    from ris_core.web import allowed_setting
+    assert allowed_setting("split") and allowed_setting("view:12")
+    assert not allowed_setting("view:x") and not allowed_setting("typesafe_api_key") and not allowed_setting(None)
