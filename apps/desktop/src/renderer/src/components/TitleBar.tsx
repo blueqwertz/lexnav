@@ -51,7 +51,6 @@ export function TitleBar() {
   const dark = useApp((s) => isDark(s))
   const watchChanged = useApp((s) => s.watchChanged)
   const status = useApp((s) => s.panes.find((x) => x.id === s.focus)?.status ?? '')
-  const ai = useApp((s) => s.hello?.ai)
   const d = cursorDoc(p)
   const cnt = p.findOpen ? counter(p.find) : ''
   const n = p.session ? p.session.entries.length : 0
@@ -105,7 +104,7 @@ export function TitleBar() {
             </BreadcrumbList>
           </Breadcrumb>
         ) : (
-          <span className="truncate text-muted-foreground">{status || (ai && !ai.available ? `KI-Fallback aus (${ai.error ?? ''}) – Regeln + Volltext aktiv` : '')}</span>
+          <span className="truncate text-muted-foreground">{status}</span>
         )}
       </div>
       <div className="flex items-center gap-0.5">

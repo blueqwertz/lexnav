@@ -14,8 +14,9 @@ import { cursorIndex, focused, get, isDark, pushDialog, rpc, set, updatePane, ty
 import type { HighlightRow } from '@shared/types'
 import { findActive, openFind, stepFind } from './find'
 import { copyCitation, copySelection, mark, openBrowser, unmark } from './marks'
-import { addToProject, jumpTo, openGriff, references, removeGriff, syncGriff, tocJump } from './open'
-import { closeTab, openInOther, otherPane, saveSplit, toggleSplit } from './split'
+import { activeRef, addToProject, jumpTo, openGriff, references, removeGriff, syncGriff, tocJump } from './open'
+import { openInOther, otherPane, saveSplit, toggleSplit } from './split'
+import { closeTab, cycleTab, newTab, saveView } from './tabs'
 import {
   backToLaw,
   compareCurrent,
@@ -238,6 +239,15 @@ export function run(id: string): void {
       return addToProject(pid)
     case 'closeTab':
       return closeTab()
+    case 'newTab':
+      newTab()
+      return
+    case 'nextTab':
+      return cycleTab(1)
+    case 'prevTab':
+      return cycleTab(-1)
+    case 'removeGriff':
+      return removeOpenGriff()
     case 'tocToggle':
       return toggleToc()
     case 'sidebarToggle':
@@ -286,6 +296,7 @@ export function run(id: string): void {
       })
       return
     case 'quit':
+      saveView(true)
       saveSplit(true)
       setTimeout(() => host().desktop?.quit(), 150)
       return
@@ -317,6 +328,15 @@ function edge(p: Pane, d: 1 | -1): void {
     const block = d < 0 ? 0 : p.single.blocks.length - 1
     updatePane(p.id, { cursor: { doc: p.single.doc_id, block }, scroll: { doc: p.single.doc_id, block, seq: Date.now() } })
   }
+}
+
+/** The open law / document out of the Griffband (was ⌘W before tabs). */
+function removeOpenGriff(): void {
+  const ref = activeRef(focused())
+  const it = get().lib.items.find((x) => x.ref === ref)
+  if (!it) return notify('Dieses Dokument ist nicht im Griffband (+ fügt es hinzu)', 'info')
+  removeGriff(it.id)
+  notify(`${it.label} aus dem Griffband entfernt`, 'info')
 }
 
 // ---------------------------------------------------------------------- keyboard
@@ -421,7 +441,7 @@ export function onKeyDown(e: KeyboardEvent): void {
   }
   const cmd = commandForKey(spec, platform, keyContext(), field || inDialog)
   if (!cmd || !commandAvailable(cmd.id)) return
-  if (inDialog && !['quickSearch', 'palette', 'projects', 'watchlist', 'quit', 'settings', 'about'].includes(cmd.id)) return
+  if (inDialog && !['quickSearch', 'palette', 'projects', 'watchlist', 'quit', 'settings', 'about', 'newTab', 'nextTab', 'prevTab'].includes(cmd.id)) return
   e.preventDefault()
   e.stopPropagation()
   lastKey = { id: cmd.id, t: performance.now() }

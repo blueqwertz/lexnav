@@ -737,7 +737,7 @@ const QUICK_HELP: [string, string][] = [
   ['RV', 'rv 958 xxvii · 958 d.B. 27. GP · rv erbrechts-änderung'],
   ['Findok', 'estr rz 102 · lstr · RV/3100783/2020 (BFG) · findok liebhaberei · bfg vermietung'],
   ['EU', 'art 6 dsgvo · dsa · ai act · aeuv 267 · art 47 grc · vo 2016/679 · rl 2019/1937 · C-311/18 · sa C-311/18 · 32016R0679 · COM(2020) 825 · erwg 26 dsgvo · eu <Stichwort>'],
-  ['sonst', 'Jev (TypeSafe) wählt Art/Gesetz/§ aus, falls TYPESAFE_API_KEY gesetzt ist – sicher: öffnen, unsicher: Vorschläge, sonst Volltext']
+  ['sonst', 'Jev (TypeSafe) wählt Art/Gesetz/§ aus, falls ein API-Key in den Einstellungen steht – sicher: öffnen, unsicher: Vorschläge, sonst Volltext']
 ]
 
 function Help({ id }: { id: number }) {
@@ -1025,6 +1025,86 @@ function PathLine({ label, value }: { label: string; value?: string }) {
   )
 }
 
+/** API key of the AI fallback (Jev / TypeSafe): stored in ris.db, the core rebuilds the
+ * interpreter on save. Without a key the field is marked as a warning (rules + full text only). */
+function AiKeyRow() {
+  const ai = useApp((s) => s.hello?.ai)
+  const [stored, setStored] = useState<boolean | null>(null)
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    void rpc()
+      .call<Record<string, string | null>>('settings', { keys: [AI_KEY_SETTING] })
+      .then((r) => setStored(!!(r[AI_KEY_SETTING] ?? '').trim()))
+      .catch(() => setStored(false))
+  }, [])
+  const off = !ai?.available
+  const fromEnv = !off && stored === false
+  const save = async (key: string) => {
+    setBusy(true)
+    try {
+      await rpc().call('set_setting', { key: AI_KEY_SETTING, value: key.trim() })
+      const hello = await rpc().call<NonNullable<ReturnType<typeof get>['hello']>>('hello', { units: get().hello?.units ?? 'utf16' })
+      set((s) => ({ hello: s.hello ? { ...s.hello, ai: hello.ai } : hello }))
+      setStored(!!key.trim())
+      setValue('')
+      notify(hello.ai.available ? 'KI-Fallback aktiv' : `KI-Fallback aus: ${hello.ai.error ?? ''}`, hello.ai.available ? 'info' : 'warning')
+    } catch (e) {
+      notify(errText(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="min-w-0 space-y-2 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <FieldTitle>KI-Fallback (Jev · TypeSafe)</FieldTitle>
+        {ai && (
+          <UiBadge variant="outline" className={cn('shrink-0', off ? 'border-amber-500/60 text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
+            {off ? 'aus' : 'aktiv'}
+          </UiBadge>
+        )}
+      </div>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (value.trim()) void save(value)
+        }}
+      >
+        <Input
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="TypeSafe API-Key"
+          aria-invalid={off || undefined}
+          placeholder={stored ? '•••••••• gespeichert' : fromEnv ? 'aus TYPESAFE_API_KEY (Umgebung)' : 'API-Key eintragen'}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className={cn('h-8 min-w-0 flex-1 font-mono text-xs', off && 'border-amber-500/70 focus-visible:ring-amber-500/40')}
+        />
+        <Button size="sm" type="submit" disabled={busy || !value.trim()}>
+          Speichern
+        </Button>
+        {stored && (
+          <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => void save('')}>
+            Entfernen
+          </Button>
+        )}
+      </form>
+      {off ? (
+        <FieldDescription className="text-xs text-amber-600 dark:text-amber-400">
+          KI-Fallback aus{ai?.error ? ` (${ai.error})` : ''} – Regeln + Volltext aktiv.
+        </FieldDescription>
+      ) : (
+        <FieldDescription className="text-xs">Unklare Eingaben in der Quick Search ordnet Jev einem Gesetz und § zu. Der Key bleibt lokal in ris.db.</FieldDescription>
+      )}
+    </div>
+  )
+}
+
+const AI_KEY_SETTING = 'typesafe_api_key'
+
 function Settings({ id }: { id: number }) {
   const desktop = host().desktop
   const theme = useApp((s) => s.theme)
@@ -1089,6 +1169,7 @@ function Settings({ id }: { id: number }) {
             <ToggleGroupItem value="markup">Markup</ToggleGroupItem>
           </ToggleGroup>
         </SettingRow>
+        {desktop && <AiKeyRow />}
         <SettingRow label="Beim Start Quick Search öffnen">
           <Switch
             checked={start}

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { PaneView } from './components/PaneView'
+import { TabBar } from './components/TabBar'
 import { RightPanel } from './components/RightPanel'
 import { Dialogs } from './components/Dialogs'
 import { StatusBar } from './components/StatusBar'
@@ -17,6 +18,7 @@ import { onKeyDown, run, runFromMenu } from './features/commands'
 import { openFind, runFind, setFindQuery } from './features/find'
 import { loadLibrary, searchAndOpen } from './features/open'
 import { openPaneRef, paneRef, restoreSplit, saveSplit } from './features/split'
+import { markTabsStale, saveView, startView } from './features/tabs'
 import { watchCheck } from './features/watch'
 import { checkSources, onRpcError } from './features/sources'
 import { notify } from './lib/notify'
@@ -98,6 +100,7 @@ async function start(): Promise<void> {
     // use sessions registered on the new bridge.
     set({ hello })
     for (const p of get().panes) void openPaneRef(p.id, paneRef(p))
+    markTabsStale()
     void loadLibrary()
     return
   }
@@ -117,9 +120,10 @@ async function start(): Promise<void> {
     ? await rpc().call<Record<string, string | null>>('settings', { keys: ['desktop_font', EULA_SETTING] }).catch(() => ({}))
     : {}
   set({ serif: extra.desktop_font !== 'sans' })
-  void loadLibrary()
+  await loadLibrary()
   if (desktop) void watchCheck(false)
-  const restored = restoreSplit(s.split ?? '')
+  // the tabs of the active project; older data only knows the split
+  const restored = (await startView()) || restoreSplit(s.split ?? '')
   const noticeSeen = desktop ? extra[EULA_SETTING] === EULA_VERSION : browserNoticeSeen()
   if (!noticeSeen) pushDialog({ type: 'welcome' })
   else if (compactWeb() || (!restored && s.start_search !== '0')) pushDialog({ type: 'quick', pane: get().focus })
@@ -213,6 +217,7 @@ export function App() {
   // remember the split (documents of both sides) while reading
   useEffect(() => {
     if (panes.length > 1 || get().splitUsed) saveSplit()
+    saveView()
   }, [panes])
 
   useEffect(() => {
@@ -254,11 +259,14 @@ export function App() {
                 {bridge ? (
                   <BridgeDown />
                 ) : (
-                  <ResizablePanelGroup direction="horizontal" autoSaveId={`ris-panes-${panes.length}`}>
-                    {panes.map((p, i) => (
-                      <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} />
-                    ))}
-                  </ResizablePanelGroup>
+                  <div className="flex h-full min-h-0 flex-col">
+                    <TabBar />
+                    <ResizablePanelGroup className="min-h-0 flex-1" direction="horizontal" autoSaveId={`ris-panes-${panes.length}`}>
+                      {panes.map((p, i) => (
+                        <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} />
+                      ))}
+                    </ResizablePanelGroup>
+                  </div>
                 )}
               </ResizablePanel>
               {rightVisible && (

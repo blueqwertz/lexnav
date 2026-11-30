@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { FakeBridge, settle } from './fake'
 import { get, initialState, newPane, set, setTransport, useApp } from '../src/renderer/src/state/store'
-import { applyOpened, ensureLoaded, handleOutcome, openLaw, pickResult } from '../src/renderer/src/features/open'
+import { applyOpened, ensureLoaded, handleOutcome, loadLibrary, openLaw, pickResult, projectOp } from '../src/renderer/src/features/open'
+import { activateTab, allTabs, cycleTab, newTab, startView } from '../src/renderer/src/features/tabs'
 import { restoreSplit, splitValue, toggleSplit } from '../src/renderer/src/features/split'
 import { openFind, runFind, setFindQuery, stepFind } from '../src/renderer/src/features/find'
 import { run } from '../src/renderer/src/features/commands'
@@ -315,5 +316,70 @@ describe('applyOpened', () => {
     const p = focused()
     expect(p.outline.map((o) => o.label)).toEqual(['Kopf', 'Begründung'])
     expect(asked).toBe(0)
+  })
+})
+
+describe('tabs', () => {
+  it('a new tab is its own view; switching back keeps the place, ⌘W closes the active tab', async () => {
+    await openLaw(get().focus, law, null, 'D5', false)
+    const first = get().activeTab
+    const pid = newTab('empty')!
+    expect(allTabs()).toHaveLength(2)
+    expect(get().panes.map((p) => p.id)).toEqual([pid])
+    await openLaw(pid, law, null, 'D12', false)
+    activateTab(first)
+    expect(focused().cursor?.doc).toBe('D5')
+    expect(focused().scroll?.doc).toBe('D5')
+    cycleTab(1)
+    expect(focused().cursor?.doc).toBe('D12')
+    run('closeTab')
+    expect(allTabs()).toHaveLength(1)
+    expect(get().activeTab).toBe(first)
+    expect(focused().cursor?.doc).toBe('D5')
+  })
+
+  it('an answer for a background tab lands there', async () => {
+    const first = get().activeTab
+    const pid = get().focus
+    f.hold('session_open')
+    const p = openLaw(pid, law, null, 'D7', false)
+    newTab('empty')
+    f.release('session_open')
+    await p
+    activateTab(first)
+    expect(focused().cursor?.doc).toBe('D7')
+  })
+
+  it('each project brings back its own tabs and split', async () => {
+    const stored: Record<string, string> = {}
+    f.on('set_setting', (d) => ((stored[d.key] = d.value), true))
+    f.on('settings', (d) => Object.fromEntries(d.keys.map((k: string) => [k, stored[k] ?? null])))
+    let active = 1
+    f.on('library', () => ({ projects: [{ id: 1, name: 'A', count: 0 }, { id: 2, name: 'B', count: 0 }], active, items: [], history: [] }))
+    f.on('projects', (d) => ((active = d.id), { projects: [{ id: 1, name: 'A', count: 0 }, { id: 2, name: 'B', count: 0 }], active, items: [], history: [] }))
+    await loadLibrary()
+    await startView()
+    await openLaw(get().focus, law, null, 'D3', false)
+    const pid = newTab('empty')!
+    await openLaw(pid, law, null, 'D9', false)
+    toggleSplit()
+    projectOp('open', { id: 2 })
+    await settle()
+    expect(JSON.parse(stored['view:1']).tabs).toHaveLength(2)
+    expect(allTabs()).toHaveLength(1)
+    expect(focused().session).toBeNull()
+
+    projectOp('open', { id: 1 })
+    await settle()
+    const tabs = allTabs()
+    expect(tabs).toHaveLength(2)
+    expect(get().activeTab).toBe(tabs[1].id)
+    expect(get().panes).toHaveLength(2)
+    expect(get().panes.map((p) => p.cursor?.doc)).toEqual(['D9', 'D9'])
+    // the background tab loads when it is shown
+    expect(tabs[0].panes[0].session).toBeNull()
+    activateTab(tabs[0].id)
+    await settle()
+    expect(focused().cursor?.doc).toBe('D3')
   })
 })

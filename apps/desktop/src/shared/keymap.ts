@@ -18,6 +18,7 @@ export type HelpGroup =
   | 'Fassungen · Judikatur · Watchlist'
   | 'Markieren'
   | 'Projekte / Griffband'
+  | 'Tabs'
   | 'Ansicht'
   | 'App'
 
@@ -99,7 +100,11 @@ export const COMMANDS: CommandDef[] = [
   // ------------------------------------------------------------------ Projekte
   { id: 'projects', title: 'Projekte …', help: 'Projekt wählen / anlegen (Entf 2×: löschen)', group: 'Projekte / Griffband', keys: ['ctrl+p'], mac: ['cmd+p'], global: true },
   { id: 'addToProject', title: 'Ins Griffband', help: 'aktuelles Gesetz / Dokument ins Projekt', group: 'Projekte / Griffband', keys: ['+'], mac: ['cmd+d'] },
-  { id: 'closeTab', title: 'Register / Seite schließen', help: 'Split: aktive Seite zu · sonst Register aus dem Griffband', group: 'Projekte / Griffband', mac: ['cmd+w'], other: ['ctrl+f4'], global: true },
+  { id: 'newTab', title: 'Neuer Tab', help: 'eigene Ansicht (auch mit Split) – je Projekt gemerkt', group: 'Tabs', mac: ['cmd+t'], other: ['ctrl+shift+t'], global: true },
+  { id: 'closeTab', title: 'Tab schließen', help: 'letzter Tab: App beenden', group: 'Tabs', mac: ['cmd+w'], other: ['ctrl+f4'], global: true },
+  { id: 'nextTab', title: 'Nächster Tab', group: 'Tabs', keys: ['ctrl+tab'], mac: ['cmd+alt+right'], global: true },
+  { id: 'prevTab', title: 'Voriger Tab', group: 'Tabs', keys: ['ctrl+shift+tab'], mac: ['cmd+alt+left'], global: true },
+  { id: 'removeGriff', title: 'Aus dem Griffband entfernen', help: 'offenes Gesetz / Dokument aus dem Projekt', group: 'Projekte / Griffband' },
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
     (n): CommandDef => ({
       id: `griff${n}`,

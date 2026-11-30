@@ -1,11 +1,12 @@
 // Left sidebar: project + Griffband (register tabs), Watchlist, zuletzt gesucht, Markierungen.
 
-import { ArrowDown, ArrowUp, Bookmark, Check, ChevronRight, ChevronsUpDown, Columns2, Eye, FolderOpen, Highlighter, History, Plus, Settings2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, Check, ChevronRight, ChevronsUpDown, Columns2, Eye, FolderOpen, Highlighter, History, Plus, Settings2, SquarePlus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { platform } from '@/lib/platform'
 import { tabColor } from '@/lib/theme'
 import { run, openHighlights } from '@/features/commands'
 import { activeRef, copyGriff, moveGriff, openGriff, projectOp, removeGriff, searchAndOpen } from '@/features/open'
+import { newTab } from '@/features/tabs'
 import { watchOpen, watchRemove, watchSeen } from '@/features/watch'
 import { focused as focusedPane, isDark, pushDialog, useApp } from '@/state/store'
 import { shortcutHint } from '@shared/keymap'
@@ -86,7 +87,7 @@ export function Sidebar({ onOpen }: { onOpen?: () => void } = {}) {
                   <ChevronsUpDown className="ml-auto opacity-50" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56">
+              <DropdownMenuContent align="start" className="w-64">
                 <DropdownMenuLabel className="text-xs text-muted-foreground">Projekte</DropdownMenuLabel>
                 {lib.projects.map((p) => (
                   <DropdownMenuItem key={p.id} onSelect={() => projectOp('open', { id: p.id })}>
@@ -97,8 +98,9 @@ export function Sidebar({ onOpen }: { onOpen?: () => void } = {}) {
                 ))}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => pushDialog({ type: 'projects' })}>
-                  <Settings2 /> Projekte verwalten …
-                  <Shortcut hint={shortcutHint('projects', platform)} className="ml-auto" />
+                  <Settings2 />
+                  <span className="truncate whitespace-nowrap">Projekte verwalten …</span>
+                  <Shortcut hint={shortcutHint('projects', platform)} className="ml-auto shrink-0 gap-0.5" />
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -221,13 +223,21 @@ function GriffItem({ it, i, active, cursor, color }: { it: Item; i: number; acti
             <span className="h-4 w-1 shrink-0 rounded-full" style={{ background: color }} />
             {it.kind === 'doc' ? <Bookmark className="text-muted-foreground" /> : null}
             <span className="truncate">{it.label || '?'}</span>
-            {i < 9 && <Shortcut hint={shortcutHint(`griff${i + 1}`, platform)} className="ml-auto opacity-0 group-hover/griff:opacity-100" />}
+            {i < 9 && <Shortcut hint={shortcutHint(`griff${i + 1}`, platform)} className="ml-auto hidden gap-0.5 group-hover/griff:inline-flex" />}
           </SidebarMenuButton>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-56">
           <ContextMenuItem onSelect={() => openGriff(focusedPane().id, i)}>Öffnen</ContextMenuItem>
           <ContextMenuItem onSelect={() => openGriff(otherSideId(), i)}>
             <Columns2 /> In der anderen Seite öffnen
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() => {
+              const pid = newTab('empty')
+              if (pid) openGriff(pid, i)
+            }}
+          >
+            <SquarePlus /> In neuem Tab öffnen
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => moveGriff(it.id, -1)}>

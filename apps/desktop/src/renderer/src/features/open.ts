@@ -26,6 +26,7 @@ import {
 import type { Doc, Docs, Hit, Highlight, Law, Library, Opened, Outcome, Query, Session } from '@shared/types'
 import { stopFind } from './find'
 import { checkSources } from './sources'
+import { switchProjectView } from './tabs'
 import { openVersionHit, refsResults } from './versions'
 
 export interface OpenCtx {
@@ -488,7 +489,10 @@ export function docOf(p: Pane, docId: string): Doc | null {
 // ---------------------------------------------------------------------- projects / Griffband
 
 export function setLibrary(l: Library): void {
+  const from = get().lib.active
   set({ lib: l })
+  // another project: its own tabs and split come back (not at the start – App restores then)
+  if (from > 0 && l.active > 0 && l.active !== from) void switchProjectView(from, l.active)
   syncGriff()
 }
 

@@ -89,6 +89,17 @@ export interface Pane {
   selecting: boolean // v: keyboard selection active
   narrow: boolean // too narrow for side-by-side (reader width)
   partChanged: string
+  /** restored view: what this side should show until it has loaded (lazy tabs) */
+  pending?: { law?: Law; doc_id?: string; hit?: Hit } | null
+}
+
+/** A tab: one view (one or two panes). The active tab lives in AppState.panes/focus. */
+export interface Tab {
+  id: number
+  panes: Pane[]
+  focus: number
+  /** documents must be reopened on activation (web: new bridge after a reconnect) */
+  stale?: boolean
 }
 
 export interface ResultItem {
@@ -137,6 +148,9 @@ export interface AppState {
   bridge: BridgeStatus | null // set when the bridge is down / not found
   panes: Pane[]
   focus: number // id of the focused pane
+  /** all tabs; the entry of the active one is a stale copy – its live state is panes/focus */
+  tabs: Tab[]
+  activeTab: number
   region: Region
   griffCursor: number
   tocCursor: number // keyboard cursor in the TOC (region 'toc')
@@ -199,13 +213,21 @@ export function clonePane(p: Pane): Pane {
   }
 }
 
-const first = newPane()
+let tabSeq = 0
+export function newTabId(): number {
+  return ++tabSeq
+}
 
-export const initialState = (): AppState => ({
+export const initialState = (): AppState => {
+  const first = newPane()
+  const tab = newTabId()
+  return {
   hello: null,
   bridge: null,
   panes: [first],
   focus: first.id,
+  tabs: [{ id: tab, panes: [first], focus: first.id }],
+  activeTab: tab,
   region: 'reader',
   griffCursor: -1,
   tocCursor: -1,
@@ -223,7 +245,8 @@ export const initialState = (): AppState => ({
   dialogs: [],
   splitUsed: false,
   down: []
-})
+  }
+}
 
 export const useApp = create<AppState>(() => initialState())
 
@@ -243,8 +266,13 @@ export function rpc(): Rpc {
 export const get = () => useApp.getState()
 export const set = useApp.setState
 
+/** Pane `id` – of the active tab, else of a background tab (answers that arrive late). */
 export function pane(id: number): Pane | undefined {
-  return get().panes.find((p) => p.id === id)
+  const s = get()
+  const live = s.panes.find((p) => p.id === id)
+  if (live) return live
+  for (const t of s.tabs) if (t.id !== s.activeTab) for (const p of t.panes) if (p.id === id) return p
+  return undefined
 }
 
 export function focused(): Pane {
@@ -256,7 +284,15 @@ export function focused(): Pane {
 export function updatePane(id: number, patch: Partial<Pane> | ((p: Pane) => Partial<Pane>)): void {
   set((s) => {
     const i = s.panes.findIndex((p) => p.id === id)
-    if (i < 0) return s
+    if (i < 0) {
+      // a pane of a background tab (an answer that arrives after a tab switch)
+      const t = s.tabs.find((x) => x.id !== s.activeTab && x.panes.some((p) => p.id === id))
+      if (!t) return s
+      const tabs = s.tabs.map((x) =>
+        x === t ? { ...x, panes: x.panes.map((p) => (p.id === id ? { ...p, ...(typeof patch === 'function' ? patch(p) : patch) } : p)) } : x
+      )
+      return { tabs }
+    }
     const p = s.panes[i]
     const next = { ...p, ...(typeof patch === 'function' ? patch(p) : patch) }
     const panes = s.panes.slice()

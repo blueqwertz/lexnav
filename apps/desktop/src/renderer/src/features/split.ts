@@ -24,7 +24,7 @@ export function paneRef(p: Pane): PaneRef {
     return cur?.hit ? { hit: cur.hit } : {}
   }
   if (p.single?.hit) return { hit: p.single.hit }
-  return {}
+  return p.pending ?? {} // restored but not loaded yet (background tab)
 }
 
 export function openPaneRef(id: number, ref: PaneRef): Promise<void> | undefined {
@@ -74,7 +74,7 @@ export function toggleSplit(): void {
 }
 
 export function focusPane(id: number): void {
-  if (get().focus === id || !pane(id)) return
+  if (get().focus === id || !get().panes.some((p) => p.id === id)) return
   set({ focus: id, region: 'reader' })
   syncGriff()
 }
@@ -137,28 +137,6 @@ export function restoreSplit(raw: string): boolean {
   void openPaneRef(left.id, st.panes[0])
   void openPaneRef(right.id, st.panes[1])
   return true
-}
-
-/** ⌘W: split → close the active side; otherwise remove the open register from the Griffband. */
-export function closeTab(): void {
-  const s = get()
-  if (s.panes.length > 1) {
-    const other = s.panes.find((p) => p.id !== s.focus)!
-    stopFind(s.focus)
-    set({ panes: [other], focus: other.id })
-    saveSplit(true)
-    return
-  }
-  const p = focused()
-  const ref = p.vview?.law?.law.gesetzesnummer ?? p.session?.law.gesetzesnummer ?? p.single?.doc_id ?? ''
-  const it = s.lib.items.find((x) => x.ref === ref)
-  if (!it) return notify('Dieses Dokument ist nicht im Griffband (+ fügt es hinzu)', 'info')
-  void rpc()
-    .call('projects', { op: 'remove_item', id: it.id })
-    .then((l: any) => {
-      set({ lib: l })
-      notify(`${it.label} aus dem Griffband entfernt`, 'info')
-    })
 }
 
 export function scrollCursorIntoView(pid: number): void {
