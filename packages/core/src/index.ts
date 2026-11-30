@@ -1,0 +1,6 @@
+export * from './protocol/wire.ts'
+export * from './protocol/types.ts'
+export * from './protocol/ops.ts'
+export { createEndpoint, errorReply, type Endpoint } from './protocol/endpoint.ts'
+export { CoreError, createCore, createDispatch } from './core.ts'
+export type { Clock, Connection, Core, CoreEnv, Dispatch, Emit, OpHandler, OpTable } from './core.ts'

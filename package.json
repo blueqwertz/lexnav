@@ -1,0 +1,15 @@
+{
+  "name": "lexnav",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "LexNav – pnpm-Workspace der TypeScript-Pakete (Phase K, docs/TS-CORE.md)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "pnpm --recursive typecheck",
+    "test": "pnpm --recursive test",
+    "golden": "pnpm --filter @lexnav/core golden"
+  }
+}

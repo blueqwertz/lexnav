@@ -8,7 +8,10 @@ __pycache__/
 
 apps/tui/ris
 apps/tui/dist/
+/node_modules/
 apps/desktop/node_modules/
+packages/core/node_modules/
+packages/core/dist/
 apps/desktop/out/
 apps/desktop/dist/
 apps/desktop/build/THIRD_PARTY_NOTICES.txt
