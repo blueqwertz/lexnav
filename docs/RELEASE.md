@@ -3,7 +3,8 @@
 **Version:** Quelle ist `packages/ris_core/src/ris_core/_version.py`. Der Kern und die Bridge
 lesen sie von dort; `/health` und die Desktop-App (`app.getVersion()` aus `package.json`) zeigen
 sie an. Setzen: `python scripts/set-version.py X.Y.Z` schreibt auch `pyproject.toml`,
-`packages/ris_core/pyproject.toml`, `apps/desktop/package.json` und `uv.lock`.
+`packages/ris_core/pyproject.toml`, `apps/desktop/package.json`, `packages/core/package.json`
+(TypeScript-Kern, Phase K) und `uv.lock`.
 `tests/test_version.py` schlägt bei jeder Abweichung an und prüft, dass `CHANGELOG.md` die
 Version enthält.
 

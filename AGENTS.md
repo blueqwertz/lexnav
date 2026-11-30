@@ -12,6 +12,8 @@
 - Electron spricht per IPC und Bridge mit Python, der Browser per WebSocket.
 - Der Web-Build liegt in `apps/desktop/dist/web`.
 - `apps/tui` enthält die Go/Bubble-Tea-App und startet dieselbe Bridge.
+- `packages/core` wird der TypeScript-Kern (Phase K, `docs/TS-CORE.md`); bis K.8 bleibt Python die Referenz.
+- `tests/fixtures/golden` hält die goldenen Fälle des Protokolls (`scripts/golden.py` nimmt sie auf).
 - `docs/DESIGN.md` und `docs/WEBAPP.md` beschreiben Architektur und Abläufe.
 - `docs/DESKTOP-PARITY.md` und `docs/TUI-PARITY.md` halten den Funktionsabgleich fest.
 - `docs/WEB-OPERATIONS.md` und `docs/passkeys-tailnet.md` beschreiben Vorschau und Passkeys.
@@ -24,9 +26,12 @@ Im Repo-Root mit Python 3.12, uv 0.13.8 und Node 24 ausführen.
 export CI=true ELECTRON_SKIP_BINARY_DOWNLOAD=1
 uv sync --locked --extra web
 npm install --global pnpm@11.25.0
+pnpm install --frozen-lockfile --ignore-scripts   # Workspace im Root: packages/core
 (cd apps/desktop && pnpm install --frozen-lockfile --ignore-scripts)
 
 uv run --locked --extra web pytest -q -m 'not network'
+pnpm --filter @lexnav/core typecheck && pnpm --filter @lexnav/core test
+pnpm golden --allow-red   # goldene Fälle gegen den TS-Kern, rot erlaubt bis K.4
 (cd apps/desktop && export CI=true && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
 (cd apps/tui && go test ./... && go vet ./...)  # bei TUI-Änderungen
 ```

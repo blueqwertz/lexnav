@@ -1,0 +1,21 @@
+# Ausgangsmessung Python-Kern (Launch-Plan K.1, docs/TS-CORE.md „Leistung messen“)
+#
+# node packages/core/scripts/measure.ts --core py --runs 5 --scroll --desktop --log docs/logs/k1-baseline.log
+#
+# Mac (Apple Silicon), Live-Quellen, je Lauf frische Datenbank (kalter Cache). Desktop: gebaute
+# App (pnpm build) über Playwright-Electron, Fenster sichtbar. Kaltstart = Start → hello im
+# Fenster; 533 abgb = Quick Search bis „§ 533.“ im Reader. Kern: Bridge per stdio wie in der
+# Desktop-App (uv run … python -m ris_core.bridge). ABGB durchscrollen = Kern-Ebene: volles
+# Inhaltsverzeichnis, dann alle §§ in Paketen zu 8 in Lesereihenfolge (wie der Reader beim
+# Scrollen nachlädt), kalt (alles aus dem RIS) und warm (zweiter Durchgang aus dem Cache).
+# Der erste Desktop-Lauf enthält den Plattencache des Betriebssystems. Vergleich mit dem
+# TS-Kern in K.5: gleicher Befehl mit --core ts.
+
+# 2026-11-28T15:10:34.480Z · darwin/arm64 · Node v26.3.0 · core=py · runs=5
+core=py start (spawn → hello): 180, 158, 164, 160, 160 ms · Median 160 ms
+core=py 533 abgb (search → session_open mit Text, kalter Cache): 1158, 1294, 1110, 1065, 1225 ms · Median 1158 ms
+core=py ABGB durchscrollen (kalt): 1380 Einträge in 16684 ms
+core=py ABGB durchscrollen (warm): 1380 Einträge in 283 ms
+desktop core=py Kaltstart (Start → hello im Fenster): 797, 406, 400, 395, 419 ms · Median 406 ms
+desktop core=py 533 abgb bis Text sichtbar: 1244, 1051, 1087, 1199, 1155 ms · Median 1155 ms
+
