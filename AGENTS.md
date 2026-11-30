@@ -312,3 +312,9 @@ Die gezielte Freigabe im Betriebs-Checkout erfolgt mit
   Zum Nachräumen: `python3 -I scripts/preview-cleanup.py --dry-run --min-age-hours 0`
   zeigen, ohne `--dry-run` löschen. Der Speicher soll unter 75 % bleiben
   ([Wochenwartung](docs/WEB-OPERATIONS.md#wochenwartung-des-speichers-der-tailnet-vorschau)).
+
+## Version und Release
+
+Die Version steht nur in `packages/ris_core/src/ris_core/_version.py`. Ändern mit
+`python scripts/set-version.py X.Y.Z`, danach `CHANGELOG.md` ergänzen ([docs/RELEASE.md](docs/RELEASE.md)).
+Nach einer Versionsänderung braucht pnpm einmal `pnpm install --frozen-lockfile --ignore-scripts`.
