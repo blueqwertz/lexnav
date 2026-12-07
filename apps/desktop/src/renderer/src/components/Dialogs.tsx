@@ -149,7 +149,7 @@ function Shell({
         }
       }}
     >
-      <DialogContent className={cn('gap-0 overflow-hidden p-0 [&>*]:min-w-0', className)} aria-describedby={undefined}
+      <DialogContent className={cn('max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden p-0 [&>*]:min-w-0', className)} aria-describedby={undefined}
         onOpenAutoFocus={touch ? (e) => e.preventDefault() : undefined}>
         <DialogTitle className={titleClassName}>{label}</DialogTitle>
         {children}
@@ -1119,7 +1119,8 @@ function Settings({ id }: { id: number }) {
   return (
     <Shell id={id} title="Einstellungen" className="max-w-xl" hints={desktop ? 'gespeichert in ris.db – gilt auch für die TUI (Theme, Vergleich, Start mit Suche)' : undefined}>
       <Header>Einstellungen</Header>
-      <FieldGroup className="min-w-0 gap-0 divide-y px-4 py-1">
+      <ScrollArea className="max-h-[calc(100dvh-9rem)] min-h-0">
+        <FieldGroup className="min-w-0 gap-0 divide-y px-4 py-1">
         <SettingRow label="Darstellung">
           <ToggleGroup type="single" variant="outline" size="sm" value={theme} onValueChange={(v) => v && setMode(v as 'light' | 'dark' | 'auto', false)}>
             <ToggleGroupItem value="light">
@@ -1198,7 +1199,8 @@ function Settings({ id }: { id: number }) {
             </Button>
           </div>
         </div>}
-      </FieldGroup>
+        </FieldGroup>
+      </ScrollArea>
     </Shell>
   )
 }
