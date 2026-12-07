@@ -2,9 +2,9 @@
 
 Ziel: Der Python-Kern `packages/ris_core` (~9 000 Zeilen, Abhängigkeiten httpx, starlette,
 uvicorn, webauthn, typesafe-sdk) wird durch einen Kern in TypeScript ersetzt. Desktop-App und
-Web-App laufen danach ohne Python, ohne `uv` und ohne Kindprozess-Bridge. Entscheidung E16 und
-Hosting-Richtung E17 stehen in [LAUNCH-PLAN.md](LAUNCH-PLAN.md#entscheidungen), die Schritte
-K.1–K.8 dort in Phase K.
+Web-App laufen danach ohne Python, ohne `uv` und ohne Kindprozess-Bridge. Die Schritte K.1–K.8
+stehen unten unter [Schritte](#schritte). Der Python-Kern bleibt bis K.8 die Referenz;
+umgeschaltet wird über `LEXNAV_CORE=ts|py`.
 
 ## Warum
 
@@ -12,8 +12,8 @@ K.1–K.8 dort in Phase K.
   gelten an beiden Enden, keine zweite Toolchain in CI, Release und Paket.
 - **Desktop-Paket:** Kein PyInstaller (bisher 2.1), keine zweite Signatur der Bridge (2.3),
   kleinerer Installer, schnellerer Start.
-- **Serverless-Hosting (E17):** Der Kern läuft als Node-Funktion auf Vercel und spricht
-  Neon Postgres. Mit Python wäre das nur mit Umwegen möglich.
+- **Hosting:** Der Kern läuft als Node-Dienst oder als Serverless-Funktion. Mit Python wäre
+  das nur mit Umwegen möglich.
 
 ## Zielbild
 
@@ -21,10 +21,10 @@ K.1–K.8 dort in Phase K.
 packages/core            TypeScript-Kern, ESM, ohne Electron- und Server-Abhängigkeiten
   src/sources/           RIS, Findok, EUR-Lex, Parlament, Jev (fetch, Limits je Quelle)
   src/parse/             XML, HTML-Blöcke, Quick Search, Fassungen/Diff
-  src/store/             Interface Store + Adapter: SQLite (Desktop), Postgres/Neon (Web)
+  src/store/             Interface Store + Adapter: SQLite (Desktop und Web)
   src/ops/               alle Ops als reine Funktionen (data, emit, signal) → result
   src/transports/        in-process (Electron), stdio-JSON-RPC (TUI), WebSocket, HTTP-Stream
-packages/server          Web: Konten, Passkeys, Pro/Paddle, Fehlerberichte, Limits, Auslieferung
+packages/server          Web: Konten, Passkeys, Fehlerberichte, Limits, Auslieferung
 apps/desktop             Electron startet den Kern in einem utilityProcess (UI-Thread bleibt frei)
 apps/tui                 startet `node packages/core/dist/bridge.js` statt `python -m ris_core.bridge`
 ```
@@ -49,12 +49,11 @@ geteilt (Redis o. ä. für viele Serverless-Instanzen).
 | `bridge.py` | 1 125 | `ops/`, `transports/` | 50 Ops (`Bridge.OPS`), `LawSession` |
 | `jev.py`, `llm.py`, `shrinkwrap.py` | 644 | `sources/jev`, ggf. entfernen | Jev über HTTP oder TS-SDK, ohne Key im Paket (3.2a) |
 | `web.py`, `accounts.py`, `passkeys.py` | 1 513 | `packages/server` | Allow-Liste `WEB_OPS`, Origin-Prüfung, Cookies, WebAuthn |
-| `licensing.py`, `error_reports.py` | 382 | `packages/server` | Paddle-Webhook, Testphase, Abgleich mit `features.ts` |
+| `error_reports.py` | 128 | `packages/server` | freiwillige Fehlerberichte |
 
 Skripte: `third_party_notices.py` und `set-version.py` werden TypeScript. `dump_*_fixtures.py`,
 `eval_jev.py` und `loadtest_web.py` werden portiert oder entfallen. Die Betriebsskripte der
-VPS-Vorschau (`preview-*.py`, `deploy-preview.sh`, `tests/test_preview_*.py`) bleiben bis zum
-Umzug nach E17 (W.7) und fallen dann weg. Bis dahin liefert `deploy-preview.sh` den Node-Server aus.
+VPS-Vorschau (`preview-*.py`, `deploy-preview.sh`, `tests/test_preview_*.py`) bleiben vorerst bestehen; liefert `deploy-preview.sh` den Node-Server aus.
 
 ## Vorgehen
 
@@ -91,7 +90,7 @@ Umzug nach E17 (W.7) und fallen dann weg. Bis dahin liefert `deploy-preview.sh` 
 
 Je Schritt ein Issue und ein Lauf. `K.x` durch den Schritt ersetzen:
 
-> Lies `AGENTS.md`, `docs/TS-CORE.md` und in `docs/LAUNCH-PLAN.md` Phase K. Setze Schritt **K.x**
+> Lies `AGENTS.md` und `docs/TS-CORE.md`. Setze Schritt **K.x**
 > um, genau wie beschrieben.
 >
 > Rahmen:
@@ -103,13 +102,57 @@ Je Schritt ein Issue und ein Lauf. `K.x` durch den Schritt ersetzen:
 >   bleiben unverändert. Die Ops sind reine Funktionen `(ctx, data, emit, signal)`. Ein Transport
 >   (in-process, stdio, WebSocket, HTTP-Stream) darf keine Fachlogik enthalten.
 > - Kein Zustand in Modulvariablen. Sitzungen, Limits und Caches laufen über Interfaces mit einer
->   Speicher-Umsetzung, damit der Kern später auf mehreren Serverless-Instanzen läuft (E17).
+>   Speicher-Umsetzung, damit der Kern später auf mehreren Serverless-Instanzen läuft.
 > - Gleichwertigkeit belegen: Die goldenen Fälle aus K.1 für die betroffenen Ops sind grün,
 >   die zugehörigen pytest-Tests sind als vitest-Tests portiert und grün. Unterschiede zur
->   Python-Ausgabe nur, wenn das Python-Verhalten ein Fehler war, dann als Notiz im Plan.
+>   Python-Ausgabe nur, wenn das Python-Verhalten ein Fehler war, dann als Notiz im Pull Request.
 > - Keine Netzanfragen in normalen Tests. Netztests nur mit eigener Markierung wie heute.
 > - Am Ende: alle Prüfungen aus `AGENTS.md` grün (Python-Tests bis K.8 weiterhin),
 >   „Fertig, wenn“ von K.x Punkt für Punkt prüfen, den Schritt abhaken, Abweichungen und offene
->   Fragen unter „Notizen“ im Launch-Plan eintragen. Nur tatsächlich ausgeführte Prüfungen melden.
+>   Fragen im Pull Request festhalten. Nur tatsächlich ausgeführte Prüfungen melden.
 > - Bei Fragen zu Architektur, Abhängigkeiten oder bewusstem Verhaltenswechsel: stoppen und im
 >   Issue fragen, nicht raten.
+
+## Schritte
+
+### [x] K.1 Gerüst und goldene Fälle
+- `packages/core` (TypeScript, ESM, Node 24) und pnpm-Workspace im Repo-Root, CI mit Typecheck
+  und vitest des Kerns.
+- Protokoll als TS-Typen: alle Ops aus `Bridge.OPS`, Anfragen, Ereignisse, Ergebnisse, Fehler.
+- Aufnahme-Skript für goldene Fälle gegen die Python-Bridge mit `tests/fixtures` (ohne Netz) und
+  ein Prüfer, der dieselben Fälle gegen den TS-Kern laufen lässt.
+- Ausgangsmessung mit Python: Kaltstart Desktop, `533 abgb` bis Text sichtbar, ABGB durchscrollen.
+
+### [ ] K.2 Quellen und Parser
+- Quick Search (`query`, `lawcatalog`), XML/HTML, `history` (Fassungen, Diff), RIS, Findok,
+  EUR-Lex, Parlament, `net` (Grenzen je Host, `Retry-After`), User-Agent, Version.
+- Grenzen und Caches über Interfaces.
+- **Fertig, wenn:** zugehörige pytest-Tests als vitest-Tests grün, Netztests gegen alle vier
+  Quellen grün, goldene Fälle der reinen Such- und Parse-Ops grün.
+
+### [ ] K.3 Speicher und Nutzerdaten
+- Interface `Store` mit SQLite-Adapter. Gemeinsamer Cache der Rechtsdaten getrennt von den
+  Nutzerdaten je Konto.
+- Bestehende `ris.db` öffnet ohne Verlust; Export und Import im Format `lexnav-userdata` unverändert.
+
+### [ ] K.4 Ops, Sitzungen und Transporte
+- Alle Ops als reine Funktionen, `LawSession` über ein Sitzungs-Interface, Abbruch über `AbortSignal`.
+- Transporte: in-process, stdio-JSON-RPC (TUI), WebSocket, HTTP-Stream.
+- **Fertig, wenn:** alle goldenen Fälle grün und die TUI mit dem TS-Kern läuft.
+
+### [ ] K.5 Desktop auf TS-Kern
+- Electron startet den Kern in einem `utilityProcess`; `uv`, Repo-Suche und Repo-Dialog entfallen.
+- **Fertig, wenn:** gepackte App startet ohne Python, Messwerte gleich oder besser als in K.1.
+
+### [ ] K.6 Web-Server auf TS-Kern
+- `packages/server`: WebSocket `/rpc` mit Allow-Liste `WEB_OPS`, Origin-Prüfung, `/health`,
+  Web-Build, Konten und Passkeys, Fehlerberichte, Tageslimits je IP und Konto.
+- **Fertig, wenn:** alle Browser-Abnahmen (`pnpm test:*`) gegen den TS-Server grün.
+
+### [ ] K.7 Jev und Skripte
+- Jev über HTTP oder TypeScript-SDK mit sauberem Rückfall auf Regeln und Volltext;
+  `third_party_notices` und `set-version` in TypeScript.
+
+### [ ] K.8 Python entfernen
+- `packages/ris_core`, `pyproject.toml`, `uv.lock` und die Python-Tests entfallen, CI ohne Python.
+- **Fertig, wenn:** goldene Fälle, Browser-Abnahmen und Desktop-Smoke grün, alte `ris.db` übernommen.

@@ -1,4 +1,4 @@
-# Release (Launch-Plan 2.6, Teilstand)
+# Release
 
 **Version:** Quelle ist `packages/ris_core/src/ris_core/_version.py`. Der Kern und die Bridge
 lesen sie von dort; `/health` und die Desktop-App (`app.getVersion()` aus `package.json`) zeigen

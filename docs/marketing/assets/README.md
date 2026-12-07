@@ -44,7 +44,7 @@ Mindestgröße mit Bernstein-Strich: 48 px Höhe. Darunter die einfarbige Varian
 | `icon-macos-1024.png`, `icon-macos.svg` | Vorlage im Apple-Raster (Kachel 824, Radius 185, Schatten) |
 | `icon-windows-256.png`, `icon-windows.svg` | Windows-Variante (fast randlos, ohne Schatten) |
 
-### `web/`: Landingpage (Schritt 5.2) und Paddle (Schritt 3.1)
+### `web/`: Web-App und PWA
 
 | Datei | Wofür |
 |---|---|
@@ -52,7 +52,6 @@ Mindestgröße mit Bernstein-Strich: 48 px Höhe. Darunter die einfarbige Varian
 | `apple-touch-icon.png` (180) | iPhone/iPad „Zum Home-Bildschirm“ |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `site.webmanifest` | Android/PWA |
 | `og-image.png` (1200×630) | Vorschau beim Teilen (WhatsApp, LinkedIn, Slack) |
-| `icon-512.png` | **Paddle-Checkout-Logo** |
 
 Einbinden im `<head>`:
 

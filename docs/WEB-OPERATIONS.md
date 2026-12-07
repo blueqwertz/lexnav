@@ -113,8 +113,8 @@ Rücksprung nicht anlegen, hält die Automatik bis zur manuellen Prüfung und
 Wiederaufnahme an. Der unabhängige Ausfallalarm ist im
 [eigenen Runbook](#ausfallalarm-für-die-tailnet-vorschau) beschrieben.
 
-Neue Units und Skripte kommen ohne manuelles `git pull` auf den Server
-(LAUNCH-PLAN W.7). Bei jeder Auslieferung installiert das Deploy-Skript alle
+Neue Units und Skripte kommen ohne manuelles `git pull` auf den Server.
+Bei jeder Auslieferung installiert das Deploy-Skript alle
 Paare `ops/preview/lexnav-preview-<name>.service[.in]` und `.timer` des
 Release, auch neue, und aktiviert die Timer. In `.in`-Dateien wird `@SCRIPT@`
 durch `backup-release/scripts/preview-<name>.py` oder `.sh` ersetzt. Das gilt
@@ -163,7 +163,7 @@ Das gemeinsame Passkey-Limit für Optionen und Verifikation bleibt bei
 zählen auch die IP-basierten WebSocket-Limits.
 
 Die Drosselgrenze nur in einer isolierten Umgebung mit temporären
-Testdaten prüfen. Für LEX-43 liefen zwei getrennte Tailscale-Testknoten
+Testdaten prüfen. Für den Regressionstest liefen zwei getrennte Tailscale-Testknoten
 über Serve 1.104.6 im HTTP-Modus und einen LexNav-Backend-Listener auf
 IPv4-Loopback. Serve lieferte für beide Knoten jeweils genau deren eigene
 Adresse. Beide erhielten je 60 erfolgreiche Passkey-Antworten und danach
@@ -357,7 +357,7 @@ Auslieferungsdienst installiert Dienst und Timer zusammen mit der Sicherung.
 Meldeort ist das systemd-Journal des Dienstes; ein Zustand außer `OK` beendet
 den Dienst mit Fehlercode und erscheint in `systemctl --failed`. Die Zeile
 enthält nur Hostname, Ablaufdatum und Resttage. Der unabhängige
-Erreichbarkeitsalarm bleibt bei [LEX-32](/LEX/issues/LEX-32).
+Erreichbarkeitsalarm ist ein eigener Punkt.
 
 | Zustand | Bedingung | Exitcode |
 | --- | --- | --- |
@@ -513,7 +513,7 @@ Vorschau nehmen.
 
 ### Inhaltsfreie Betriebslogs der Tailnet-Vorschau
 
-Stand der aktiven Vorschau (geprüft am 2026-11-26, [LEX-37](/LEX/issues/LEX-37)):
+Stand der aktiven Vorschau (geprüft am 2026-11-26):
 
 - **Wege der Logs.** `lexnav-preview.service` schreibt auf stderr ins
   systemd-Journal (`LEXNAV_LOG=WARNING`, dazu die Zähler von
@@ -692,7 +692,7 @@ gh workflow run interface-watch.yml --ref main
 ## Abnahme für gehostetes Staging und Produktion
 
 Für den vorhandenen Arbeitsserver liegt in
-LEX-9 kein Nachweis zu Anbieter, EU-Standort, AV-Vertrag, Kostenrahmen oder
+bisher kein Nachweis zu Anbieter, EU-Standort, AV-Vertrag, Kostenrahmen oder
 betrieblich zuständigem Alarmziel vor. Die lokale Alarmprüfung verwendet einen
 Test-Webhook auf Loopback. Vor der Freigabe echter Konten oder einer von außen
 erreichbaren Vorschau sind folgende Punkte für den konkreten Zielhost zu belegen.
@@ -701,15 +701,15 @@ erreichbaren Vorschau sind folgende Punkte für den konkreten Zielhost zu belege
 | --- | --- |
 | EU-Hosting | Bestehende, für LexNav freigegebene Instanz mit Anbieter, Instanzkennung und EU-Region benennen. Speicherorte für Nutzerdaten, Backups und betriebliche Logs belegen. |
 | Kostenlimit | Monatlichen Höchstbetrag in EUR und verantwortliche Person festhalten. Limit bzw. Budgetalarm im Konto konfigurieren und die Zuständigkeit für Maßnahmen bei Überschreitung dokumentieren. |
-| Vertrag | Verantwortliche Person bestätigt den geltenden Auftragsverarbeitungsvertrag samt Leistungsumfang für Hosting, Backups und gegebenenfalls Mail-/Alarmdienste. Prüfbeleg in LEX-9 hinterlegen. |
+| Vertrag | Verantwortliche Person bestätigt den geltenden Auftragsverarbeitungsvertrag samt Leistungsumfang für Hosting, Backups und gegebenenfalls Mail-/Alarmdienste. Prüfbeleg hinterlegen. |
 | Alarmziel | Verantwortliche Person benennt Kanal oder Bereitschaft und bestätigt den Testeingang vom unabhängigen Monitor. Kontrollierten Ausfall und Wiederanlauf am tatsächlichen Ziel testen. |
 | DNS und TLS | Freigegebenen Staging-Namen auflösen und öffentlich vertrauenswürdiges Zertifikat prüfen. Für das Produktionsprofil `app.<domain>` und eine ACME-Kontaktadresse setzen. Caddy braucht für die TLS-ALPN-Challenge öffentlich erreichbares TCP 443. |
 | Betrieb | Freigegebenen SMTP-Relay, tägliche Backup-Ausführung, geschützten Speicher, Aufbewahrungsfristen und Wiederherstellung auf dem Zielhost bestätigen. Produktion erst nach der gesonderten Launchfreigabe ausrollen. |
 ### Lokaler Wächter der Tailnet-Vorschau
 
 `lexnav-preview-watchdog.timer` startet zwei Minuten nach dem Boot und eine
-Minute nach jedem abgeschlossenen Lauf `scripts/preview-watchdog.sh check`
-([LEX-51](/LEX/issues/LEX-51)). Das Skript fragt
+Minute nach jedem abgeschlossenen Lauf `scripts/preview-watchdog.sh check`.
+Das Skript fragt
 `http://127.0.0.1:18711/health` ab und erwartet `ok: true`. Es prüft bei
 Misserfolg zweimal im Abstand von 5 Sekunden. Bleibt `/health` aus, startet es
 `lexnav-preview.service` neu, wartet bis zu 30 Sekunden auf eine gesunde
@@ -758,6 +758,6 @@ gerichtet. Erwartet werden Neustart, `result=recovered attempts=1` im Journal
 und eine gesunde Antwort danach. `tests/test_preview_watchdog.py` deckt
 Neustart, Misserfolg, Deployment-Sperre und den Bericht ab. Der Wächter
 erkennt keinen Ausfall des ganzen Hosts oder des Tailnet-Zugangs. Dafür bleibt
-der [unabhängige Alarm](#ausfallalarm-für-die-tailnet-vorschau) (LEX-32)
+der [unabhängige Alarm](#ausfallalarm-für-die-tailnet-vorschau)
 zuständig.
 
