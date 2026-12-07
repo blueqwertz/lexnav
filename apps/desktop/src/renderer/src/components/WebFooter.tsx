@@ -34,7 +34,7 @@ export function WebFooter({ ready, offline, touch = false }: { ready: boolean; o
           </Button>
         ))}
         <Button size="sm" variant="link" asChild>
-          <a href="/drittlizenzen" target="_blank" rel="noreferrer">Drittlizenzen</a>
+          <a href={import.meta.env.BASE_URL + 'drittlizenzen'} target="_blank" rel="noreferrer">Drittlizenzen</a>
         </Button>
       </nav>
     </footer>

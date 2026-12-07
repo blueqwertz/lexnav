@@ -20,6 +20,9 @@ ris-core = { workspace = true }
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ris-core[web]", "httpx>=0.27"]
 
+[tool.vercel.scripts]
+vercel-install = "uv sync --active --locked --no-dev --no-editable --extra web"
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

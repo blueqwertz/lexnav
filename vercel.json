@@ -2,6 +2,20 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "node apps/landing/build.mjs",
-  "outputDirectory": "apps/landing/dist"
+  "buildCommand": "sh scripts/build-vercel.sh",
+  "outputDirectory": "apps/landing/dist",
+  "fluid": true,
+  "regions": ["fra1"],
+  "functions": {
+    "api/lexnav.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{.tmp/**,node_modules/**,apps/**,docs/**,ops/**,tests/**}"
+    }
+  },
+  "redirects": [{ "source": "/demo", "destination": "/demo/", "permanent": false }],
+  "rewrites": [{ "source": "/:path(rpc|health|account)", "destination": "/api/lexnav" }],
+  "headers": [
+    { "source": "/demo/drittlizenzen", "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }] },
+    { "source": "/demo/service-worker.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
 }

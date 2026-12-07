@@ -12,13 +12,17 @@ const branding = resolve('../../docs/marketing/assets/web')
 const icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 
 function pwa(): Plugin {
+  let base = '/'
   return {
     name: 'lexnav-pwa',
     apply: 'build',
+    configResolved(config) {
+      base = config.base
+    },
     transformIndexHtml() {
       return [
-        { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
-        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'link', attrs: { rel: 'manifest', href: base + 'site.webmanifest' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: base + 'apple-touch-icon.png' } },
         { tag: 'meta', attrs: { name: 'theme-color', content: '#1C1C1E' } }
       ]
     },
@@ -32,14 +36,16 @@ function pwa(): Plugin {
         this.emitFile({
           type: 'asset',
           fileName: 'site.webmanifest',
-          source: JSON.stringify({ ...manifest, id: '/', start_url: '/', scope: '/', lang: 'de' })
+          source: JSON.stringify({ ...manifest, id: base, start_url: base, scope: base, lang: 'de',
+            icons: manifest.icons.map((icon: { src: string }) => ({ ...icon, src: base + icon.src.replace(/^\//, '') }))
+          })
         })
         const worker = readFileSync(resolve('web/service-worker.cjs'), 'utf8')
-        const hash = createHash('sha256').update(worker)
+        const hash = createHash('sha256').update(worker).update(base)
         const shell = Object.keys(bundle).sort().map((name) => {
           const file = bundle[name]
           hash.update(name).update(file.type === 'chunk' ? file.code : file.source)
-          return name === 'index.html' ? '/' : '/' + name
+          return name === 'index.html' ? base : base + name
         })
         this.emitFile({
           type: 'asset',

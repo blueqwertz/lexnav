@@ -75,7 +75,7 @@ export function MobileNavigation({ ready, searchUnavailable }: { ready: boolean;
               pushDialog({ type: 'legal', page: page as keyof typeof legalTitles })
             })}>{title}</Button>
           ))}
-          <Button variant="ghost" asChild><a href="/drittlizenzen">Drittlizenzen</a></Button>
+          <Button variant="ghost" asChild><a href={import.meta.env.BASE_URL + 'drittlizenzen'}>Drittlizenzen</a></Button>
         </div>
       </BottomSheet>
     </>

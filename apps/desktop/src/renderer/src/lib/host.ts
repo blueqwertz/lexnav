@@ -56,7 +56,7 @@ export function createWebHost(browser: Window): Host {
       }
     },
     async openNotices() {
-      browser.open('/drittlizenzen', '_blank', 'noopener,noreferrer')
+      browser.open(import.meta.env.BASE_URL + 'drittlizenzen', '_blank', 'noopener,noreferrer')
       return true
     },
     watchSystemTheme: (listener) => watchSystemTheme(browser, listener)

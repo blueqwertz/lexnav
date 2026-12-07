@@ -65,8 +65,9 @@ export function WebUpdate() {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) check()
     }, { signal })
-    void workers.getRegistration()
-      .then((existing) => existing ?? workers.register('/service-worker.js', { updateViaCache: 'none' }))
+    const scope = import.meta.env.BASE_URL
+    void workers.getRegistration(scope)
+      .then((existing) => existing ?? workers.register(scope + 'service-worker.js', { updateViaCache: 'none' }))
       .then((reg) => {
         if (signal.aborted) return
         registration = reg
