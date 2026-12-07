@@ -1,10 +1,10 @@
-// Launch plan 1.3/1.7: attribution of every data source, "unofficial / no legal advice" notice,
-// embedded licence terms – what About, Settings → Datenquellen and the first-start dialog show.
+// Attribution of every data source, the "unofficial / no legal advice" notice and the embedded
+// licence – what About, Settings → Datenquellen and the first-start dialog show.
 
 import { describe, expect, it } from 'vitest'
-import { DISCLAIMER, EULA_VERSION, SOURCES, sourceFor } from '@shared/legal'
+import { DISCLAIMER, SOURCES, sourceFor } from '@shared/legal'
 import { PRODUCT } from '@shared/brand'
-import { EULA_TEXT } from '@/lib/eula'
+import { LICENSE_TEXT } from '@/lib/license'
 
 describe('data sources', () => {
   it('names each source with its licence', () => {
@@ -29,7 +29,7 @@ describe('data sources', () => {
   })
 })
 
-describe('notice and terms', () => {
+describe('notice and licence', () => {
   it('unofficial, no legal advice, only the official promulgation is binding', () => {
     const t = DISCLAIMER.join(' ')
     expect(t).toContain(`${PRODUCT} ist eine inoffizielle App`)
@@ -38,9 +38,9 @@ describe('notice and terms', () => {
     expect(t).toContain('Rechtsverbindlich sind nur die Kundmachungen im RIS')
   })
 
-  it('embeds docs/legal/EULA.md', () => {
-    expect(EULA_TEXT).toContain(`# Nutzungsbedingungen für ${PRODUCT}`)
-    expect(EULA_TEXT).toContain(`Version ${EULA_VERSION}`)
-    expect(EULA_TEXT).toContain('keine Rechtsberatung')
+  it('embeds docs/legal/LIZENZ.md (MIT)', () => {
+    expect(LICENSE_TEXT).toContain(`# Lizenz`)
+    expect(LICENSE_TEXT).toContain('MIT License')
+    expect(LICENSE_TEXT).toContain('Permission is hereby granted, free of charge')
   })
 })

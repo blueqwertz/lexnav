@@ -1,4 +1,4 @@
-import { EULA_SETTING, EULA_VERSION } from '@shared/legal'
+import { NOTICE_SETTING, NOTICE_VERSION } from '@shared/legal'
 import { useEffect, useState } from 'react'
 import { AlertTriangle, FolderSearch, RefreshCw } from 'lucide-react'
 import { Toaster } from './components/ui/sonner'
@@ -40,9 +40,9 @@ function debugHook(): void {
   ;(window as any).__ris = {
     run,
     state: get,
-    /** what "Zustimmen" in the first-start dialog does */
-    acceptTerms: () => {
-      void rpc().call('set_setting', { key: EULA_SETTING, value: EULA_VERSION })
+    /** what "Verstanden" in the first-start dialog does */
+    acknowledgeNotice: () => {
+      void rpc().call('set_setting', { key: NOTICE_SETTING, value: NOTICE_VERSION })
       const w = get().dialogs.find((d) => d.type === 'welcome')
       if (w) closeDialog(w.id)
     },
@@ -116,14 +116,14 @@ async function start(): Promise<void> {
     readerWidth: width >= 40 && width <= 200 ? width : 96
   })
   const extra: Record<string, string | null> = desktop
-    ? await rpc().call<Record<string, string | null>>('settings', { keys: ['desktop_font', EULA_SETTING] }).catch(() => ({}))
+    ? await rpc().call<Record<string, string | null>>('settings', { keys: ['desktop_font', NOTICE_SETTING] }).catch(() => ({}))
     : {}
   set({ serif: extra.desktop_font !== 'sans' })
   await loadLibrary()
   if (desktop) void watchCheck(false)
   // the tabs of the active project; older data only knows the split
   const restored = (await startView()) || restoreSplit(s.split ?? '')
-  const noticeSeen = desktop ? extra[EULA_SETTING] === EULA_VERSION : browserNoticeSeen()
+  const noticeSeen = desktop ? extra[NOTICE_SETTING] === NOTICE_VERSION : browserNoticeSeen()
   if (!noticeSeen) pushDialog({ type: 'welcome' })
   else if (compactWeb() || (!restored && s.start_search !== '0')) pushDialog({ type: 'quick', pane: get().focus })
 }

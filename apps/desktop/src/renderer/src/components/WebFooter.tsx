@@ -3,9 +3,8 @@ import { pushDialog, useApp } from '@/state/store'
 import { Button } from './ui/button'
 
 export const legalTitles = {
-  imprint: 'Impressum',
   privacy: 'Datenschutz',
-  terms: 'Nutzungsbedingungen'
+  license: 'Lizenz'
 } as const
 
 export function WebFooter({ ready, offline, touch = false }: { ready: boolean; offline: boolean; touch?: boolean }) {

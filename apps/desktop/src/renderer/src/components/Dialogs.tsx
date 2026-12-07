@@ -33,10 +33,9 @@ import { Kbd, Shortcut } from './ui/kbd'
 import { ScrollArea } from './ui/scroll-area'
 import { Switch } from './ui/switch'
 import { PRODUCT, WEBSITE } from '@shared/brand'
-import { DISCLAIMER, EULA_SETTING, EULA_VERSION, SOURCES } from '@shared/legal'
-import { EULA_TEXT } from '@/lib/eula'
+import { DISCLAIMER, NOTICE_SETTING, NOTICE_VERSION, SOURCES } from '@shared/legal'
+import { LICENSE_TEXT } from '@/lib/license'
 import { acknowledgeBrowserNotice } from '@/lib/browser-notice'
-import IMPRINT_TEXT from '@legal/IMPRESSUM.md?raw'
 import PRIVACY_TEXT from '@legal/DATENSCHUTZ-WEB.md?raw'
 import { legalTitles } from './WebFooter'
 import { WebHelp, HelpArticleView } from './WebHelp'
@@ -1238,7 +1237,7 @@ function Disclaimer() {
   )
 }
 
-/** docs/legal/EULA.md as plain blocks: "# / ##" headings, "- " bullets, paragraphs. */
+/** Markdown from docs/legal as plain blocks: "# / ##" headings, "- " bullets, paragraphs. */
 export function MarkdownText({ text }: { text: string }) {
   const blocks = text.trim().split(/\n\s*\n/)
   const inline = (t: string) => t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\s*\n\s*/g, ' ')
@@ -1263,7 +1262,7 @@ export function MarkdownText({ text }: { text: string }) {
 function About({ id }: { id: number }) {
   const coreVersion = useApp((s) => s.hello?.version)
   const [version, setVersion] = useState('')
-  const [eula, setEula] = useState(false)
+  const [license, setLicense] = useState(false)
   useEffect(() => {
     void host().desktop?.info().then((i) => setVersion(i.version))
   }, [])
@@ -1286,14 +1285,14 @@ function About({ id }: { id: number }) {
             <div className="text-xs font-medium text-muted-foreground">Datenquellen</div>
             <SourceList />
           </div>
-          {eula && (
+          {license && (
             <div className="rounded-md border p-3">
-              <Terms />
+              <License />
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setEula((x) => !x)}>
-              Nutzungsbedingungen {eula ? 'ausblenden' : 'anzeigen'}
+            <Button size="sm" variant="outline" onClick={() => setLicense((x) => !x)}>
+              Lizenz {license ? 'ausblenden' : 'anzeigen'}
             </Button>
             <Button
               size="sm"
@@ -1309,35 +1308,27 @@ function About({ id }: { id: number }) {
   )
 }
 
-function Terms() {
-  return (
-    <div className="space-y-3">
-      {!host().desktop && (
-        <p className="text-sm text-muted-foreground">Entwurf für die Desktop-App. Die Nutzungsbedingungen für die Web-App folgen vor der Veröffentlichung.</p>
-      )}
-      <MarkdownText text={EULA_TEXT} />
-    </div>
-  )
+function License() {
+  return <MarkdownText text={LICENSE_TEXT} />
 }
 
 function Legal({ d }: { d: Extract<DialogT, { type: 'legal' }> }) {
   const title = legalTitles[d.page]
-  const text = d.page === 'imprint' ? IMPRINT_TEXT : PRIVACY_TEXT
   return (
     <Shell id={d.id} title={title} className="max-w-xl">
       <Header>{title}</Header>
       <ScrollArea className="max-h-[70vh]">
-        <div className="px-4 py-4">{d.page === 'terms' ? <Terms /> : <MarkdownText text={text} />}</div>
+        <div className="px-4 py-4">{d.page === 'license' ? <License /> : <MarkdownText text={PRIVACY_TEXT} />}</div>
       </ScrollArea>
     </Shell>
   )
 }
 
-/** First start (and after a new version of the terms): notice + licence terms, must be accepted. */
+/** First start (and after a new version of the notice): unofficial app, no legal advice. */
 function Welcome({ id }: { id: number }) {
   const desktop = host().desktop
   const accept = () => {
-    if (desktop) void rpc().call('set_setting', { key: EULA_SETTING, value: EULA_VERSION }).catch(() => {})
+    if (desktop) void rpc().call('set_setting', { key: NOTICE_SETTING, value: NOTICE_VERSION }).catch(() => {})
     else acknowledgeBrowserNotice()
     closeDialog(id)
     pushDialog({ type: 'quick', pane: get().focus })
@@ -1356,16 +1347,13 @@ function Welcome({ id }: { id: number }) {
           <div className="space-y-4 px-4 py-4">
             <Disclaimer />
             <div className="rounded-md border p-3">
-              {desktop ? <Terms /> : <MarkdownText text={PRIVACY_TEXT} />}
+              {desktop ? <License /> : <MarkdownText text={PRIVACY_TEXT} />}
             </div>
           </div>
         </ScrollArea>
         <div className="flex items-center justify-end gap-2 border-t bg-muted/40 px-3 py-2">
-          {desktop && <Button size="sm" variant="ghost" onClick={() => desktop.quit()}>
-            Ablehnen und beenden
-          </Button>}
           <Button size="sm" onClick={accept} autoFocus>
-            {desktop ? 'Zustimmen' : 'Weiter zur Suche'}
+            {desktop ? 'Verstanden' : 'Weiter zur Suche'}
           </Button>
         </div>
       </DialogContent>

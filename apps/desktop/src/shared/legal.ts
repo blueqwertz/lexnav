@@ -59,12 +59,12 @@ export function sourceFor(kind?: string | null, lawSource?: string | null): Sour
   return null
 }
 
-/** Version of docs/legal/EULA.md the user agreed to (setting `eula_accepted`). Raise it when the
- *  terms change materially – everyone is asked again on the next start. */
-export const EULA_VERSION = '1'
-export const EULA_SETTING = 'eula_accepted'
+/** Version of the first-start notice the user acknowledged (setting `notice_seen`). Raise it when
+ *  the notice changes materially – everyone sees it again on the next start. */
+export const NOTICE_VERSION = '1'
+export const NOTICE_SETTING = 'notice_seen'
 
-/** Shown on first start (with the licence terms) and in About. */
+/** Shown on first start and in About. */
 export const DISCLAIMER = [
   `${PRODUCT} ist eine inoffizielle App und kein Angebot des Bundes, des Parlaments, des BMF oder der Europäischen Union.`,
   'Keine Rechtsberatung. Alle Angaben ohne Gewähr für Richtigkeit, Vollständigkeit und Aktualität.',

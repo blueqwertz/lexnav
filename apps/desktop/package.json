@@ -5,7 +5,7 @@
   "private": true,
   "description": "LexNav – österreichisches Recht schnell finden und lesen (Electron + React, spricht mit ris_core.bridge)",
   "main": "./out/main/index.js",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "postinstall": "node scripts/ensure-electron.mjs",
     "dev": "electron-vite dev",

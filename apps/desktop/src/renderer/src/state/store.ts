@@ -139,7 +139,7 @@ export type Dialog =
   | { type: 'settings'; id: number }
   | { type: 'about'; id: number }
   | { type: 'welcome'; id: number }
-  | { type: 'legal'; id: number; page: 'imprint' | 'privacy' | 'terms' }
+  | { type: 'legal'; id: number; page: 'privacy' | 'license' }
 
 export type Region = 'reader' | 'toc' | 'griff'
 
