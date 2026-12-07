@@ -272,8 +272,7 @@ h1 em { color: #7e511b; font-weight: 400; }
 .preview-tabs button:hover { background: #3a3530; color: #fff; }
 .preview-tabs button[aria-selected="true"] { background: #454038; color: #ffe4b3; }
 .mockup :focus-visible { outline-color: #f6bf66; outline-offset: -2px; }
-.preview-picture { display: block; aspect-ratio: 1440 / 900; }
-.preview-image { width: 100%; height: 100%; object-fit: contain; }
+.preview-image { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 870; }
 
 .preview-caption {
   display: flex;
@@ -471,10 +470,8 @@ summary:hover { color: var(--ochre); }
 }
 
 @media (max-width: 767px) {
-  .showcase { max-width: 402px; }
   .mockup-frame { padding: 5px; border-radius: 13px; }
   .mockup { border-radius: 8px; }
-  .preview-picture { aspect-ratio: 390 / 844; }
 }
 
 @media (max-width: 600px) {

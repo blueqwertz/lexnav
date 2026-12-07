@@ -4,12 +4,9 @@ const originalLink = document.querySelector(".preview-original");
 
 let activeTab = tabs[0];
 let activePanel = document.getElementById("preview-lesen");
-const mobilePreview = matchMedia(activePanel.querySelector("source").media);
 
 function updateOriginalLink() {
-  originalLink.href = mobilePreview.matches
-    ? activePanel.querySelector("source").srcset
-    : activePanel.querySelector("img").src;
+  originalLink.href = activePanel.querySelector("img").src;
 }
 
 function selectTab(tab) {
@@ -58,6 +55,5 @@ tabList.addEventListener("keydown", (event) => {
   selectTab(tabs[next]);
   tabs[next].focus();
 });
-mobilePreview.addEventListener("change", updateOriginalLink);
 selectTab(activeTab);
 tabList.hidden = false;

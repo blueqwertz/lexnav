@@ -54,43 +54,41 @@
 
         <div class="showcase" id="demo">
           <div class="preview-caption">
-            <span>Produktdemo <span aria-hidden="true">·</span> § 1 MRG</span>
-            <a class="preview-original" href="/assets/reader-desktop.webp" target="_blank" rel="noopener" aria-label="Screenshot in Originalgröße öffnen (neuer Tab)">Originalgröße <span aria-hidden="true">↗</span></a>
+            <span>LexNav Desktop <span aria-hidden="true">·</span> macOS</span>
+            <a class="preview-original" href="/assets/reader.webp" target="_blank" rel="noopener" aria-label="Screenshot in Originalgröße öffnen (neuer Tab)">Originalgröße <span aria-hidden="true">↗</span></a>
           </div>
           <div class="glow" data-slot="glow" aria-hidden="true"><div></div><div></div></div>
           <div class="mockup-frame" data-slot="mockup-frame">
             <div class="mockup" data-slot="mockup">
               <div class="preview-bar">
-                <div class="preview-title"><span class="preview-dot"></span> LexNav <span class="preview-divider">/</span> <span>Produktdemo</span></div>
-                <div class="preview-tabs" hidden aria-label="Ansicht in der Produktdemo">
+                <div class="preview-title"><span class="preview-dot"></span> LexNav <span class="preview-divider">/</span> <span>Desktop-App</span></div>
+                <div class="preview-tabs" hidden aria-label="Ansicht in der Desktop-App">
                   <button type="button" id="tab-lesen" data-preview="lesen">Lesen</button>
-                  <button type="button" id="tab-suche" data-preview="suche">Suchen</button>
+                  <button type="button" id="tab-split" data-preview="split">Split</button>
                   <button type="button" id="tab-vergleich" data-preview="vergleich">Vergleichen</button>
+                  <button type="button" id="tab-judikatur" data-preview="judikatur">Judikatur</button>
                 </div>
               </div>
 
               <div id="preview-lesen">
-                <picture class="preview-picture">
-                  <source media="(max-width: 767px)" srcset="/assets/reader-mobile.webp" width="390" height="844">
-                  <img class="preview-image" src="/assets/reader-desktop.webp" width="1440" height="900" alt="LexNav-Leseansicht mit dem Inhaltsverzeichnis des Mietrechtsgesetzes und dem Text von § 1" fetchpriority="high">
-                </picture>
+                <img class="preview-image" src="/assets/reader.webp" width="1440" height="870" alt="LexNav liest § 879 ABGB mit dem Inhaltsverzeichnis" fetchpriority="high">
               </div>
 
-              <div id="preview-suche" hidden>
+              <div id="preview-split" hidden>
                 <template>
-                  <picture class="preview-picture">
-                    <source media="(max-width: 767px)" srcset="/assets/search-mobile.webp" width="390" height="844">
-                    <img class="preview-image" src="/assets/search-desktop.webp" width="1440" height="900" alt="LexNav-Schnellsuche mit dem Treffer für § 1 MRG">
-                  </picture>
+                  <img class="preview-image" src="/assets/split-view.webp" width="1440" height="870" alt="Geteilte Ansicht mit § 879 ABGB und Artikel 6 DSGVO">
                 </template>
               </div>
 
               <div id="preview-vergleich" hidden>
                 <template>
-                  <picture class="preview-picture">
-                    <source media="(max-width: 767px)" srcset="/assets/compare-mobile.webp" width="390" height="844">
-                    <img class="preview-image" src="/assets/compare-desktop.webp" width="1440" height="900" alt="Fassungsvergleich zu § 1 MRG mit farblich hervorgehobenen Änderungen">
-                  </picture>
+                  <img class="preview-image" src="/assets/version-comparison.webp" width="1440" height="870" alt="Vergleich zweier Fassungen von § 1 MRG nebeneinander">
+                </template>
+              </div>
+
+              <div id="preview-judikatur" hidden>
+                <template>
+                  <img class="preview-image" src="/assets/decision-dark.webp" width="1440" height="870" alt="LexNav im dunklen Modus mit der OGH-Entscheidung 4 Ob 8/25t">
                 </template>
               </div>
             </div>

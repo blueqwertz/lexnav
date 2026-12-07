@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir } from "node:fs/promises";
+import { copyFile, cp, mkdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const site = new URL("./", import.meta.url);
@@ -12,23 +12,17 @@ const files = {
   "web/og-image.png": "og-image.png",
 };
 
-const views = {
-  reader: "reader",
-  search: "suche",
-  compare: "fassungsvergleich",
-};
+const screenshots = new URL("../../docs/screenshots/", site);
+const views = ["reader", "split-view", "version-comparison", "decision-dark"];
 
-for (const [view, name] of Object.entries(views)) {
-  files[`screens/lexnav-${name}-desktop-dark-1440x900.webp`] = `${view}-desktop.webp`;
-  files[`screens/lexnav-${name}-mobil-dark-390x844.webp`] = `${view}-mobile.webp`;
-}
-
+await rm(dist, { recursive: true, force: true });
 await cp(new URL("./public/", site), dist, { recursive: true });
 await mkdir(assets, { recursive: true });
-await Promise.all(
-  Object.entries(files).map(([source, destination]) =>
+await Promise.all([
+  ...Object.entries(files).map(([source, destination]) =>
     copyFile(new URL(source, marketing), new URL(destination, assets)),
   ),
-);
+  ...views.map((view) => copyFile(new URL(`${view}.webp`, screenshots), new URL(`${view}.webp`, assets))),
+]);
 
 console.log(`Built LexNav landing page in ${fileURLToPath(dist)}`);

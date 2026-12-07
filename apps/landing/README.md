@@ -1,8 +1,8 @@
 # LexNav landing page
 
-The public site at `https://lexnav.limlei.at` is a static product introduction. Its interactive
-demo switches between screenshots from the actual app. The screenshots and brand assets are
-copied from `docs/marketing/assets` on each build.
+The public site at `https://lexnav.limlei.at` is a static product introduction. Its
+showcase switches between the desktop app screenshots from the main README
+(`docs/screenshots`). Brand assets come from `docs/marketing/assets`. Both are copied on each build.
 
 ## Local preview
 
