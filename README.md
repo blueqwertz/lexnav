@@ -4,37 +4,42 @@
 
 # LexNav
 
-**Austrian law at your fingertips. Type it, read it.**
+**A keyboard-first desktop reader for Austrian and European law**
 
 [![CI](https://github.com/blueqwertz/lexnav/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/blueqwertz/lexnav/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab.svg)
-![Node 24](https://img.shields.io/badge/node-24-5fa04e.svg)
-![Go 1.26](https://img.shields.io/badge/go-1.26-00add8.svg)
 
 </div>
 
-LexNav is a fast, keyboard-first reader for Austrian and European law. One search box opens
-statutes, court decisions, Federal Law Gazettes, government bills, tax guidelines and EU law
-from the official open-data sources, and a reader built for long legal texts lets you jump,
-compare versions, highlight and collect what you need.
+Type a citation like `879 abgb` or `4 Ob 8/25t` to open a statute or court decision. Browse
+an entire law, compare versions side by side, or keep related provisions and decisions open
+together. Highlights, projects and watchlists are stored locally.
 
-It runs as a **desktop app** (Electron), a **web app** (any browser, phone included) and a
-**terminal app** (Go + Bubble Tea), all on the same core.
+![LexNav on macOS reading § 879 ABGB with the table of contents](docs/screenshots/reader.webp)
 
-> The user interface is in German, as is the law it serves. This README and the code are in English.
+## Run the desktop app
 
-<p align="center">
-  <img src="docs/marketing/assets/screens/lexnav-reader-desktop-light-1440x900.webp" width="49%" alt="Reader with table of contents">
-  <img src="docs/marketing/assets/screens/lexnav-fassungsvergleich-desktop-dark-1440x900.webp" width="49%" alt="Side-by-side version comparison">
-</p>
+Install Python 3.12, [uv](https://docs.astral.sh/uv/), Node 24 and pnpm 11.25.0, then run:
+
+```bash
+git clone https://github.com/blueqwertz/lexnav.git
+cd lexnav
+uv sync --locked --extra web
+cd apps/desktop
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Run `pnpm dist` from `apps/desktop` to build an unsigned installer for your platform.
+The packaged app still uses Python and uv. If LexNav asks for the repository, select your
+cloned checkout. Your local database defaults to `~/.local/share/ris-navigator/ris.db`.
+You can override the path with `RIS_NAVIGATOR_DB`.
 
 ## Features
 
 - **Quick Search** (`/` or `⌘K`) that understands legal citations: `533 abgb`, `art 7 b-vg`,
   `4 Ob 8/25t`, `RS0014510`, `bgbl i 87/2015`, `estr rz 102`, `art 6 dsgvo`, `C-311/18`, CELEX
-  numbers and more. The rules are deterministic and work offline; the input is classified while
-  you type.
+  numbers and more. LexNav classifies the input as you type. The citation rules also work offline.
 - **Whole-law reader**: a statute reads as one continuous text, provisions load lazily as you
   scroll, and the table of contents follows your cursor.
 - **Version history and comparison**: every provision knows which gazette changed it. Compare
@@ -49,7 +54,66 @@ It runs as a **desktop app** (Electron), a **web app** (any browser, phone inclu
   the document type, law, section and court from fixed options. Without an API key LexNav falls
   back to full-text search.
 
-### Sources
+<p align="center">
+  <img src="docs/screenshots/split-view.webp" width="49%" alt="Split view with § 879 ABGB and Article 6 GDPR">
+  <img src="docs/screenshots/version-comparison.webp" width="49%" alt="Side-by-side comparison of two versions of § 1 MRG">
+</p>
+
+![LexNav in dark mode reading the Austrian Supreme Court decision 4 Ob 8/25t](docs/screenshots/decision-dark.webp)
+
+## Keyboard shortcuts
+
+`?` lists keyboard shortcuts and `F2` opens the command palette.
+
+| Key | Action |
+|---|---|
+| `/` or `⌘K` | Quick Search |
+| `n` / `p` | Next / previous provision |
+| `⌘F` · `⌘G` | Find in the whole document · jump to a provision |
+| `r` · `f` · `J` | References and amendments · versions · case law |
+| `c` · `s` | Compare with the current version · switch comparison layout |
+| `D` | Open the whole law as of a date |
+| `v` then `1`–`4` | Highlight |
+| `t` | Toggle split view |
+| `y` · `o` | Copy citation · open at the source |
+
+## Also available as a web or terminal app
+
+### Web app
+
+From the repository root with the desktop dependencies installed:
+
+```bash
+(cd apps/desktop && pnpm build:web)
+LEXNAV_DATA_DIR=./.data LEXNAV_WEB_DIR="$PWD/apps/desktop/dist/web" \
+  LEXNAV_HOST=127.0.0.1 LEXNAV_PORT=8080 \
+  uv run --locked --extra web python -m ris_core.web
+```
+
+Open <http://127.0.0.1:8080>. Guests can search and read. Passkey accounts save highlights and
+projects. See the [web documentation](docs/WEBAPP.md) and [container setup](ops) for self-hosting.
+
+### Terminal app
+
+With Go 1.26 and the Python environment set up, run this from the repository root:
+
+```bash
+cd apps/tui
+go build -o ris ./cmd/ris
+./ris
+```
+
+### Optional AI fallback
+
+From the repository root, install the Jev integration and set your TypeSafe API key before
+starting LexNav. You can also enter the key in the desktop app's settings.
+
+```bash
+uv sync --locked --extra web --extra jev
+export TYPESAFE_API_KEY=...
+```
+
+## Sources
 
 | Source | Content | Licence |
 |---|---|---|
@@ -58,8 +122,7 @@ It runs as a **desktop app** (Electron), a **web app** (any browser, phone inclu
 | [BMF Findok](https://findok.bmf.gv.at) | Tax guidelines, BFG decisions | Source: BMF Findok |
 | [EUR-Lex / Cellar](https://eur-lex.europa.eu) | EU legislation, treaties, CJEU case law | © European Union |
 
-LexNav is an unofficial tool and not affiliated with any of these institutions. It is not legal
-advice; only the official promulgations are legally binding.
+LexNav is an independent reader. For legally binding text, consult the official promulgation.
 
 ## Architecture
 
@@ -81,7 +144,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | `packages/ris_core` | Python core: source clients, Quick Search rules, XML/HTML parsers, SQLite store, JSON-RPC bridge, web server, accounts and passkeys |
-| `packages/core` | TypeScript port of the core, in progress ([docs/TS-CORE.md](docs/TS-CORE.md)); the Python core stays the reference |
+| `packages/core` | TypeScript port of the core, in progress ([docs/TS-CORE.md](docs/TS-CORE.md)). Python is the reference implementation |
 | `apps/desktop` | Electron app and the shared React renderer (shadcn/ui) that also powers the web build |
 | `apps/tui` | Terminal app in Go (Bubble Tea) |
 | `tests` | pytest suite and golden protocol fixtures shared by both cores |
@@ -89,96 +152,28 @@ flowchart LR
 
 More in [docs/DESIGN.md](docs/DESIGN.md) and [docs/WEBAPP.md](docs/WEBAPP.md).
 
-## Getting started
-
-You need [uv](https://docs.astral.sh/uv/) and Python 3.12, plus Node 24 with pnpm for the
-desktop and web apps, or Go 1.26 for the terminal app.
-
-```bash
-git clone https://github.com/blueqwertz/lexnav.git
-cd lexnav
-uv sync --extra web
-```
-
-### Desktop app
-
-```bash
-cd apps/desktop
-pnpm install
-pnpm dev          # development with hot reload
-pnpm dist         # installers: dmg/zip (macOS), AppImage (Linux), NSIS (Windows), unsigned
-```
-
-The main process starts the Python bridge as a child process and forwards requests, streaming
-events and cancellations over IPC (context isolation, sandbox, no `nodeIntegration`).
-
-### Web app
-
-```bash
-(cd apps/desktop && pnpm install && pnpm build:web)
-LEXNAV_DATA_DIR=./.data LEXNAV_WEB_DIR="$PWD/apps/desktop/dist/web" \
-  LEXNAV_HOST=127.0.0.1 LEXNAV_PORT=8080 \
-  uv run --extra web python -m ris_core.web
-```
-
-Then open <http://127.0.0.1:8080>. Guests can search and read; accounts with passkeys keep
-highlights and projects. Configuration is done entirely with `LEXNAV_*` environment variables,
-see [docs/WEBAPP.md](docs/WEBAPP.md) and the container setup in [`ops/`](ops).
-
-### Terminal app
-
-```bash
-cd apps/tui && go build -o ris ./cmd/ris && ./ris
-```
-
-Your data (cache, highlights, projects, watchlist) lives in
-`~/.local/share/ris-navigator/ris.db`; override it with `RIS_NAVIGATOR_DB`.
-
-### AI fallback (optional)
-
-```bash
-uv sync --extra jev
-export TYPESAFE_API_KEY=...       # https://console.typesafe.ai
-```
-
-## Keyboard
-
-`?` lists every key and `F2` every command. The essentials:
-
-| Key | Action |
-|---|---|
-| `/` `⌘K` | Quick Search |
-| `n` / `p` | Next / previous provision |
-| `⌘F` · `⌘G` | Find in the whole document · jump to a provision |
-| `r` · `f` · `J` | References and amendments · versions · case law |
-| `c` · `s` | Compare with the current version · side by side ↔ markup |
-| `D` | Whole law as of a date |
-| `v` then `1`–`4` | Highlight |
-| `t` | Split view |
-| `y` · `o` | Copy citation · open at the source |
-
 ## Development
 
 ```bash
-uv run --extra web pytest -q -m 'not network'      # Python core, bridge and web server
-pnpm install && pnpm --filter @lexnav/core test    # TypeScript core
-cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web
-cd apps/tui && go test ./... && go vet ./...
+uv run --locked --extra web pytest -q -m 'not network'      # Python core, bridge and web server
+pnpm install --frozen-lockfile && pnpm --filter @lexnav/core test    # TypeScript core
+(cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
+(cd apps/tui && go test ./... && go vet ./...)
 ```
 
 Headless browser checks (Playwright) cover accessibility (axe, WCAG 2.x AA), load time,
 source outages, backup and restore, and the account flow. See [CONTRIBUTING.md](CONTRIBUTING.md)
 for the full list and the conventions of this repository.
 
-LexNav is developed with [Claude Code](https://claude.com/claude-code). [AGENTS.md](AGENTS.md)
-(also linked as `CLAUDE.md`) is the briefing every coding agent reads before it works on the
-repository.
-
 ## Contributing
 
 Bug reports, source fixes and new Quick Search patterns are very welcome. Please read
 [CONTRIBUTING.md](CONTRIBUTING.md) first. Security issues go through
-[SECURITY.md](SECURITY.md), not public issues.
+the private reporting process in [SECURITY.md](SECURITY.md).
+
+## Acknowledgements
+
+[Claude Code](https://claude.com/claude-code) was used to help build LexNav.
 
 ## License
 
