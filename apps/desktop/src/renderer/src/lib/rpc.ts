@@ -64,7 +64,7 @@ export function decodeError(e: unknown, op: string): Error {
 export function errText(e: unknown): string {
   if (e instanceof RpcError) {
     // SourceUnavailable: the message already names the source ("Findok derzeit nicht erreichbar")
-    if (e.type && !['Exception', 'Error', 'BridgeDown', 'BridgeError', 'SourceUnavailable', 'ProRequired'].includes(e.type)) return `${e.type}: ${e.message}`
+    if (e.type && !['Exception', 'Error', 'BridgeDown', 'BridgeError', 'SourceUnavailable'].includes(e.type)) return `${e.type}: ${e.message}`
     return e.message
   }
   if (e instanceof Error) return e.message

@@ -23,7 +23,6 @@ import { watchCheck } from './features/watch'
 import { checkSources, onRpcError } from './features/sources'
 import { notify } from './lib/notify'
 import { errText, RpcError } from './lib/rpc'
-import { refreshPlan } from './lib/pro'
 import { host } from './lib/host'
 import { browserNoticeSeen } from './lib/browser-notice'
 import { SERVER_DISCONNECTED, type Connection } from './lib/websocket'
@@ -138,16 +137,6 @@ export function App() {
   const touch = useTouchWeb()
   const focus = useApp((s) => s.focus)
   const ready = useApp((s) => !!s.hello)
-  useEffect(() => {
-    if (desktop) return
-    const refresh = () => void refreshPlan()
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.removeEventListener('focus', refresh)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [desktop])
   const errorReports = useApp((s) => s.hello?.error_reports)
   const sidebarOpen = useApp((s) => s.sidebarOpen)
   const panes = useApp((s) => s.panes)

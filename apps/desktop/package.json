@@ -26,7 +26,6 @@
     "test:error-reports": "node scripts/error-reports-acceptance.mjs",
     "test:help": "node scripts/help-acceptance.mjs",
     "test:a11y": "node scripts/a11y-acceptance.mjs",
-    "test:pro": "node scripts/pro-acceptance.mjs",
     "test:logs": "node scripts/logs-acceptance.mjs",
     "screens": "node scripts/screens.mjs",
     "test:restore": "node scripts/restore-acceptance.mjs",
