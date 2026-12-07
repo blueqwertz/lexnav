@@ -1,4 +1,4 @@
-"""LexNav web server (launch plan W.3): the core behind a WebSocket, for the browser app.
+"""LexNav web server: the core behind a WebSocket, for the browser app.
 
     GET /health   liveness + source status (no secrets)
     WS  /rpc      same JSON-RPC as ``bridge.serve()``: {id, op, data} → {id, event|result|error}, {cancel}
@@ -57,7 +57,6 @@ from . import net
 from .accounts import Accounts, Connection, page
 from .bridge import PROTOCOL, VERSION, Bridge, serve
 from .error_reports import BROWSER_EVENTS, ErrorReports
-from .licensing import PRO_KINDS, Licenses, ProRequired
 from .query import parse
 from .service import Navigator
 from .store import Store
@@ -78,7 +77,7 @@ WEB_OPS = (
     "item_open", "item_move", "item_copy", "context", "record_position", "norm_info",
     "norm_history", "norm_version", "norm_diff", "law_at", "judikatur", "watch_add",
     "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
-    "sources", "data_export", "data_import", "plan",
+    "sources", "data_export", "data_import",
 )
 
 # Client-writable settings (UI state). Everything else ("pos:…", "doc:…", "project") is written by
@@ -111,7 +110,6 @@ READ_OPS = frozenset({
 MSG_ACCOUNT = "Dafür braucht es ein kostenloses Konto."
 MSG_DAY_ANON = "Tageslimit ohne Konto erreicht – mit kostenlosem Konto weiterarbeiten."
 MSG_DAY_ACCOUNT = "Tageslimit erreicht – bitte morgen wieder versuchen."
-MSG_PRO_SOURCE = "Findok und EU-Recht sind Pro-Funktionen. RIS-Suche und Lesen bleiben frei."
 MSG_BUSY = "Zu viele Anfragen auf einmal – bitte kurz warten."
 
 # fixed source hosts (SSRF guard) – everything else is refused by the outgoing client
@@ -164,9 +162,6 @@ class Config:
     smtp_port: int = 25
     smtp_starttls: bool = False
     mail_from: str = "lexnav@localhost"
-    billing_secret: str = ""                   # webhook signature secret (licensing.py)
-    pro_enforce: bool = False                  # off: every visitor keeps all functions (beta)
-    pro_grace_days: int = 3
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -200,9 +195,6 @@ class Config:
             smtp_port=_int("LEXNAV_SMTP_PORT", 25),
             smtp_starttls=os.environ.get("LEXNAV_SMTP_STARTTLS") == "1",
             mail_from=os.environ.get("LEXNAV_MAIL_FROM", "lexnav@localhost"),
-            billing_secret=os.environ.get("LEXNAV_BILLING_SECRET", ""),
-            pro_enforce=os.environ.get("LEXNAV_PRO_ENFORCE") == "1",
-            pro_grace_days=_int("LEXNAV_PRO_GRACE_DAYS", 3),
         )
 
 
@@ -341,11 +333,9 @@ class WebBridge(Bridge):
     OPS = WEB_OPS
 
     def __init__(self, nav: Navigator, account: str | None, doc_cache: int = 50, *,
-                 report_failure: Callable[[], None] | None = None,
-                 licenses: Licenses | None = None):
+                 report_failure: Callable[[], None] | None = None):
         super().__init__(nav)
         self.account = account
-        self.licenses = licenses
         self.doc_cache = doc_cache
         self.report_failure = report_failure
 
@@ -358,85 +348,9 @@ class WebBridge(Bridge):
     async def op_sources(self, data, emit):
         return dict(down=net.down_sources(), sources=net.status())
 
-    async def op_plan(self, data, emit):
-        return self.licenses.plan(self.account) if self.licenses else Licenses.BETA
-
-    def is_pro_ref(self, ref) -> bool:
-        """Does a client-supplied hit/law/query/key point at Findok or EU law?"""
-        if not isinstance(ref, dict):
-            return False
-        ident = str(ref.get("gesetzesnummer") or ref.get("doc_id") or "")
-        meta = ref.get("meta") if isinstance(ref.get("meta"), dict) else {}
-        return (ref.get("kind") in PRO_KINDS or ident.split(":", 1)[0] in PRO_KINDS
-                or ref.get("source") in PRO_KINDS or bool(meta.get("findok") or meta.get("celex")))
-
-    def stored_pro(self, info: str | None) -> bool:
-        """hit_info JSON of a stored document (Griffband item title, setting doc:<id>)."""
-        try:
-            data = json.loads(info or "")
-        except ValueError:
-            return False
-        return isinstance(data, dict) and self.is_pro_ref(data)
-
-    def check_pro(self, op: str, data: dict) -> None:
-        """Server-side Free/Pro cut: checked per request, so a purchase or expiry applies at once.
-        Covers every way into Findok/EU: queries, hits, laws, open sessions, stored items."""
-        if self.licenses is None:
-            return
-        self.licenses.check(self.account, op, data)
-        if self.licenses.is_pro(self.account):
-            return
-        pro_source = False
-        if op in ("search", "run_query"):
-            data["ai"] = False        # KI-Suche (Jev) is Pro; Free gets rules + full text
-            if op == "run_query":
-                pro_source = self.is_pro_ref(data.get("query"))
-            else:
-                text = data.get("text")
-                pro_source = isinstance(text, str) and any(q.kind.value in PRO_KINDS for q in parse(text)[:1])
-        elif op in ("open_doc", "norm_version", "summary"):
-            pro_source = self.is_pro_ref(data.get("hit"))
-        elif op in ("choose_law", "session_open", "choose_norm"):
-            pro_source = any(self.is_pro_ref(data.get(k)) for k in ("law", "focus", "query"))
-        elif op in ("item_open", "highlight_open"):
-            try:
-                ident = int(data.get("id"))
-            except (TypeError, ValueError):
-                ident = None
-            db = self.store.db
-            if op == "item_open":
-                row = db.execute("SELECT * FROM project_items WHERE id=?", (ident,)).fetchone()
-                if row is not None:   # laws carry the source in the key, documents in hit_info JSON
-                    pro_source = (self.is_pro_ref({"kind": row["kind"], "doc_id": row["ref"],
-                                                   "gesetzesnummer": row["ref"] if row["kind"] == "law" else ""})
-                                  or self.stored_pro(row["title"]))
-            else:
-                row = db.execute("SELECT * FROM highlights WHERE id=?", (ident,)).fetchone()
-                if row is not None:
-                    setting = db.execute("SELECT value FROM settings WHERE key=?",
-                                         (f"doc:{row['doc_id']}",)).fetchone()
-                    pro_source = (self.is_pro_ref({"doc_id": row["doc_id"],
-                                                   "gesetzesnummer": row["gesetzesnummer"] or ""})
-                                  or self.stored_pro(setting["value"] if setting else None))
-        if not pro_source and isinstance(data.get("key"), str):
-            session = self.sessions.get(data["key"])      # a session opened while Pro
-            pro_source = session is not None and session.law.source in PRO_KINDS
-        if pro_source:
-            raise ProRequired(MSG_PRO_SOURCE)
-
-    def check_pro_result(self, op: str, res) -> None:
-        """Name lookups only reveal their source in the answer (open_law_name: "DSGVO")."""
-        if (op == "open_law_name" and self.licenses is not None and isinstance(res, dict)
-                and not self.licenses.is_pro(self.account)):
-            laws = [res.get("law"), *(res.get("laws") or [])]
-            if any(self.is_pro_ref(law) for law in laws if law) or self.is_pro_ref(res.get("open_hit")):
-                raise ProRequired(MSG_PRO_SOURCE)
-
     async def dispatch(self, op: str, data: dict, emit):
         if not isinstance(data, dict):
             raise ValueError("data muss ein Objekt sein")
-        if op in self.OPS:
-            self.check_pro(op, data)
         if self.account is None and (op in ACCOUNT_OPS or (
                 op == "projects" and data.get("op") in ACCOUNT_PROJECT_OPS)):
             raise AccountRequired(MSG_ACCOUNT)
@@ -449,11 +363,9 @@ class WebBridge(Bridge):
                     and not isinstance(exc.__cause__, net.SourceUnavailable)):
                 self.report_failure()
             raise
-        self.check_pro_result(op, res)
         if op == "hello":
             res["db"] = ""        # never tell the browser where the server keeps its files
             res["account"] = self.account is not None
-            res["plan"] = self.licenses.plan(self.account) if self.licenses else Licenses.BETA
             if self.report_failure:
                 res["error_reports"] = True
         return res
@@ -529,8 +441,6 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     conns = {"total": 0, "ip": defaultdict(int)}
     accounts = (Accounts(cfg, lambda conn: client_key(conn, cfg))
                 if cfg.account_origin and resolve_account is None else None)
-    licenses = Licenses(cfg.data_dir / "billing.db", secret=cfg.billing_secret,
-                        enforce=cfg.pro_enforce, grace_days=cfg.pro_grace_days)
     reports = ErrorReports(cfg.data_dir) if cfg.error_reports and accounts else None
     report_limit = DailyLimiter()
 
@@ -620,7 +530,6 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             user_db = users_dir / f"{account}.db" if account else ":memory:"
             store = Store(user_db, shared=shared_db, cache_stats=cache_stats)
             bridge = WebBridge(SharedNavigator(store, http), account, cfg.doc_cache,
-                               licenses=licenses,
                                report_failure=(lambda: report_error(ws, "server_rpc_error"))
                                if reports and account else None)
             key, limit, msg = ((f"acc:{account}", cfg.limit_account_day, MSG_DAY_ACCOUNT) if account
@@ -717,7 +626,6 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     routes: list = [Route("/health", health), WebSocketRoute("/rpc", rpc)]
     if cfg.metrics:
         routes.append(Route("/metrics", metrics))
-    routes.extend(licenses.routes())
     if accounts:
         routes.extend(accounts.routes())
     else:
@@ -737,12 +645,6 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 return FileResponse(notices, media_type="text/plain")
 
             routes.append(Route("/drittlizenzen", third_party_notices))
-        bot = cfg.web_dir / "landing" / "bot" / "index.html"
-        if bot.is_file():
-            async def bot_page(request):
-                return FileResponse(bot, media_type="text/html")
-
-            routes.append(Route("/bot", bot_page))
         routes.append(Mount("/", StaticFiles(directory=cfg.web_dir, html=True), name="web"))
 
     async def report_cache():
@@ -768,7 +670,6 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     async def lifespan(app):
         if accounts:
             accounts.open()
-        licenses.open()
         jobs = []
         if cfg.cache_log_interval > 0:
             jobs.append(asyncio.create_task(report_cache()))
@@ -784,7 +685,6 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 job.cancel()
             await asyncio.gather(*jobs, return_exceptions=True)
             await http.aclose()
-            licenses.close()
             if accounts:
                 accounts.db.close()
 
@@ -796,7 +696,6 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     app.state.http = http
     app.state.daily = daily
     app.state.accounts = accounts
-    app.state.licenses = licenses
     app.state.report_error = report_error
     return app
 
