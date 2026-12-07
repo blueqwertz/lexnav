@@ -55,13 +55,13 @@ erneut. Ein bereits aktiver SHA wird übersprungen. Manuelle und automatische
 Deployments teilen sich dieselbe Sperre.
 
 Die Systemd-Units verwenden den festen Betriebs-Checkout
-`/home/ubuntu/projects/ris-navigator`. Die folgende Einrichtung als `ubuntu`
+`/home/ubuntu/projects/lexnav`. Die folgende Einrichtung als `ubuntu`
 ausführen, sobald der Commit mit der Automatik auf `main` grün ist. Bei
 Änderungen am Deploy-Skript oder an den Units den Betriebs-Checkout und die
 Units über dieselben Schritte aktualisieren.
 
 ```bash
-cd /home/ubuntu/projects/ris-navigator
+cd /home/ubuntu/projects/lexnav
 gh auth status
 git config --local credential.https://github.com.helper '!gh auth git-credential'
 git pull --ff-only

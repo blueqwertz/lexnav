@@ -6,9 +6,9 @@ After=network-online.target
 [Service]
 Type=oneshot
 User=ubuntu
-WorkingDirectory=/home/ubuntu/projects/ris-navigator
+WorkingDirectory=/home/ubuntu/projects/lexnav
 Environment=PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=GIT_TERMINAL_PROMPT=0
 Environment=GH_PROMPT_DISABLED=1
-ExecStart=/home/ubuntu/projects/ris-navigator/scripts/deploy-preview.sh --auto
+ExecStart=/home/ubuntu/projects/lexnav/scripts/deploy-preview.sh --auto
 TimeoutStartSec=20min
