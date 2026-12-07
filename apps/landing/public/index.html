@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6f1">
+  <title>LexNav – Österreichisches Recht auf einen Blick</title>
+  <meta name="description" content="LexNav bringt österreichisches und europäisches Recht in eine Suche. Fundstellen öffnen, Gesetze lesen und Fassungen vergleichen.">
+  <link rel="canonical" href="https://lexnav.limlei.at/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_AT">
+  <meta property="og:site_name" content="LexNav">
+  <meta property="og:title" content="LexNav – Österreichisches Recht auf einen Blick">
+  <meta property="og:description" content="Fundstellen öffnen, Gesetze lesen und Fassungen vergleichen.">
+  <meta property="og:url" content="https://lexnav.limlei.at/">
+  <meta property="og:image" content="https://lexnav.limlei.at/assets/og-image.png">
+  <meta property="og:image:alt" content="LexNav">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+  <header class="site-header" id="start">
+    <div class="shell header-inner">
+      <a class="wordmark" href="#start">
+        <img src="/assets/logo-mark-black.svg" height="27" width="23" alt="">
+        LexNav
+      </a>
+      <nav class="navigation" aria-label="Hauptnavigation">
+        <a href="#funktionen">Funktionen</a>
+        <a href="#quellen">Quellen</a>
+        <a href="#fragen">FAQ</a>
+      </nav>
+      <a class="button button-outline header-action" href="#demo">Zur Demo <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <!-- The hero, mockup frame and glow adapt the free Launch UI components. -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot"></span> Juristische Recherche für Österreich</p>
+          <h1 id="hero-title">Fundstelle eingeben.<br><em>Weiterlesen.</em></h1>
+          <p class="hero-description">Österreichisches und europäisches Recht in einer Suche. Gesetze lesen, Entscheidungen finden und frühere Fassungen vergleichen.</p>
+          <div class="actions">
+            <a class="button button-primary" href="#demo">Demo ansehen <span aria-hidden="true">↘</span></a>
+            <a class="button button-text" href="#funktionen">Funktionen entdecken <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+
+        <div class="showcase" id="demo">
+          <div class="preview-caption">
+            <span>Produktdemo <span aria-hidden="true">·</span> § 1 MRG</span>
+            <a class="preview-original" href="/assets/reader-desktop.webp" target="_blank" rel="noopener" aria-label="Screenshot in Originalgröße öffnen (neuer Tab)">Originalgröße <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="glow" data-slot="glow" aria-hidden="true"><div></div><div></div></div>
+          <div class="mockup-frame" data-slot="mockup-frame">
+            <div class="mockup" data-slot="mockup">
+              <div class="preview-bar">
+                <div class="preview-title"><span class="preview-dot"></span> LexNav <span class="preview-divider">/</span> <span>Produktdemo</span></div>
+                <div class="preview-tabs" hidden aria-label="Ansicht in der Produktdemo">
+                  <button type="button" id="tab-lesen" data-preview="lesen">Lesen</button>
+                  <button type="button" id="tab-suche" data-preview="suche">Suchen</button>
+                  <button type="button" id="tab-vergleich" data-preview="vergleich">Vergleichen</button>
+                </div>
+              </div>
+
+              <div id="preview-lesen">
+                <picture class="preview-picture">
+                  <source media="(max-width: 767px)" srcset="/assets/reader-mobile.webp" width="390" height="844">
+                  <img class="preview-image" src="/assets/reader-desktop.webp" width="1440" height="900" alt="LexNav-Leseansicht mit dem Inhaltsverzeichnis des Mietrechtsgesetzes und dem Text von § 1" fetchpriority="high">
+                </picture>
+              </div>
+
+              <div id="preview-suche" hidden>
+                <template>
+                  <picture class="preview-picture">
+                    <source media="(max-width: 767px)" srcset="/assets/search-mobile.webp" width="390" height="844">
+                    <img class="preview-image" src="/assets/search-desktop.webp" width="1440" height="900" alt="LexNav-Schnellsuche mit dem Treffer für § 1 MRG">
+                  </picture>
+                </template>
+              </div>
+
+              <div id="preview-vergleich" hidden>
+                <template>
+                  <picture class="preview-picture">
+                    <source media="(max-width: 767px)" srcset="/assets/compare-mobile.webp" width="390" height="844">
+                    <img class="preview-image" src="/assets/compare-desktop.webp" width="1440" height="900" alt="Fassungsvergleich zu § 1 MRG mit farblich hervorgehobenen Änderungen">
+                  </picture>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features section shell" id="funktionen" aria-labelledby="features-title">
+      <div class="feature-intro">
+        <div>
+          <p class="eyebrow">Funktionen</p>
+          <h2 id="features-title">Von der Fundstelle<br>zum Zusammenhang.</h2>
+        </div>
+        <p>LexNav begleitet dich von der ersten Suche bis zum Zitat. Du kannst im Gesetz blättern, Judikatur zur Bestimmung aufrufen und Fundstellen in Projekten sammeln.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="5.6"/><path d="m15 15 4.5 4.5"/></svg></div>
+          <h3>Fundstellen finden</h3>
+          <p>Tippe <code>533 abgb</code>, <code>4 Ob 8/25t</code> oder <code>art 6 dsgvo</code> direkt in die Schnellsuche. Mit <kbd>/</kbd> springst du ins Suchfeld.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14m0-14c-3-2-6-2-9-1v13c3-1 6-1 9 2m0-14c3-2 6-2 9-1v13c-3-1-6-1-9 2"/></svg></div>
+          <h3>Im Gesetz lesen</h3>
+          <p>Lies das ganze Gesetz als fortlaufenden Text. Das Inhaltsverzeichnis folgt beim Scrollen, und zu einer Bestimmung kannst du die zugehörige Judikatur öffnen.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M12 5v14m-5-9h2m-2 4h2m6-4h2m-2 4h2"/></svg></div>
+          <h3>Fassungen vergleichen</h3>
+          <p>Sieh Änderungen nebeneinander oder direkt im Text. Öffne das ganze Gesetz zum Stichtag und kopiere die Fundstelle samt Fassung.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sources" id="quellen" aria-labelledby="sources-title">
+      <div class="shell sources-inner">
+        <div class="sources-intro">
+          <p class="eyebrow">Datenquellen</p>
+          <h2 id="sources-title">Von der amtlichen Quelle.</h2>
+        </div>
+        <ul class="source-grid">
+          <li><a href="https://www.ris.bka.gv.at/"><strong>RIS <span aria-hidden="true">↗</span></strong><span>Gesetze, Entscheidungen, Bundesgesetzblätter</span></a></li>
+          <li><a href="https://www.parlament.gv.at/"><strong>Parlament <span aria-hidden="true">↗</span></strong><span>Regierungsvorlagen und Erläuterungen</span></a></li>
+          <li><a href="https://findok.bmf.gv.at/"><strong>Findok <span aria-hidden="true">↗</span></strong><span>Steuerrichtlinien und BFG-Entscheidungen</span></a></li>
+          <li><a href="https://eur-lex.europa.eu/"><strong>EUR-Lex <span aria-hidden="true">↗</span></strong><span>EU-Recht und Rechtsprechung des EuGH</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="faq section shell" id="fragen" aria-labelledby="faq-title">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title">Häufige Fragen.</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>Welche Fundstellen erkennt die Schnellsuche?</summary>
+          <p>Unter anderem Paragrafen und Artikel, Geschäftszahlen, Rechtssatznummern, Bundesgesetzblätter, Richtlinien-Randzahlen und CELEX-Nummern. Ohne passende Regel kannst du im Volltext suchen.</p>
+        </details>
+        <details>
+          <summary>Auf welchen Geräten läuft LexNav?</summary>
+          <p>Die Desktop-App läuft auf macOS, Windows und Linux. Die Web-App lässt sich im Browser auch am Handy nutzen.</p>
+        </details>
+        <details>
+          <summary>Brauche ich ein Konto?</summary>
+          <p>In der Web-App kannst du als Gast suchen und lesen. Mit einem Passkey-Konto hast du deine Markierungen und Projekte auch auf anderen Geräten zur Hand.</p>
+        </details>
+        <details>
+          <summary>Kann ich die Web-App schon öffentlich nutzen?</summary>
+          <p>Die Web-App läuft derzeit als private Vorschau. Auf dieser Seite kannst du dir die Suche, die Leseansicht und den Fassungsvergleich ansehen.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="shell cta" aria-labelledby="cta-title">
+      <div>
+        <p class="eyebrow">Produktdemo</p>
+        <h2 id="cta-title">Ein Blick in LexNav.</h2>
+        <p>Erkunde § 1 MRG in der Suche, im Gesetz und im Fassungsvergleich.</p>
+      </div>
+      <a class="button button-primary" href="#demo">Zur Demo <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="wordmark" href="#start"><img src="/assets/logo-mark-black.svg" height="23" width="19" alt=""> LexNav</a>
+      <p>Ein unabhängiges Projekt von Tim Limlei. Maßgeblich sind die amtlichen Fassungen.</p>
+      <a class="back-to-top" href="#start">Nach oben <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</body>
+</html>

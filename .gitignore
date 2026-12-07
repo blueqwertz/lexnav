@@ -30,3 +30,6 @@ docs/legal/MAILS.md
 docs/legal/README.md
 docs/private/
 .handoff/
+
+apps/landing/dist/
+.vercel/
