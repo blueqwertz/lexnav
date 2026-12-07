@@ -1,6 +1,6 @@
 """Export/import of the user's own data (highlights, projects, watchlist) as JSON.
 
-One format for the desktop app and the web account export (launch plan 4.5 / W.4), so a file
+One format for the desktop app and the web account export, so a file
 moves between devices and between desktop and web. Import **merges**: existing entries stay,
 duplicates are skipped, so importing the same file twice changes nothing.
 

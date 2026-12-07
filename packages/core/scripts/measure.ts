@@ -1,4 +1,4 @@
-// Performance of the core (launch plan K.1/K.5, docs/TS-CORE.md „Leistung messen“), live sources:
+// Performance of the core (docs/TS-CORE.md „Leistung messen“), live sources:
 //
 //   node packages/core/scripts/measure.ts [--core py|ts] [--runs 3] [--scroll] [--desktop] [--log FILE]
 //

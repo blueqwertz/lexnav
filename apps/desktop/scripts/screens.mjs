@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, devices } from 'playwright'
 import { enroll, longPress, virtualAuthenticator } from './preview-acceptance.mjs'
 
-// Demo-Screenshots für Landingpage und Marketing (Launch-Plan 5.3): Suche, Reader, Fassungsvergleich,
+// Demo-Screenshots für README und Doku: Suche, Reader, Fassungsvergleich,
 // Markierung und Hilfe, hell und dunkel, Desktop 1440×900 und Handy 390×844. Der Lauf nutzt eine
 // isolierte Instanz mit Testantworten (§ 1 MRG mit echten Fassungen aus tests/fixtures) und
 // Wegwerfkonten; es kommen keine echten Nutzerdaten ins Bild. Ausgabe: WebP in docs/marketing/assets/screens.

@@ -1,4 +1,4 @@
-"""Golden cases (launch plan K.1): the Python bridge still answers exactly as recorded.
+"""Golden cases: the Python bridge still answers exactly as recorded.
 
 The same files are the target of the TypeScript core (packages/core, `pnpm golden`). After an
 intended change of the bridge: `uv run --locked --extra web python scripts/golden.py`.

@@ -1,4 +1,4 @@
-// Product name and web address in one place (launch plan E1/E2). Internal names (ris_core,
+// Product name and web address in one place. Internal names (ris_core,
 // RIS_NAVIGATOR_* variables, ~/.local/share/ris-navigator) stay as they are.
 
 export const PRODUCT = 'LexNav'

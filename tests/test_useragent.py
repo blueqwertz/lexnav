@@ -1,4 +1,4 @@
-"""Launch plan 1.4: one honest User-Agent for every source (no browser string)."""
+"""One honest User-Agent for every source (no browser string)."""
 
 import re
 

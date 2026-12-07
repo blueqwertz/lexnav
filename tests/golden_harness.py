@@ -1,4 +1,4 @@
-"""Golden cases of the bridge protocol (launch plan K.1, docs/TS-CORE.md).
+"""Golden cases of the bridge protocol (docs/TS-CORE.md).
 
 A case is a short conversation with the bridge: requests (and raw lines, cancels) in order,
 each with the messages the bridge sent back. The upstream HTTP traffic of the case is stored

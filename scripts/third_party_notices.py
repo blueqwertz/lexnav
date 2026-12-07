@@ -1,4 +1,4 @@
-"""Collect the licences of everything LexNav ships into THIRD_PARTY_NOTICES.txt (launch plan 1.5).
+"""Collect the licences of everything LexNav ships into THIRD_PARTY_NOTICES.txt.
 
     uv run python scripts/third_party_notices.py            # after `pnpm build` in apps/desktop
     uv run --extra web python scripts/third_party_notices.py --web  # web build

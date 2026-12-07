@@ -1,4 +1,4 @@
-"""shrinkwrap.legal is paused (launch plan 1.1, E9): without RIS_NAVIGATOR_SHRINKWRAP=1 the core
+"""shrinkwrap.legal is paused: without RIS_NAVIGATOR_SHRINKWRAP=1 the core
 must never send a request to api.shrinkwrap.legal – not for summaries, not for law lookup."""
 
 import httpx

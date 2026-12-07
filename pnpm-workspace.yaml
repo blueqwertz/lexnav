@@ -1,4 +1,4 @@
-# TypeScript packages of the core migration (launch plan phase K, docs/TS-CORE.md).
+# TypeScript packages of the core migration (docs/TS-CORE.md).
 # apps/desktop keeps its own lockfile until it uses packages/core (K.5).
 packages:
   - packages/core

@@ -1211,7 +1211,7 @@ const ext = (url: string) => (e: React.MouseEvent) => {
   void host().openExternal(url)
 }
 
-/** Data sources with their attribution (launch plan 1.3) – About and Settings. */
+/** Data sources with their attribution – About and Settings. */
 export function SourceList() {
   return (
     <ul className="space-y-2 text-xs">

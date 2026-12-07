@@ -1,4 +1,4 @@
-"""Record the golden cases of the bridge protocol (launch plan K.1) into tests/fixtures/golden.
+"""Record the golden cases of the bridge protocol into tests/fixtures/golden.
 
     uv run --locked --extra web python scripts/golden.py            replay the stored upstream
                                                                     answers (no network), rewrite

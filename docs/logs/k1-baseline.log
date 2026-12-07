@@ -1,4 +1,4 @@
-# Ausgangsmessung Python-Kern (Launch-Plan K.1, docs/TS-CORE.md „Leistung messen“)
+# Ausgangsmessung Python-Kern (docs/TS-CORE.md „Leistung messen“)
 #
 # node packages/core/scripts/measure.ts --core py --runs 5 --scroll --desktop --log docs/logs/k1-baseline.log
 #

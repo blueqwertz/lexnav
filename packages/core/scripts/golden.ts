@@ -1,4 +1,4 @@
-// Golden cases against the TypeScript core (launch plan K.1, docs/TS-CORE.md):
+// Golden cases against the TypeScript core (docs/TS-CORE.md):
 //
 //   pnpm golden                       all cases; exit 1 if one is red
 //   pnpm golden --allow-red           report only (CI until K.4: the ops are not ported yet)

@@ -417,7 +417,7 @@ export interface SummarySection {
   items: string[] | null
 }
 
-/** Export format of the user's data (launch plan 4.5), format "lexnav-userdata" version 1. */
+/** Export format of the user's data, format "lexnav-userdata" version 1. */
 export interface UserData {
   format: 'lexnav-userdata'
   version: 1

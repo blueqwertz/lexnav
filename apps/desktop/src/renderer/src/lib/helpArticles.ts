@@ -1,6 +1,6 @@
-// Entwurf (LEX-60): fünf Anleitungen aus LAUNCH-PLAN 5.4. Sie beschreiben nur die Bedienung der App
+// Fünf Anleitungen. Sie beschreiben nur die Bedienung der App
 // und die Eingaben aus der README („Quick Search“). Es stehen bewusst keine Rechtsaussagen darin.
-// Fachliches Gegenlesen steht aus (LEX-21).
+// Fachliches Gegenlesen steht aus.
 export interface HelpArticle {
   slug: string
   title: string

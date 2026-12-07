@@ -1,5 +1,5 @@
-// Attribution of the data sources and the "unofficial / no legal advice" notice (launch plan
-// 1.3). One place for About, Settings → Datenquellen, the first-start dialog and the status bar.
+// Attribution of the data sources and the "unofficial / no legal advice" notice.
+// One place for About, Settings → Datenquellen, the first-start dialog and the status bar.
 
 import { PRODUCT } from './brand'
 

@@ -1,4 +1,4 @@
-"""The one User-Agent of every request the core sends (launch plan 1.4).
+"""The one User-Agent of every request the core sends.
 
 Honest and identifiable instead of a browser string: product, version, and a page that explains
 what the app does and how to reach the maker (https://lexnav.at/bot, built in phase 5).

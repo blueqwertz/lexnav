@@ -1,4 +1,4 @@
-"""The golden cases (launch plan K.1): typical requests for every op of ``Bridge.OPS``.
+"""The golden cases: typical requests for every op of ``Bridge.OPS``.
 
 Recorded with ``uv run --locked --extra web python scripts/golden.py`` into
 tests/fixtures/golden/<name>.json (see tests/golden_harness.py for the format). The laws are

@@ -1,4 +1,4 @@
-"""Launch plan 1.5: the licence check of scripts/third_party_notices.py."""
+"""The licence check of scripts/third_party_notices.py."""
 
 import importlib.util
 from pathlib import Path
