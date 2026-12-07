@@ -72,7 +72,7 @@ export function TitleBar() {
         <span className="flex-1 truncate text-left">Suchen …</span>
         <Shortcut hint={shortcutHint('quickSearch', platform)} className="-mr-0.5" />
       </Button>
-      <div className="mx-2 flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+      <div className="mx-2 flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-sm">
         {p.fassung && <Pill variant="outline">Fassung vom {germanDate(p.fassung)}</Pill>}
         {p.viewBadge && <Pill variant="secondary">{p.viewBadge}</Pill>}
         {watchChanged > 0 && (
@@ -84,14 +84,14 @@ export function TitleBar() {
         {d ? (
           <Breadcrumb className="min-w-0">
             <BreadcrumbList className="flex-nowrap">
-              <BreadcrumbItem className={cn('shrink-0', !d.heading && 'shrink')}>
-                <BreadcrumbPage className={cn('font-medium', d.heading && 'text-muted-foreground')}>{d.title}</BreadcrumbPage>
+              <BreadcrumbItem className={cn('shrink-0', !d.heading && 'min-w-0 shrink')}>
+                <BreadcrumbPage className={cn('truncate font-medium', d.heading && 'text-muted-foreground')}>{d.title}</BreadcrumbPage>
               </BreadcrumbItem>
               {d.heading && (
                 <>
                   <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage className="font-medium">{d.heading}</BreadcrumbPage>
+                  <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage className="truncate font-medium">{d.heading}</BreadcrumbPage>
                   </BreadcrumbItem>
                 </>
               )}

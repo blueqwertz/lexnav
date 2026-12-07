@@ -1119,7 +1119,7 @@ function Settings({ id }: { id: number }) {
   return (
     <Shell id={id} title="Einstellungen" className="max-w-xl" hints={desktop ? 'gespeichert in ris.db – gilt auch für die TUI (Theme, Vergleich, Start mit Suche)' : undefined}>
       <Header>Einstellungen</Header>
-      <ScrollArea className="max-h-[calc(100dvh-9rem)] min-h-0">
+      <ScrollArea className="max-h-[calc(100dvh-9rem)] min-h-0 [&_[data-radix-scroll-area-viewport]>div]:!block">
         <FieldGroup className="min-w-0 gap-0 divide-y px-4 py-1">
         <SettingRow label="Darstellung">
           <ToggleGroup type="single" variant="outline" size="sm" value={theme} onValueChange={(v) => v && setMode(v as 'light' | 'dark' | 'auto', false)}>
