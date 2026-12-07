@@ -18,3 +18,15 @@ apps/desktop/build/THIRD_PARTY_NOTICES.txt
 
 ops/*.env
 ops/*.env.lock
+*.tsbuildinfo
+
+# Private planning notes: kept locally, never published
+docs/PRICING.md
+docs/LAUNCH-PLAN.md
+docs/LANDING.md
+docs/PAPERCLIP.md
+docs/marketing/POSITIONING.md
+docs/legal/MAILS.md
+docs/legal/README.md
+docs/private/
+.handoff/
