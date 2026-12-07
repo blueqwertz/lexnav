@@ -8,6 +8,6 @@ any other project space.
 
 Report unacceptable behaviour privately to the maintainer through
 [GitHub's private contact options](https://github.com/blueqwertz) or a
-[private security advisory](https://github.com/blueqwertz/ris-navigator/security/advisories/new)
+[private security advisory](https://github.com/blueqwertz/lexnav/security/advisories/new)
 if no other channel fits. Reports are handled confidentially, and the maintainer may remove
 contributions or block participants who violate this code.

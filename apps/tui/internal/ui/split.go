@@ -8,7 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/blueqwertz/ris-navigator/apps/tui/internal/rpc"
+	"github.com/blueqwertz/lexnav/apps/tui/internal/rpc"
 )
 
 // Split view (`t`): two readers side by side, each with its own document, cursor, scroll,

@@ -7,7 +7,7 @@ Only the latest release and the `main` branch receive security fixes.
 ## Reporting a vulnerability
 
 Please do **not** open a public issue. Report vulnerabilities privately through
-[GitHub security advisories](https://github.com/blueqwertz/ris-navigator/security/advisories/new).
+[GitHub security advisories](https://github.com/blueqwertz/lexnav/security/advisories/new).
 Include the affected component (core, web server, desktop app, TUI), steps to reproduce and the
 impact you expect. You will get an answer within a week.
 

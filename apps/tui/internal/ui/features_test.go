@@ -3,7 +3,7 @@ package ui
 import (
 	"fmt"
 
-	"github.com/blueqwertz/ris-navigator/apps/tui/internal/rpc"
+	"github.com/blueqwertz/lexnav/apps/tui/internal/rpc"
 	"strings"
 	"testing"
 

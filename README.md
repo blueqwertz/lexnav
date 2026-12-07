@@ -6,7 +6,7 @@
 
 **Austrian law at your fingertips. Type it, read it.**
 
-[![CI](https://github.com/blueqwertz/ris-navigator/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/blueqwertz/ris-navigator/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+[![CI](https://github.com/blueqwertz/lexnav/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/blueqwertz/lexnav/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab.svg)
 ![Node 24](https://img.shields.io/badge/node-24-5fa04e.svg)
@@ -95,7 +95,7 @@ You need [uv](https://docs.astral.sh/uv/) and Python 3.12, plus Node 24 with pnp
 desktop and web apps, or Go 1.26 for the terminal app.
 
 ```bash
-git clone https://github.com/blueqwertz/ris-navigator.git lexnav
+git clone https://github.com/blueqwertz/lexnav.git
 cd lexnav
 uv sync --extra web
 ```

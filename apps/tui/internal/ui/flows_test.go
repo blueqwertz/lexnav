@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/blueqwertz/ris-navigator/apps/tui/internal/rpc"
+	"github.com/blueqwertz/lexnav/apps/tui/internal/rpc"
 )
 
 func openStPO(t *testing.T, f *fake, a *App, sec string) {

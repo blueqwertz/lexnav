@@ -10,7 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/blueqwertz/ris-navigator/apps/tui/internal/rpc"
+	"github.com/blueqwertz/lexnav/apps/tui/internal/rpc"
 )
 
 // fake is an in-memory bridge: handlers per op, every call recorded.

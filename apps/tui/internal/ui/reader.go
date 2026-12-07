@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/blueqwertz/ris-navigator/apps/tui/internal/rpc"
+	"github.com/blueqwertz/lexnav/apps/tui/internal/rpc"
 )
 
 // Part is one document in the reading stream (a § of a law, or a single document).

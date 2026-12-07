@@ -1,4 +1,4 @@
-module github.com/blueqwertz/ris-navigator/apps/tui
+module github.com/blueqwertz/lexnav/apps/tui
 
 go 1.26.0
 
