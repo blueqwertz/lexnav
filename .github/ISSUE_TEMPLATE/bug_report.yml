@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options: [Desktop, Web, Terminal (TUI)]
+    validations:
+      required: true
+  - type: input
+    id: input
+    attributes:
+      label: Search input
+      description: The exact Quick Search input, if the bug is about search (e.g. `879 abgb`).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown under "Über LexNav".

@@ -1,0 +1,18 @@
+name: Quick Search pattern
+description: A citation or input that LexNav should understand
+labels: [quick-search]
+body:
+  - type: input
+    id: input
+    attributes:
+      label: Input
+      placeholder: e.g. "§ 1295 ff ABGB" or "RV/7100123/2024"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected document
+      description: Which document should open? A link to the source helps.
+    validations:
+      required: true

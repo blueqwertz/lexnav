@@ -8,7 +8,7 @@ sie an. Setzen: `python scripts/set-version.py X.Y.Z` schreibt auch `pyproject.t
 `tests/test_version.py` schlägt bei jeder Abweichung an und prüft, dass `CHANGELOG.md` die
 Version enthält.
 
-**Ablauf:** `CHANGELOG.md` ergänzen (`[Unveröffentlicht]` → `[X.Y.Z] – Datum`), Version setzen,
+**Ablauf:** `CHANGELOG.md` ergänzen (`[Unreleased]` → `[X.Y.Z] – Datum`), Version setzen,
 Tests, Commit, Tag `vX.Y.Z` pushen. Der Workflow `.github/workflows/release.yml` prüft Tag = Version,
 läuft Python-/Desktop-Tests und Typprüfung, baut das Web-Bundle samt `drittlizenzen`
 (THIRD_PARTY_NOTICES) und hängt `lexnav-web-vX.Y.Z.tar.gz`, `CHANGELOG.md`, `drittlizenzen` und
