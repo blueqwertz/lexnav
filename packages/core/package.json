@@ -2,7 +2,7 @@
   "name": "@lexnav/core",
   "version": "0.3.1",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "description": "LexNav-Kern in TypeScript (Phase K, docs/TS-CORE.md) – ersetzt packages/ris_core nach K.8",
   "type": "module",
   "engines": {
