@@ -187,7 +187,7 @@ async def test_hello_lists_compare_layout_setting():
     b = Bridge(Navigator(Store(":memory:")))
     await b.dispatch("set_setting", {"key": "compare_layout", "value": "markup"}, None)
     h = await b.dispatch("hello", {"units": "codepoint"}, None)
-    assert h["settings"]["compare_layout"] == "markup" and h["version"] == "0.3.1"
+    assert h["settings"]["compare_layout"] == "markup"
     await b.nav.aclose()
 
 

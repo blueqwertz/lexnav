@@ -26,6 +26,11 @@ Nach erfolgreichem Tag-Workflow einen GitHub-Release für den bestehenden Tag er
 beide Dateien mit eindeutigen Namen samt Version und `mac-arm64` anhängen. Die Desktop-App
 ist ad hoc signiert. Developer-ID-Signierung und Apple-Notarisierung stehen noch aus.
 
+Der Tag-Workflow baut auch die Windows-x64-EXEs und prüft den Start nach der Installation
+sowie den Start der portablen App. Beide Dateien aus dem Workflow-Artefakt
+`lexnav-windows-vX.Y.Z` herunterladen und zum selben GitHub-Release hinzufügen. Lokal baut
+`pnpm dist --win --x64 --publish never` beide Varianten aus `apps/desktop` auf Windows.
+
 ## Prüfung ohne Tag
 
 - Syntax: `uvx --from actionlint-py actionlint .github/workflows/release.yml` (actionlint 1.7.12, ohne Befund).

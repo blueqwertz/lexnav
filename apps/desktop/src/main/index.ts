@@ -15,7 +15,11 @@ import { OLD_PRODUCT, PRODUCT } from '@shared/brand'
 const platform: Platform = process.platform === 'darwin' ? 'mac' : 'other'
 app.setName(PRODUCT)
 const SMOKE = process.env.RIS_DESKTOP_SMOKE ?? ''
+const portableDir = process.platform === 'win32' && process.env.PORTABLE_EXECUTABLE_DIR
+const portableData = portableDir ? join(portableDir, 'LexNav-data') : undefined
+if (portableData) process.env.RIS_NAVIGATOR_DB ||= join(portableData, 'ris.db')
 if (SMOKE) app.setPath('userData', resolve(SMOKE, 'profile'))
+else if (portableData) app.setPath('userData', join(portableData, 'profile'))
 else migrateUserData()
 if (SMOKE) app.disableHardwareAcceleration() // headless check on the vps: software rendering offscreen
 

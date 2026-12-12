@@ -24,4 +24,8 @@ linux:
   target: [AppImage]
   category: Office
 win:
-  target: [nsis]
+  target: [nsis, portable]
+nsis:
+  artifactName: ${productName}-${version}-win-${arch}-setup.${ext}
+portable:
+  artifactName: ${productName}-${version}-win-${arch}-portable.${ext}

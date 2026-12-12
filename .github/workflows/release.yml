@@ -1,7 +1,6 @@
 name: LexNav Release (build and check only)
 
-# Tags v*: tests, web build, THIRD_PARTY_NOTICES, artifacts. No signing, no notarizing,
-# no publishing, no secrets. Attaches the files to the workflow run only.
+# Tags v*: tests, web build and Windows downloads. Attach the builds to the workflow run.
 on:
   push:
     tags: ['v*']
@@ -62,4 +61,63 @@ jobs:
         with:
           name: lexnav-${{ github.ref_name }}
           path: release/
+          if-no-files-found: error
+
+  windows-build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install build dependencies
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm -C apps/desktop install --frozen-lockfile
+      - name: Build Windows installer and portable executable
+        working-directory: apps/desktop
+        run: pnpm dist --win --x64 --publish never
+      - name: Check installer and portable app startup
+        timeout-minutes: 5
+        working-directory: apps/desktop
+        run: |
+          $null = New-Item -ItemType Directory -Force .tmp
+          $scratch = (Resolve-Path (& 'C:/Program Files/Git/bin/bash.exe' -c 'mktemp -d -p .tmp/')).Path
+          try {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+            $prefix = "LexNav-$version-win-x64"
+            $installed = Join-Path $scratch 'installed'
+            $installer = Start-Process "dist/$prefix-setup.exe" -ArgumentList '/S', "/D=$installed" -PassThru -Wait
+            if ($installer.ExitCode -ne 0) { throw "Installer exit code $($installer.ExitCode)" }
+
+            $env:RIS_NAVIGATOR_AI = 'off'
+            $env:RIS_DESKTOP_SMOKE_WAIT = '1000'
+            $env:RIS_DESKTOP_SMOKE = Join-Path $scratch 'installer-smoke'
+            $env:RIS_NAVIGATOR_DB = Join-Path $scratch 'installed.db'
+            $app = Start-Process "$installed/LexNav.exe" -PassThru -Wait
+            if ($app.ExitCode -ne 0 -or !(Test-Path "$env:RIS_DESKTOP_SMOKE/step-0.png") -or !(Test-Path $env:RIS_NAVIGATOR_DB)) {
+              throw 'Installed app did not start with the bundled core'
+            }
+
+            Remove-Item Env:RIS_NAVIGATOR_DB
+            $portable = Join-Path $scratch "$prefix-portable.exe"
+            Copy-Item "dist/$prefix-portable.exe" $portable
+            $env:RIS_DESKTOP_SMOKE = Join-Path $scratch 'portable-smoke'
+            $app = Start-Process $portable -PassThru -Wait
+            if ($app.ExitCode -ne 0 -or !(Test-Path "$env:RIS_DESKTOP_SMOKE/step-0.png") -or !(Test-Path "$scratch/LexNav-data/ris.db")) {
+              throw 'Portable app did not start with a database next to the executable'
+            }
+          } finally {
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $scratch
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexnav-windows-${{ github.ref_name }}
+          path: |
+            apps/desktop/dist/LexNav-*-win-x64-setup.exe
+            apps/desktop/dist/LexNav-*-win-x64-portable.exe
           if-no-files-found: error

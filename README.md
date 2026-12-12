@@ -24,6 +24,9 @@ Open the DMG or extract the ZIP, then move `LexNav.app` to Applications.
 The build is ad-hoc signed. If Gatekeeper blocks the first launch, follow the steps under
 Privacy & Security in [Apple's guide to opening apps safely](https://support.apple.com/en-us/102445).
 
+For Windows x64, choose the setup EXE to install LexNav or the portable EXE to run it directly.
+Keep the portable EXE and its `LexNav-data` folder together to move your data with the app.
+
 For desktop development, install Node 24 and pnpm 11.25.0, then run:
 
 ```bash
