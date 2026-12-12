@@ -5,4 +5,4 @@ Change it only through `python scripts/set-version.py X.Y.Z`: that also updates 
 tests/test_version.py fails when a mirror drifts.
 """
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"

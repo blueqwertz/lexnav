@@ -16,8 +16,10 @@ extraResources:
 mac:
   category: public.app-category.productivity
   target: [dmg, zip]
-  # nicht signiert: beim ersten Start Rechtsklick → Öffnen
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  # The afterPack hook signs the bundle with a local ad-hoc identity.
   identity: null
+afterPack: scripts/sign-macos.cjs
 linux:
   target: [AppImage]
   category: Office

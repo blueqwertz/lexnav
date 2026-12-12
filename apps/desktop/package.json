@@ -1,7 +1,7 @@
 {
   "name": "ris-navigator-desktop",
   "productName": "LexNav",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "LexNav – österreichisches Recht schnell finden und lesen (Electron + React mit TypeScript-Kern)",
   "main": "./out/main/index.js",

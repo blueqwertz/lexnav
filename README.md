@@ -19,6 +19,11 @@ together. Highlights, projects and watchlists are stored locally.
 
 ## Run the desktop app
 
+Download the DMG or ZIP for an Apple silicon Mac from [GitHub Releases](https://github.com/blueqwertz/lexnav/releases/latest).
+Open the DMG or extract the ZIP, then move `LexNav.app` to Applications.
+The build is ad-hoc signed. If Gatekeeper blocks the first launch, follow the steps under
+Privacy & Security in [Apple's guide to opening apps safely](https://support.apple.com/en-us/102445).
+
 For desktop development, install Node 24 and pnpm 11.25.0, then run:
 
 ```bash

@@ -19,6 +19,7 @@ import { parse } from '../src/runtime/query.ts'
 import { pyJson, Store } from '../src/runtime/store.ts'
 import { tocEntry } from '../src/runtime/service.ts'
 import { decisionBlocks, genericBlocks, lawBlocks } from '../src/runtime/xmlparse.ts'
+import metadata from '../package.json' with { type: 'json' }
 import { caller } from './core-caller.ts'
 
 const G = JSON.parse(gunzipSync(readFileSync(join(__dirname, 'golden', 'core-golden.json.gz'))).toString('utf8'))
@@ -252,11 +253,15 @@ describe('replayed scenario: same ops, same answers, same results', () => {
         step.result.doc.reference = (got as any)?.doc?.reference
         step.result.doc.citation = (got as any)?.doc?.citation
       }
+      // The recording predates the current release. Check its versioned fields against package metadata.
+      let expected = step.result
+      if (step.op === 'hello') expected = { ...expected, version: metadata.version }
+      if (step.op === 'data_export') expected = { ...expected, app: metadata.version }
       try {
-        expect(clean(got)).toEqual(clean(step.result))
+        expect(clean(got)).toEqual(clean(expected))
         expect(canon(events)).toEqual(canon(step.events))
       } catch (e) {
-        failures.push(`${where}:\n${String((e as Error).message).slice(0, 300)}\n${firstDiff(clean(got), clean(step.result))}`)
+        failures.push(`${where}:\n${String((e as Error).message).slice(0, 300)}\n${firstDiff(clean(got), clean(expected))}`)
       }
     }
     core.close()

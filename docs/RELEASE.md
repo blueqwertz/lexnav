@@ -14,12 +14,20 @@ läuft Python-/Desktop-Tests und Typprüfung, baut das Web-Bundle samt `drittliz
 (THIRD_PARTY_NOTICES) und hängt `lexnav-web-vX.Y.Z.tar.gz`, `CHANGELOG.md`, `drittlizenzen` und
 `SHA256SUMS` als Artefakt an den Lauf. Er braucht keine Secrets, signiert und veröffentlicht nichts.
 
-**Noch offen (nicht abgehakt):** Signieren/Notarisieren (Zertifikate), Desktop-Installer,
-Bridge-Binary, Veröffentlichung, Produktions-Rollout bei Tag.
+## Desktop-Release auf GitHub
+
+Auf einem Apple-Silicon-Mac aus dem Release-Commit bauen. Die Abhängigkeiten wie in der
+[README](../README.md#run-the-desktop-app) installieren, dann in `apps/desktop`
+`pnpm dist --mac --arm64 --publish never` ausführen. Die DMG- und ZIP-Dateien liegen in
+`apps/desktop/dist/`.
+
+Das ZIP entpacken, das DMG einbinden und jeweils die Version und den Start der App prüfen.
+Nach erfolgreichem Tag-Workflow einen GitHub-Release für den bestehenden Tag erstellen und
+beide Dateien mit eindeutigen Namen samt Version und `mac-arm64` anhängen. Die Desktop-App
+ist ad hoc signiert. Developer-ID-Signierung und Apple-Notarisierung stehen noch aus.
 
 ## Prüfung ohne Tag
 
 - Syntax: `uvx --from actionlint-py actionlint .github/workflows/release.yml` (actionlint 1.7.12, ohne Befund).
 - Trockenlauf der Schritte lokal mit `GITHUB_REF_NAME=v0.3.1`: Tag-Prüfung, `pnpm build:web`
   (erzeugt `drittlizenzen`), `tar` und `sha256sum` wie im Workflow.
-- Der echte Lauf auf GitHub entsteht erst mit einem `v*`-Tag und wurde noch nicht ausgelöst.
