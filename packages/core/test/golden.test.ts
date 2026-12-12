@@ -113,10 +113,8 @@ describe('runner', () => {
     expect(r.steps.map((s) => s.ok)).toEqual([false, true, false, true])
   })
 
-  it('the K.1 core answers every op with NotPorted (golden cases red as allowed)', async () => {
-    const r = await runCase(loadCase('protocol'), createCore, 2000)
-    expect(r.ok).toBe(false)
-    // only the envelope is green already: unknown op and unreadable line
-    expect(r.steps.filter((s) => s.ok).map((s) => s.ops)).toEqual([['nope'], []])
+  it('replays the protocol handshake and error replies against the TypeScript core', async () => {
+    const result = await runCase(loadCase('protocol'), createCore, 2000)
+    expect(result.steps.filter((step) => !step.ok)).toEqual([])
   })
 })

@@ -10,6 +10,8 @@ import type { ErrorMessage, RequestId, ServerMessage } from './wire.ts'
 export interface Endpoint {
   /** one line of the client (a JSON object; blank lines are ignored) */
   receive(line: string): void
+  /** One structured message from a host that already decoded it. */
+  receiveMessage(message: unknown): void
   /** abort every running request and wait until they have ended */
   close(): Promise<void>
 }
@@ -52,8 +54,8 @@ export function createEndpoint(dispatch: Dispatch, send: (msg: ServerMessage) =>
     const done = (async () => {
       // a cancel in the same chunk of lines comes before the op starts (as in Python)
       await Promise.resolve()
-      if (signal.aborted) return
       try {
+        if (signal.aborted) return
         const result = await dispatch(op, data, (event) => {
           if (!signal.aborted) send({ id, event })
         }, signal)
@@ -67,6 +69,25 @@ export function createEndpoint(dispatch: Dispatch, send: (msg: ServerMessage) =>
     running.set(key, { abort, done })
   }
 
+  function receiveMessage(msg: unknown): void {
+    if (typeof msg !== 'object' || msg === null || Array.isArray(msg)) {
+      send({ id: null, error: 'ungültige Anfrage: kein JSON-Objekt', error_type: 'ProtocolError' })
+      return
+    }
+    const req = msg as Record<string, unknown>
+    if ('cancel' in req) {
+      running.get(keyOf(req.cancel as RequestId))?.abort.abort()
+      return
+    }
+    const id = (req.id ?? null) as RequestId
+    if (running.has(keyOf(id))) {
+      send({ id, error: 'Anfrage-ID bereits aktiv', error_type: 'ProtocolError' })
+      return
+    }
+    const data = pyFalsy(req.data) ? {} : req.data
+    start(id, typeof req.op === 'string' ? req.op : '', data)
+  }
+
   return {
     receive(line) {
       const text = line.trim()
@@ -78,23 +99,9 @@ export function createEndpoint(dispatch: Dispatch, send: (msg: ServerMessage) =>
         send({ id: null, error: `ungültiges JSON: ${(err as Error).message}`, error_type: 'ProtocolError' })
         return
       }
-      if (typeof msg !== 'object' || msg === null || Array.isArray(msg)) {
-        send({ id: null, error: 'ungültige Anfrage: kein JSON-Objekt', error_type: 'ProtocolError' })
-        return
-      }
-      const req = msg as Record<string, unknown>
-      if ('cancel' in req) {
-        running.get(keyOf(req.cancel as RequestId))?.abort.abort()
-        return
-      }
-      const id = (req.id ?? null) as RequestId
-      if (running.has(keyOf(id))) {
-        send({ id, error: 'Anfrage-ID bereits aktiv', error_type: 'ProtocolError' })
-        return
-      }
-      const data = pyFalsy(req.data) ? {} : req.data
-      start(id, typeof req.op === 'string' ? req.op : '', data)
+      receiveMessage(msg)
     },
+    receiveMessage,
     async close() {
       const all = [...running.values()]
       for (const r of all) r.abort.abort()

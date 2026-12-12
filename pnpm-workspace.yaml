@@ -1,5 +1,5 @@
 # TypeScript packages of the core migration (docs/TS-CORE.md).
-# apps/desktop keeps its own lockfile until it uses packages/core (K.5).
+# apps/desktop keeps its own lockfile for the renderer and Electron toolchain.
 packages:
   - packages/core
 # pnpm ≥ 11: allowBuilds, pnpm 10: onlyBuiltDependencies (esbuild comes with vitest)

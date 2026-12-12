@@ -268,7 +268,7 @@ export function run(id: string): void {
     case 'bridgeRestart':
       void host().desktop?.restart().then((st) => {
         set({ bridge: st.alive ? null : st })
-        notify(st.alive ? 'Bridge neu gestartet' : `Bridge: ${st.error}`, st.alive ? 'info' : 'error')
+        notify(st.alive ? 'Kern neu gestartet' : `Kern: ${st.error}`, st.alive ? 'info' : 'error')
         if (st.alive) location.reload()
       })
       return

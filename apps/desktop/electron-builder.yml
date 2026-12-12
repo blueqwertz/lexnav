@@ -7,7 +7,7 @@ files:
   - out/**
   - package.json
 asarUnpack: []
-# licence texts: written by scripts/third_party_notices.py before packaging
+# licence texts: written by scripts/notices.mjs before packaging
 extraResources:
   - from: build/THIRD_PARTY_NOTICES.txt
     to: THIRD_PARTY_NOTICES.txt

@@ -45,7 +45,7 @@ function opsOf(step: GoldenCase['steps'][number]): string[] {
 export async function runCase(data: GoldenCase, makeCore: MakeCore, stepTimeout = STEP_TIMEOUT): Promise<CaseResult> {
   const cassette = createCassette(data.http)
   const clock = Date.parse(data.clock)
-  const core = makeCore({ fetch: cassette.fetch, clock: { now: () => clock }, env: { ...data.env } })
+  const core = makeCore({ fetch: cassette.fetch, clock: { now: () => clock }, env: { ...data.env, RIS_NAVIGATOR_DB: ':memory:' } })
   const out: Message[] = []
   let wake: () => void = () => {}
   const endpoint = createEndpoint(core.dispatch, (msg) => {
@@ -90,6 +90,7 @@ export async function runCase(data: GoldenCase, makeCore: MakeCore, stepTimeout 
     }
   } finally {
     await endpoint.close()
+    core.close?.()
   }
   return { name: data.name, ok: steps.every((s) => s.ok) && !cassette.unknown.length, steps, unknown: cassette.unknown }
 }

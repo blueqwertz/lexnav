@@ -134,7 +134,7 @@ export const COMMANDS: CommandDef[] = [
   { id: 'settings', title: 'Einstellungen …', group: 'App', mac: ['cmd+,'], other: ['ctrl+,'], global: true },
   { id: 'dataExport', title: 'Daten exportieren …', help: 'Markierungen, Projekte, Watchlist als JSON (Gerätewechsel)', group: 'App' },
   { id: 'dataImport', title: 'Daten importieren …', help: 'JSON-Export einlesen und zusammenführen', group: 'App' },
-  { id: 'bridgeRestart', title: 'Bridge neu starten', help: 'Python-Kern (ris_core.bridge) neu starten', group: 'App' },
+  { id: 'bridgeRestart', title: 'Kern neu starten', help: 'Eingebauten Kern neu starten', group: 'App' },
   { id: 'quit', title: 'Beenden', group: 'App', other: ['ctrl+q'], mac: ['cmd+q'], global: true }
 ]
 

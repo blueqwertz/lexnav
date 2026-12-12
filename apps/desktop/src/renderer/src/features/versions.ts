@@ -408,7 +408,7 @@ export function toggleCompareLayout(pid: number): void {
   const p = pane(pid)
   const c = p?.vview?.cmp
   if (!p || !c) return notify('s wechselt im Vergleich zwischen side-by-side und Markup – c vergleicht mit der geltenden Fassung', 'info')
-  if (!c.side) return notify('Side-by-side braucht eine neuere Bridge (uv sync) – Markup', 'warning')
+  if (!c.side) return notify('Für diese Fassung ist nur die Markup-Ansicht verfügbar', 'warning')
   const next = get().cmpLayout === 'markup' ? 'side' : 'markup'
   set({ cmpLayout: next })
   void rpc().call('set_setting', { key: 'compare_layout', value: next }).catch(() => {})

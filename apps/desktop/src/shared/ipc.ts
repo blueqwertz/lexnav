@@ -13,7 +13,6 @@ export const IPC = {
   theme: 'app:theme', // send 'dark' | 'light' | 'system'
   info: 'app:info', // invoke → AppInfo
   context: 'app:context', // renderer → main: state for menu checkmarks
-  chooseRepo: 'app:choose-repo',
   fetchPdf: 'app:fetch-pdf', // invoke url → ArrayBuffer (only ogd.ris.bka.gv.at)
   openNotices: 'app:open-notices', // open THIRD_PARTY_NOTICES.txt (bundled)
   saveFile: 'app:save-file', // invoke {name, content} → saved path | '' (export, plan 4.5)
@@ -23,8 +22,6 @@ export const IPC = {
 
 export interface BridgeStatus {
   alive: boolean
-  repo: string
-  repoFrom: string
   command: string
   error: string
   stderr: string
@@ -52,7 +49,6 @@ export interface RisApi {
   onBridgeDown(cb: (s: BridgeStatus) => void): () => void
   status(): Promise<BridgeStatus>
   restart(): Promise<BridgeStatus>
-  chooseRepo(): Promise<BridgeStatus>
   openExternal(url: string): Promise<boolean>
   copy(text: string): Promise<void>
   setTheme(mode: 'dark' | 'light' | 'system'): void

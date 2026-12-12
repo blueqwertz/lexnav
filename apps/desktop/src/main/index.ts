@@ -1,32 +1,32 @@
-// Electron main process: one window, the bridge as child process, IPC between renderer and
-// bridge (requests, streaming events, cancel), native menu, external links, clipboard.
+// Electron main process: one window, the core (TypeScript port of ris_core) in a worker thread,
+// IPC between renderer and core (requests, streaming events, cancel), native menu, external
+// links, clipboard. No Python, no repo: everything the app needs is inside it.
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, shell, type WebContents } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
-import { BridgeClient, BridgeError, Cancelled, bridgeCommand, type CallHandle } from './bridge'
+import { basename, dirname, join, resolve } from 'node:path'
+import { Cancelled, CoreClient, CoreError, type CallHandle } from './core-client'
 import { buildMenu } from './menu'
-import { argValue, isRepo, resolveRepo } from './repo'
 import { IPC, type AppInfo, type BridgeStatus } from '@shared/ipc'
 import type { Platform } from '@shared/keymap'
 import { OLD_PRODUCT, PRODUCT } from '@shared/brand'
 
 const platform: Platform = process.platform === 'darwin' ? 'mac' : 'other'
 app.setName(PRODUCT)
-migrateUserData()
 const SMOKE = process.env.RIS_DESKTOP_SMOKE ?? ''
+if (SMOKE) app.setPath('userData', resolve(SMOKE, 'profile'))
+else migrateUserData()
 if (SMOKE) app.disableHardwareAcceleration() // headless check on the vps: software rendering offscreen
 
 // ---------------------------------------------------------------------- persisted app state
 interface AppState {
-  repo?: string
   bounds?: { x?: number; y?: number; width: number; height: number; maximized?: boolean }
 }
 const statePath = () => join(app.getPath('userData'), 'desktop-state.json')
 
-/** Renamed app (RIS Navigator → LexNav): carry the window/repo state over from the old
- *  userData folder once. The database lives elsewhere (ris_core) and is not touched. */
+/** Renamed app (RIS Navigator → LexNav): carry the window state over from the old userData
+ *  folder once. The database lives elsewhere (~/.local/share/ris-navigator) and is not touched. */
 function migrateUserData(): void {
   try {
     const now = statePath()
@@ -56,61 +56,47 @@ function saveState(patch: Partial<AppState>): void {
   }
 }
 
-// ---------------------------------------------------------------------- bridge
-let bridge: BridgeClient | null = null
-let repoInfo = { repo: '', from: '' }
+// ---------------------------------------------------------------------- core
+let core: CoreClient | null = null
 let lastError = ''
-const calls = new Map<string, CallHandle>() // renderer request id → bridge request
+const calls = new Map<string, CallHandle>() // renderer request id → core request
 let win: BrowserWindow | null = null
-
-function bridgeOverride(): string {
-  return argValue(process.argv, 'bridge') || process.env.RIS_BRIDGE || ''
-}
+const CORE_COMMAND = 'eingebauter Kern (TypeScript, Worker-Thread)'
 
 function status(): BridgeStatus {
-  const cmd = bridgeCommand(repoInfo.repo, bridgeOverride())
   return {
-    alive: !!bridge?.alive,
-    repo: repoInfo.repo,
-    repoFrom: repoInfo.from,
-    command: [cmd.cmd, ...cmd.args].join(' '),
-    error: bridge?.dead?.message ?? lastError,
-    stderr: bridge?.stderr() ?? ''
+    alive: !!core?.alive,
+    command: CORE_COMMAND,
+    error: core?.dead?.message ?? lastError,
+    stderr: core?.stderr() ?? ''
   }
 }
 
-function startBridge(): void {
-  repoInfo = resolveRepo({
-    argv: process.argv,
-    env: process.env,
-    starts: [app.getAppPath(), dirname(process.execPath), process.cwd()],
-    remembered: loadState().repo
-  })
+function startCore(): void {
   lastError = ''
-  if (!repoInfo.repo && !bridgeOverride()) {
-    lastError =
-      'Repo nicht gefunden – --repo DIR oder RIS_NAVIGATOR_REPO setzen (Verzeichnis mit packages/ris_core) oder im Hinweis „Repo wählen …“'
-    bridge = null
-    return
-  }
-  const b = new BridgeClient(bridgeCommand(repoInfo.repo, bridgeOverride()))
-  b.onDown = (err) => {
-    if (bridge !== b) return
+  const c = new CoreClient(join(__dirname, 'core-worker.js'))
+  c.onDown = (err) => {
+    if (core !== c) return
     lastError = err.message
     win?.webContents.send(IPC.down, status())
   }
-  bridge = b
-  b.start()
+  core = c
+  c.start()
 }
 
-async function restartBridge(): Promise<BridgeStatus> {
-  const old = bridge
-  bridge = null
-  for (const [, h] of calls) h.cancel()
-  calls.clear()
-  if (old) await old.close(1500).catch(() => {})
-  startBridge()
-  return status()
+let restart: Promise<BridgeStatus> | undefined
+
+function restartCore(): Promise<BridgeStatus> {
+  restart ??= (async () => {
+    const old = core
+    core = null
+    for (const h of calls.values()) h.cancel()
+    calls.clear()
+    await old?.close(1500)
+    if (!quitting) startCore()
+    return status()
+  })().finally(() => { restart = undefined })
+  return restart
 }
 
 function sendTo(wc: WebContents, channel: string, ...args: unknown[]): void {
@@ -118,18 +104,18 @@ function sendTo(wc: WebContents, channel: string, ...args: unknown[]): void {
 }
 
 ipcMain.handle(IPC.call, async (ev, req: { rid: string; op: string; data: unknown }) => {
-  if (!bridge) throw new Error(JSON.stringify({ message: lastError || 'Bridge nicht gestartet', type: 'BridgeDown' }))
-  const h = bridge.request(req.op, req.data, (event) => sendTo(ev.sender, IPC.event, req.rid, event))
+  if (!core) throw new Error(JSON.stringify({ message: lastError || 'Kern nicht gestartet', type: 'BridgeDown' }))
+  const h = core.request(req.op, req.data, (event) => sendTo(ev.sender, IPC.event, req.rid, event))
   calls.set(req.rid, h)
   try {
     return await h.result
   } catch (e) {
     const err = e as Error
-    const type = e instanceof BridgeError ? e.type : e instanceof Cancelled ? 'Cancelled' : err.name
+    const type = e instanceof CoreError ? e.type : e instanceof Cancelled ? 'Cancelled' : err.name
     // ipcMain.handle only transports the message: encode type + message as JSON
     throw new Error(JSON.stringify({ message: err.message, type }))
   } finally {
-    calls.delete(req.rid)
+    if (calls.get(req.rid) === h) calls.delete(req.rid)
   }
 })
 
@@ -140,24 +126,7 @@ ipcMain.on(IPC.cancel, (_ev, rid: string) => {
 
 ipcMain.handle(IPC.status, () => status())
 ipcMain.on(IPC.quit, () => app.quit())
-ipcMain.handle(IPC.restart, () => restartBridge())
-ipcMain.handle(IPC.chooseRepo, async () => {
-  const r = await dialog.showOpenDialog(win!, {
-    title: 'Repo wählen (Ordner mit packages/ris_core)',
-    properties: ['openDirectory']
-  })
-  const dir = r.filePaths[0]
-  if (!r.canceled && dir) {
-    if (!isRepo(dir)) {
-      await dialog.showMessageBox(win!, { type: 'warning', message: 'Kein passendes Repo', detail: `${dir} enthält kein packages/ris_core.` })
-      return status()
-    }
-    saveState({ repo: dir })
-    return restartBridge()
-  }
-  return status()
-})
-
+ipcMain.handle(IPC.restart, () => restartCore())
 ipcMain.handle(IPC.openNotices, async () => {
   // packaged: <resources>/THIRD_PARTY_NOTICES.txt (extraResources); dev: written by scripts/third-party-notices
   const file = app.isPackaged ? join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt') : join(app.getAppPath(), 'build', 'THIRD_PARTY_NOTICES.txt')
@@ -307,7 +276,7 @@ function smoke(w: BrowserWindow): void {
 }
 
 app.whenReady().then(() => {
-  startBridge()
+  startCore()
   if (!SMOKE) setMenu()
   createWindow()
   app.on('activate', () => {
@@ -321,9 +290,9 @@ app.on('window-all-closed', () => {
 
 let quitting = false
 app.on('before-quit', (e) => {
-  if (quitting || !bridge) return
+  if (quitting || (!core && !restart)) return
   e.preventDefault()
   quitting = true
-  void bridge.close(2000).finally(() => app.quit())
+  void Promise.resolve(restart ?? core?.close(2000)).finally(() => app.quit())
 })
 

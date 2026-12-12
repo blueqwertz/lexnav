@@ -3,7 +3,7 @@
   "version": "0.3.1",
   "private": true,
   "license": "MIT",
-  "description": "LexNav-Kern in TypeScript (Phase K, docs/TS-CORE.md) – ersetzt packages/ris_core nach K.8",
+  "description": "LexNav-Kern in TypeScript (Phase K, docs/TS-CORE.md) \u2013 ersetzt packages/ris_core nach K.8",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -18,11 +18,16 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "golden": "node scripts/golden.ts"
+    "golden": "node scripts/golden.ts",
+    "smoke": "RIS_SMOKE=1 vitest run test/smoke.test.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
     "typescript": "5.9.3",
     "vitest": "3.2.7"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "0.9.12",
+    "entities": "6.0.1"
   }
 }

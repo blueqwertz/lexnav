@@ -2,12 +2,12 @@
 
 Abnahmekriterium für die Desktop-App (`apps/desktop`, Electron + React + shadcn/ui), gleiche
 Gliederung wie [TUI-PARITY.md](TUI-PARITY.md). Referenz bleibt die Go-TUI (`apps/tui`); beide
-sprechen dieselbe Bridge (`python -m ris_core.bridge`) und teilen `ris.db` und die Settings
+verwenden dasselbe Protokoll und teilen `ris.db` und die Settings
 (`theme`, `split`, `compare_layout`, `ris_width`, `start_search`, `pos:*`).
 
 Legende: `[x]` umgesetzt und auf der vps geprüft – vitest (Fake-Bridge wie `fake_test.go`,
-`test/flows.test.ts`), Smoke gegen die echte Bridge (`pnpm smoke`) bzw. headless Electron-Lauf
-mit echter Bridge, gescripteten Schritten und Screenshots (`test/smoke-electron.sh`) ·
+`test/flows.test.ts`), Smoke gegen die Datenquellen (`pnpm smoke`) bzw. headless Electron-Lauf
+mit eingebautem TypeScript-Kern, gescripteten Schritten und Screenshots (`test/smoke-electron.sh`) ·
 `[~]` umgesetzt, aber nur am Mac mit echter GUI prüfbar (Maus, Tastatur-Feeling, Optik, Menü,
 Zwischenablage, Browser) · `[ ]` offen · `[–]` bewusst anders/entfallen (Begründung dabei).
 
@@ -29,8 +29,7 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
       `⌘Q` / `Strg+Q` / Menü beenden. Die Ansicht (Split) wird laufend gespeichert, nicht erst beim Beenden.
 - [–] Layout 80×24 … breit – ersetzt durch frei ziehbare Spalten (Seitenleiste · TOC · Reader ·
       rechte Leiste, `Resizable`, Breiten gemerkt), Fenster mindestens 720×480
-- [x] Bridge-Fehler (startet nicht / stirbt / Repo fehlt) → Hinweisfläche mit letzter stderr-Zeile,
-      Repo, Befehl, „Neu starten“, „Repo wählen …“ (`test/bridge-client.test.ts`)
+- [x] Der eingebaute Kern meldet Start- und Laufzeitfehler. „Neu starten“ lädt den Kern erneut.
 - [~] Native Menüleiste (Datei/Bearbeiten/Ansicht/Gehe zu/Fenster/Hilfe) aus der Keymap; Template
       baut auf der vps (`[smoke menu]`), Anzeige/Häkchen/Accelerators nur am Mac prüfbar
 - [~] macOS-Titelleiste `hiddenInset` (Ampel links, Leiste ziehbar)
@@ -133,7 +132,7 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
 - [x] `Strg+G` (⌘L) Sprung zu Bestimmung: `1295`, `§ 5a`, `Art. 7`, Wort der Überschrift (`session_find`, beim Tippen)
 - [x] `Strg+F`/`⌘F` durchsucht das **ganze** Gesetz/Dokument (auch ungeladene Teile): Bezeichnungen,
       Überschriften, Text; Treffer gruppenweise während der Suche, Typspalte vom Kern (§ · Art. · Anl. ·
-      Rz · Rn · Gliederung · Überschrift · Text) (`test/smoke.test.ts` gegen die echte Bridge)
+      Rz · Rn · Gliederung · Überschrift · Text) (`pnpm smoke` gegen RIS)
 - [x] Suchleiste unten in der Seite (Reader bleibt sichtbar): Enter springt zum ersten Treffer
       **hinter dem Cursor** (Umlauf mit Hinweis); danach `n`/↓/Enter bzw. `p`/↑/Shift+Enter; Zähler
       „3/17“ in Leiste, Titelleiste, Seitentitel; Cursor, TOC, Titelleiste folgen; Esc beendet, Cursor

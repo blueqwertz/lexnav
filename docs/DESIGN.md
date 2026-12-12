@@ -1,7 +1,8 @@
 # ris-navigator – Design
 
 Schneller Laptop-Zugang zum österreichischen RIS (OGD-API v2.6): Gesetze, Entscheidungen,
-BGBl, Regierungsvorlagen. Terminal-App (TUI) und Desktop-App (Electron) auf einem Python-Kern.
+BGBl, Regierungsvorlagen. Die Terminal- und Web-App verwenden den Python-Kern. Die
+Electron-App bündelt den TypeScript-Kern.
 
 ## Repo-Layout (uv-Workspace)
 
@@ -22,7 +23,8 @@ packages/ris_core/      # gemeinsame Logik, keine UI
   service.py            # Fassade: resolve(), open_law(), prefetch, …
   history.py            # Änderungs-BGBl je §, Fassungen, Diff, Stichtag, Judikatur zum §, Watchlist
   bridge.py             # JSON-RPC über stdin/stdout für die Frontends (python -m ris_core.bridge)
-apps/desktop/           # Desktop-App: Electron (main: Bridge-Prozess, IPC, Menü) + React/shadcn (renderer)
+packages/core/         # TypeScript-Kern und gemeinsame Protokolltypen
+apps/desktop/           # Desktop-App: Electron (main, Worker, IPC, Menü) + React/shadcn (renderer)
 apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Binary ris
   cmd/ris               # Start: Repo finden, Bridge starten, Programm laufen lassen
   internal/rpc          # Bridge-Client (Prozess, Requests, Events, Cancel) + Datentypen
@@ -61,13 +63,15 @@ apps/tui/               # Terminal-App in Go (Bubble Tea v2, Lip Gloss v2), Bina
 ### Desktop-App (`apps/desktop`)
 
 ```
- renderer (React)  ──invoke/send──▶  preload (contextBridge)  ──IPC──▶  main  ──stdin──▶  bridge
-   Rpc: rid, Events, Abort/Timeout   ◀── bridge:event {rid, event} ──   BridgeClient  ◀─stdout──
+ renderer (React)  ──invoke/send──▶  preload (contextBridge)  ──IPC──▶  main ──Worker-Nachrichten──▶ TypeScript-Kern
+   Rpc: rid, Events, Abort/Timeout   ◀── bridge:event {rid, event} ──   CoreClient
 ```
 
-* **Main** (`src/main`): `BridgeClient` (wie `rpc/client.go`: Request-IDs, Events, `{"cancel"}`,
-  letzte stderr-Zeile beim Absturz), Repo-Auflösung wie die TUI, natives Menü aus der Keymap,
-  externe Links nur im Browser. Kein eigener Kern: alles Fachliche bleibt in `ris_core`.
+* **Main** (`src/main`): `CoreClient` leitet IPC-Anfragen, Ereignisse und Abbrüche an
+  den Worker weiter. Ein beendeter Worker weist ausstehende Anfragen zurück. Das native Menü
+  kommt aus der Keymap; externe Links öffnen im Browser.
+* **Worker:** `packages/core` verarbeitet das gemeinsame Protokoll, greift auf die Quellen zu
+  und liest und schreibt die bisherige `ris.db` über `node:sqlite`.
 * **Renderer** (`src/renderer/src`): ein zustand-Store mit 1–2 `Pane`s (wie `pane` in der TUI:
   Sitzung/Einzeldokument, geladene Teile, Cursor, Fassungsansicht, Strg+F, Ladezähler). Jede
   Aktion bekommt die Pane-ID; Antworten gehen an diese Pane (`updatePane` ist ein No-op für eine

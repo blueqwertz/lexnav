@@ -2,8 +2,8 @@
 // (sessions, loaded documents, offset unit, …) lives in its context, nothing in module
 // variables, so the core can run in many serverless instances later (E17, docs/TS-CORE.md).
 //
-// K.1: only the frame. The ops follow in K.2–K.4; until then every op answers NotPorted.
 
+import { Core as RuntimeCore, errorReply } from './runtime/core.ts'
 import { isOp, type Op, type OpData, type OpEvent, type OpResult } from './protocol/ops.ts'
 import type { ErrorType } from './protocol/wire.ts'
 
@@ -57,16 +57,24 @@ export function createDispatch<C>(ctx: C, ops: Partial<OpTable<C>>): Dispatch {
   }
 }
 
-export interface Connection {
-  env: CoreEnv
-}
-
 export interface Core {
   dispatch: Dispatch
+  close?(): void
 }
 
 /** One connection to the core (desktop window, TUI process, WebSocket). */
 export function createCore(env: CoreEnv): Core {
-  const ctx: Connection = { env }
-  return { dispatch: createDispatch(ctx, {}) }
+  const runtime = new RuntimeCore(undefined, { env: env.env, fetch: env.fetch, clock: () => env.clock.now() })
+  return {
+    async dispatch(op, data, emit, signal) {
+      try {
+        signal.throwIfAborted()
+        return await runtime.dispatch(op, data, { emit, signal })
+      } catch (error) {
+        const reply = errorReply(error)
+        throw new CoreError(reply.error, reply.error_type, reply.source)
+      }
+    },
+    close: () => runtime.close()
+  }
 }

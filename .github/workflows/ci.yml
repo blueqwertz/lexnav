@@ -48,8 +48,8 @@ jobs:
         run: |
           pnpm --filter @lexnav/core typecheck
           pnpm --filter @lexnav/core test
-      - name: Golden cases against the TypeScript core (red allowed until K.4)
-        run: pnpm golden --allow-red
+      - name: Golden cases against the TypeScript core
+        run: pnpm golden
       - name: Install renderer dependencies
         working-directory: apps/desktop
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -61,6 +61,9 @@ jobs:
         run: |
           pnpm test
           pnpm test:renderer
+      - name: Build the desktop app
+        working-directory: apps/desktop
+        run: pnpm build
       - name: Build the web app
         working-directory: apps/desktop
         run: pnpm build:web

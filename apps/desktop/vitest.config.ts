@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     exclude: rendererHost
-      ? [...configDefaults.exclude, 'test/{bridge-client,repo,smoke}.test.ts']
+      ? configDefaults.exclude
       : configDefaults.exclude,
     environment: rendererHost ? 'jsdom' : 'node',
     setupFiles: rendererHost ? ['test/setup-host.ts'] : [],

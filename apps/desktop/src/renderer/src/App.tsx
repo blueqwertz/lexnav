@@ -1,6 +1,6 @@
 import { NOTICE_SETTING, NOTICE_VERSION } from '@shared/legal'
 import { useEffect, useState } from 'react'
-import { AlertTriangle, FolderSearch, RefreshCw } from 'lucide-react'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Toaster } from './components/ui/sonner'
 import { TooltipProvider } from './components/ui/tooltip'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './components/ui/resizable'
@@ -83,7 +83,7 @@ async function start(): Promise<void> {
     if (desktop) {
       const st = await desktop.status()
       set({ bridge: { ...st, error: st.error || errText(e) } })
-      notify(`${errText(e)} – läuft \`uv sync\` im Repo?`, 'error', 'Bridge nicht erreichbar')
+      notify(errText(e), 'error', 'Kern nicht erreichbar')
     } else if (!(e instanceof RpcError && e.type === 'BridgeDown')) {
       notify(errText(e), 'error', 'LexNav-Server antwortet nicht')
     }
@@ -176,7 +176,7 @@ export function App() {
     const offCmd = desktop?.onCommand(runFromMenu)
     const offDown = desktop?.onBridgeDown((st) => {
       set({ bridge: st })
-      notify(st.error, 'error', 'Bridge nicht erreichbar')
+      notify(st.error, 'error', 'Kern nicht erreichbar')
     })
     const offConnection = host().onConnection?.((state) => {
       setConnection(state)
@@ -301,8 +301,8 @@ function BridgeDown() {
     <div className="flex h-full items-center justify-center p-8">
       <Card className="w-full max-w-xl">
         <CardHeader>
-          <CardTitle>Bridge nicht erreichbar</CardTitle>
-          <CardDescription>Im Repo `uv sync` ausführen; anderes Repo: RIS_NAVIGATOR_REPO / --repo; eigener Befehl: RIS_BRIDGE.</CardDescription>
+          <CardTitle>Kern nicht erreichbar</CardTitle>
+          <CardDescription>Starte den eingebauten Kern neu, um LexNav weiter zu verwenden.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <Alert variant="destructive">
@@ -311,21 +311,10 @@ function BridgeDown() {
             <AlertDescription>{st.error}</AlertDescription>
           </Alert>
           {st.stderr && <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-[11px]">{st.stderr.trim().split('\n').slice(-8).join('\n')}</pre>}
-          <div className="space-y-0.5 text-xs text-muted-foreground">
-            <div className="truncate">
-              Repo: <span className="font-mono">{st.repo || '–'}</span>
-            </div>
-            <div className="truncate">
-              Befehl: <span className="font-mono">{st.command}</span>
-            </div>
-          </div>
         </CardContent>
         <CardFooter className="gap-2">
           <Button size="sm" onClick={() => void host().desktop?.restart().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
             <RefreshCw /> Neu starten
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => void host().desktop?.chooseRepo().then((s) => (s.alive ? location.reload() : set({ bridge: s })))}>
-            <FolderSearch /> Repo wählen …
           </Button>
         </CardFooter>
       </Card>

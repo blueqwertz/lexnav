@@ -1,5 +1,5 @@
 // Vite/Rollup plugin: records which npm packages end up in a bundle (main, preload, renderer)
-// in out/bundled-packages.json – the input of scripts/third_party_notices.py.
+// in out/bundled-packages.json – the input of scripts/notices.mjs.
 // Only what is really bundled counts, not every devDependency.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

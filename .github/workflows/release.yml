@@ -39,6 +39,8 @@ jobs:
         run: |
           uv sync --locked --extra web
           uv run --locked --extra web pytest -q -m 'not network'
+      - name: Install TypeScript core dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Typecheck and tests
         working-directory: apps/desktop
         run: |

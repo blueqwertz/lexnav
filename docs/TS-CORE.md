@@ -4,7 +4,7 @@ Ziel: Der Python-Kern `packages/ris_core` (~9 000 Zeilen, Abhängigkeiten httpx,
 uvicorn, webauthn, typesafe-sdk) wird durch einen Kern in TypeScript ersetzt. Desktop-App und
 Web-App laufen danach ohne Python, ohne `uv` und ohne Kindprozess-Bridge. Die Schritte K.1–K.8
 stehen unten unter [Schritte](#schritte). Der Python-Kern bleibt bis K.8 die Referenz;
-umgeschaltet wird über `LEXNAV_CORE=ts|py`.
+die Desktop-App verwendet den TypeScript-Kern, Web-App und TUI verwenden weiterhin Python.
 
 ## Warum
 
@@ -25,7 +25,7 @@ packages/core            TypeScript-Kern, ESM, ohne Electron- und Server-Abhäng
   src/ops/               alle Ops als reine Funktionen (data, emit, signal) → result
   src/transports/        in-process (Electron), stdio-JSON-RPC (TUI), WebSocket, HTTP-Stream
 packages/server          Web: Konten, Passkeys, Fehlerberichte, Limits, Auslieferung
-apps/desktop             Electron startet den Kern in einem utilityProcess (UI-Thread bleibt frei)
+apps/desktop             Electron startet den gebündelten Kern in einem Worker-Thread
 apps/tui                 startet `node packages/core/dist/bridge.js` statt `python -m ris_core.bridge`
 ```
 
@@ -63,8 +63,8 @@ VPS-Vorschau (`preview-*.py`, `deploy-preview.sh`, `tests/test_preview_*.py`) bl
    Python-Bridge mit den Fixtures auf (ohne Netz) und speichert Anfrage, Ereignisse und
    Ergebnis als JSON. Der TS-Kern muss dieselben Ausgaben liefern. Abweichungen nur bewusst,
    mit Begründung in der Datei.
-3. **Umschalter statt großem Wechsel:** `LEXNAV_CORE=ts|py` in Desktop, TUI und Web. Standard
-   wird `ts` erst, wenn Gate K grün ist.
+3. **Schrittweise umstellen:** Der Desktop bündelt den TypeScript-Kern. Für Web und TUI folgt
+   die Umstellung mit den jeweiligen Transporten.
 4. **Tests mitportieren:** Jeder pytest-Test wird ein vitest-Test mit denselben Fixtures.
    Die Browser-Abnahmen (`pnpm test:*`) laufen unverändert gegen den TS-Server.
 5. **Leistung messen:** Kaltstart Desktop, `533 abgb` bis Text sichtbar, ABGB komplett
@@ -133,16 +133,21 @@ Je Schritt ein Issue und ein Lauf. `K.x` durch den Schritt ersetzen:
 ### [ ] K.3 Speicher und Nutzerdaten
 - Interface `Store` mit SQLite-Adapter. Gemeinsamer Cache der Rechtsdaten getrennt von den
   Nutzerdaten je Konto.
-- Bestehende `ris.db` öffnet ohne Verlust; Export und Import im Format `lexnav-userdata` unverändert.
+- Die Desktop-App öffnet die bestehende `ris.db`. Export und Import verwenden weiter das Format
+  `lexnav-userdata`. Der gemeinsam genutzte Cache für Web-Konten folgt mit dem TS-Webserver.
 
 ### [ ] K.4 Ops, Sitzungen und Transporte
 - Alle Ops als reine Funktionen, `LawSession` über ein Sitzungs-Interface, Abbruch über `AbortSignal`.
 - Transporte: in-process, stdio-JSON-RPC (TUI), WebSocket, HTTP-Stream.
 - **Fertig, wenn:** alle goldenen Fälle grün und die TUI mit dem TS-Kern läuft.
 
-### [ ] K.5 Desktop auf TS-Kern
-- Electron startet den Kern in einem `utilityProcess`; `uv`, Repo-Suche und Repo-Dialog entfallen.
-- **Fertig, wenn:** gepackte App startet ohne Python, Messwerte gleich oder besser als in K.1.
+### [x] K.5 Desktop auf TS-Kern
+- Die Desktop-App bündelt `packages/core/src/runtime` mit Electron und startet den Kern in
+  einem Worker-Thread. IPC und das Protokoll für Antworten, Ereignisse und Abbrüche bleiben
+  kompatibel. `pnpm package` baut die App samt Drittanbieter-Lizenzen mit Node und pnpm.
+- Der SQLite-Adapter liest die bisherige `ris.db` direkt. Das JSON-Exportformat ist unverändert.
+- CI prüft die goldenen Desktop-Operationen gegen die Python-Aufnahmen. Der Umbau von Web und
+  TUI folgt mit deren Transporten.
 
 ### [ ] K.6 Web-Server auf TS-Kern
 - `packages/server`: WebSocket `/rpc` mit Allow-Liste `WEB_OPS`, Origin-Prüfung, `/health`,

@@ -3,7 +3,7 @@ import { useCompactWeb, useTouchWeb } from '@/lib/responsive'
 
 import { host } from '@/lib/host'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ExternalLink, FolderSearch, GitCompare, Monitor, Moon, Plus, RefreshCw, Sun, Trash2, X } from 'lucide-react'
+import { ArrowRight, Check, ExternalLink, GitCompare, Monitor, Moon, Plus, RefreshCw, Sun, Trash2, X } from 'lucide-react'
 import { COMMANDS, formatKey, keysFor, shortcutHint, type HelpGroup } from '@shared/keymap'
 import type { FindTarget, HighlightRow, HistoryRow, Opened, Query, Watch } from '@shared/types'
 import { cn } from '@/lib/utils'
@@ -1111,7 +1111,7 @@ function Settings({ id }: { id: number }) {
   const width = useApp((s) => s.readerWidth)
   const cmp = useApp((s) => s.cmpLayout)
   const [start, setStart] = useState(setting('start_search') !== '0')
-  const [st, setSt] = useState<{ repo: string; repoFrom: string; command: string } | null>(null)
+  const [st, setSt] = useState<{ command: string } | null>(null)
   useEffect(() => {
     void desktop?.status().then(setSt)
   }, [desktop])
@@ -1187,15 +1187,11 @@ function Settings({ id }: { id: number }) {
           </Button>
         </div>
         {desktop && <div className="min-w-0 space-y-1 py-3 text-xs text-muted-foreground">
-          <PathLine label="Repo:" value={st ? `${st.repo}${st.repoFrom ? ` (${st.repoFrom})` : ''}` : ''} />
-          <PathLine label="Bridge:" value={st?.command} />
+          <PathLine label="Kern:" value={st?.command} />
           <PathLine label="Daten:" value={get().hello?.db} />
           <div className="flex gap-2 pt-2">
-            <Button size="sm" variant="outline" onClick={() => void desktop.chooseRepo().then((s) => (setSt(s), s.alive && location.reload()))}>
-              <FolderSearch /> Repo wählen …
-            </Button>
             <Button size="sm" variant="outline" onClick={() => run('bridgeRestart')}>
-              <RefreshCw /> Bridge neu starten
+              <RefreshCw /> Kern neu starten
             </Button>
           </div>
         </div>}

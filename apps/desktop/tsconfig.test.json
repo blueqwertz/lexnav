@@ -28,6 +28,7 @@
     "types": [
       "node"
     ],
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": [

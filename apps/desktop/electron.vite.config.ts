@@ -6,7 +6,9 @@ import { bundledPackages } from './scripts/bundled-packages'
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin(), bundledPackages('main')],
-    resolve: { alias: { '@shared': resolve('src/shared') } }
+    resolve: { alias: { '@shared': resolve('src/shared') } },
+    // the core runs in a worker thread: its own entry next to index.js
+    build: { rollupOptions: { input: { index: resolve('src/main/index.ts'), 'core-worker': resolve('src/main/core-worker.ts') } } }
   },
   preload: {
     plugins: [externalizeDepsPlugin(), bundledPackages('preload')],

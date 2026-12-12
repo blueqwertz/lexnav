@@ -15,7 +15,8 @@ and this guide are English.
     of operations a browser may call.
   - `accounts.py` and `passkeys.py` manage accounts, sessions and passkeys.
 - `apps/desktop` contains Electron and the React renderer shared by desktop and web.
-  Electron talks to Python over IPC and the bridge, the browser over WebSocket.
+  Electron routes IPC to the bundled TypeScript core in a worker thread. The browser talks to
+  the Python web server over WebSocket.
   The web build ends up in `apps/desktop/dist/web`.
 - `apps/tui` is the Go/Bubble Tea app; it starts the same bridge.
 - `packages/core` is the TypeScript port of the core (`docs/TS-CORE.md`). Until step K.8 the
@@ -37,7 +38,7 @@ pnpm install --frozen-lockfile --ignore-scripts          # root workspace: packa
 
 uv run --locked --extra web pytest -q -m 'not network'
 pnpm --filter @lexnav/core typecheck && pnpm --filter @lexnav/core test
-pnpm golden --allow-red    # golden cases against the TS core, red allowed until K.4
+pnpm golden                # golden protocol cases against the TypeScript core
 (cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
 (cd apps/tui && go test ./... && go vet ./...)           # when the TUI changes
 ```

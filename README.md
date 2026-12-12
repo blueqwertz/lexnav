@@ -19,21 +19,21 @@ together. Highlights, projects and watchlists are stored locally.
 
 ## Run the desktop app
 
-Install Python 3.12, [uv](https://docs.astral.sh/uv/), Node 24 and pnpm 11.25.0, then run:
+For desktop development, install Node 24 and pnpm 11.25.0, then run:
 
 ```bash
 git clone https://github.com/blueqwertz/lexnav.git
 cd lexnav
-uv sync --locked --extra web
+pnpm install --frozen-lockfile --ignore-scripts
 cd apps/desktop
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Run `pnpm dist` from `apps/desktop` to build an unsigned installer for your platform.
-The packaged app still uses Python and uv. If LexNav asks for the repository, select your
-cloned checkout. Your local database defaults to `~/.local/share/ris-navigator/ris.db`.
-You can override the path with `RIS_NAVIGATOR_DB`.
+Run `pnpm package` from `apps/desktop` for the application bundle or `pnpm dist` for an
+installer. The bundle includes the TypeScript core and runs independently of Python, uv and
+the checkout. LexNav opens the existing database at `~/.local/share/ris-navigator/ris.db`
+by default. You can override the path with `RIS_NAVIGATOR_DB`.
 
 ## Features
 
@@ -105,13 +105,11 @@ go build -o ris ./cmd/ris
 
 ### Optional AI fallback
 
-From the repository root, install the Jev integration and set your TypeSafe API key before
-starting LexNav. You can also enter the key in the desktop app's settings.
-
-```bash
-uv sync --locked --extra web --extra jev
-export TYPESAFE_API_KEY=...
-```
+For desktop, enter your TypeSafe API key in Settings or set `TYPESAFE_API_KEY` before launch.
+For the Python web or terminal app, install the Jev extra with
+`uv sync --locked --extra web --extra jev` and set `TYPESAFE_API_KEY`.
+The optional desktop Claude fallback uses `RIS_NAVIGATOR_AI=claude` with
+`ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`.
 
 ## Sources
 
@@ -144,7 +142,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | `packages/ris_core` | Python core: source clients, Quick Search rules, XML/HTML parsers, SQLite store, JSON-RPC bridge, web server, accounts and passkeys |
-| `packages/core` | TypeScript port of the core, in progress ([docs/TS-CORE.md](docs/TS-CORE.md)). Python is the reference implementation |
+| `packages/core` | TypeScript core used by the desktop app ([docs/TS-CORE.md](docs/TS-CORE.md)). Python is the reference implementation |
 | `apps/desktop` | Electron app and the shared React renderer (shadcn/ui) that also powers the web build |
 | `apps/tui` | Terminal app in Go (Bubble Tea) |
 | `tests` | pytest suite and golden protocol fixtures shared by both cores |

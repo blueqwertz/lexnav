@@ -1,23 +1,22 @@
-// Smoke test of the main process' bridge client against the real bridge (uv run … ris_core.bridge),
-// without a window. Network (RIS) needed for the search part. Run: RIS_SMOKE=1 pnpm smoke
-// Uses RIS_NAVIGATOR_DB if set (point it to a copy – it writes history/positions).
-import { join, resolve } from 'node:path'
+// Smoke test of the TypeScript core against the real sources (RIS, network), without a window.
+// Run with pnpm smoke. Uses a fresh in-memory database.
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BridgeClient, bridgeCommand } from '../src/main/bridge'
-import { findRepo } from '../src/main/repo'
+import { Core } from '../src/runtime/core.ts'
+import { Store } from '../src/runtime/store.ts'
+import { caller } from './core-caller.ts'
 
 const on = !!process.env.RIS_SMOKE
-const repo = findRepo(resolve(__dirname, '..'))
 
-describe.runIf(on)('smoke: main-process client ↔ real bridge', () => {
+describe.runIf(on)('smoke: TypeScript core ↔ real sources', () => {
   it('hello, parse, search 879 abgb, session_open, Strg+F, history, cancel', async () => {
-    const c = new BridgeClient(bridgeCommand(repo, process.env.RIS_BRIDGE))
-    c.start()
+    const core = new Core(new Store(':memory:'), { env: { ...process.env, RIS_NAVIGATOR_AI: 'off' } })
+    const c = caller(core)
     const hello = await c.call<any>('hello', { units: 'utf16', client: 'ris-desktop-smoke', protocol: 1 })
     expect(hello.protocol).toBe(1)
     expect(hello.units).toBe('utf16')
     expect(hello.ops).toContain('item_copy')
-    console.log('bridge', hello.version, 'db', hello.db, 'ai', JSON.stringify(hello.ai))
+    console.log('core', hello.version, 'db', hello.db, 'ai', JSON.stringify(hello.ai))
 
     const parsed = await c.call<any>('parse', { text: '879 abgb' })
     expect(parsed.queries[0].kind).toBe('norm')
@@ -37,12 +36,10 @@ describe.runIf(on)('smoke: main-process client ↔ real bridge', () => {
     const toc = await c.call<any>('session_toc', { key })
     expect(toc.entries.length).toBeGreaterThan(1000)
 
-    const events: any[] = []
-    const done = await c.call<any>('session_search', { key, start: doc.doc_id, text: 'guten Sitten' }, (e) => events.push(e))
-    const hits = events.filter(Array.isArray).flat()
-    expect(hits.length).toBeGreaterThan(0)
-    expect(hits[0]).toHaveProperty('excerpt')
-    console.log('Strg+F', done.matches, 'hits,', done.checked, 'checked')
+    const events: unknown[] = []
+    const result = await c.call<{ matches: number }>('doc_search', { doc_id: doc.doc_id, text: 'guten Sitten' }, (event) => events.push(event))
+    expect(result.matches).toBeGreaterThan(0)
+    expect(events.flat()[0]).toHaveProperty('excerpt')
 
     const versions = await c.call<any[]>('norm_history', { doc_id: doc.doc_id })
     expect(versions.length).toBeGreaterThan(0)
@@ -51,17 +48,17 @@ describe.runIf(on)('smoke: main-process client ↔ real bridge', () => {
     const refs = await c.call<any[]>('references', { key, doc_id: doc.doc_id })
     expect(refs.some((h) => h.meta?.history)).toBe(true)
 
-    // cancel: a whole-law search ends without a result, the bridge stays usable
-    const h = c.request('session_search', { key, start: doc.doc_id, text: 'Vertrag' })
+    // cancel: a whole-law search ends without a result, the core stays usable
+    const h = c.request('session_search', { key, start: doc.doc_id, text: 'qqxyzzy' })
     setTimeout(() => h.cancel(), 50)
     await expect(h.result).rejects.toThrow('abgebrochen')
     expect((await c.call<any>('ping')).pong).toBe(true)
-    await c.close()
+    core.close()
   }, 180_000)
 })
 
 describe.runIf(!on)('smoke (skipped)', () => {
-  it('set RIS_SMOKE=1 to run against the real bridge', () => {
+  it('set RIS_SMOKE=1 to run against the real sources', () => {
     expect(join('a', 'b')).toBe('a/b')
   })
 })
