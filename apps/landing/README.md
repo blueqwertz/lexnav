@@ -18,14 +18,27 @@ Open <http://127.0.0.1:8080>.
 ## Vercel
 
 Import the repository, keep its root as the project root, and let `vercel.json` configure the
-build. The public demo at `https://lexnav.limlei.at/demo/` serves the shared web renderer
-and talks to the Python core over the same-origin `/rpc` WebSocket. The demo uses live
-legal sources in guest mode. Its source cache is temporary and instance-local. Fluid
-Compute closes WebSockets after at most 300 seconds, and the renderer reconnects automatically.
+build. `sh scripts/build-vercel.sh` builds the landing page and the web app. The web app is
+served under `https://lexnav.limlei.at/app/` and requires a login. `/demo` redirects there.
+Unauthenticated visitors of `/app` are sent to `/login`. The login, logout, `/rpc`, `/health`
+and `/account` routes are served by the Python function `api/lexnav.py`. The renderer's
+WebSocket closes with code 4401 when the session is missing or invalid, and the renderer then
+redirects to the login page.
 
-Run `sh scripts/build-vercel.sh` from the repository root to build both the landing page
-and the demo. This requires Node, npm and uv. Use a staged production deployment
-(`vercel deploy --prod --skip-domain`) to verify live search before promoting it.
+Set these environment variables in the Vercel project (Production and Preview):
+
+- `LEXNAV_APP_USERS`: one or more `name:<hash>` entries, comma-separated. Create a hash with
+  `uv run python scripts/hash-password.py`.
+- `LEXNAV_SESSION_SECRET`: at least 32 random characters, for example from
+  `openssl rand -base64 48`.
+
+Vercel has no persistent storage for this deployment. User data such as projects and
+highlights exists only for the duration of a connection and is not kept between visits. The
+legal sources are fetched live. Fluid Compute closes WebSockets after at most 300 seconds, and
+the renderer reconnects automatically.
+
+Use a staged production deployment (`vercel deploy --prod --skip-domain`) to verify live
+search and the login flow before promoting it.
 
 The hero, mockup frame and glow adapt the free
 [Launch UI components](https://www.launchuicomponents.com/docs/sections/hero).

@@ -5,17 +5,109 @@
   "buildCommand": "sh scripts/build-vercel.sh",
   "outputDirectory": "apps/landing/dist",
   "fluid": true,
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "functions": {
     "api/lexnav.py": {
       "maxDuration": 300,
       "excludeFiles": "{.tmp/**,node_modules/**,apps/**,docs/**,ops/**,tests/**}"
     }
   },
-  "redirects": [{ "source": "/demo", "destination": "/demo/", "permanent": false }],
-  "rewrites": [{ "source": "/:path(rpc|health|account)", "destination": "/api/lexnav" }],
+  "redirects": [
+    {
+      "source": "/demo",
+      "destination": "/app/",
+      "permanent": true
+    },
+    {
+      "source": "/demo/:path*",
+      "destination": "/app/",
+      "permanent": true
+    },
+    {
+      "source": "/app",
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "lexnav_app"
+        }
+      ],
+      "destination": "/login?next=/app/",
+      "permanent": false
+    },
+    {
+      "source": "/app/:path*",
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "lexnav_app"
+        }
+      ],
+      "destination": "/login?next=/app/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/:path(rpc|health|account|login|logout)",
+      "destination": "/api/lexnav"
+    }
+  ],
   "headers": [
-    { "source": "/demo/drittlizenzen", "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }] },
-    { "source": "/demo/service-worker.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    {
+      "source": "/app/drittlizenzen",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/app/service-worker.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/app/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/app/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
   ]
 }
