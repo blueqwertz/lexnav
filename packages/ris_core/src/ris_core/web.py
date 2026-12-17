@@ -53,10 +53,11 @@ from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
-from . import net
+from . import net, respcache
 from .accounts import Accounts, Connection, page
 from .bridge import PROTOCOL, VERSION, Bridge, serve
 from .error_reports import BROWSER_EVENTS, ErrorReports
+from .gate import AppGate, RequireLogin
 from .query import parse
 from .service import Navigator
 from .store import Store
@@ -142,6 +143,7 @@ class Config:
     allowed_origins: tuple[str, ...] = ()      # empty: Origin host must equal Host header
     proxy_hops: int = 0                        # trusted reverse proxies in front (X-Forwarded-For)
     tailscale_serve: bool = False              # private Tailscale Serve on IPv4 loopback
+    app_login: bool = False                    # login gate for the web build (gate.py)
     limit_anon_day: int = 200                  # requests per day and IP without account
     limit_account_day: int = 2000              # requests per day and account
     limit_exempt_read_ops: bool = False
@@ -176,6 +178,7 @@ class Config:
             allowed_origins=origins,
             proxy_hops=_int("LEXNAV_PROXY_HOPS", 0),
             tailscale_serve=os.environ.get("LEXNAV_TAILSCALE_SERVE") == "1",
+            app_login=os.environ.get("LEXNAV_APP_LOGIN") == "1",
             limit_anon_day=_int("LEXNAV_LIMIT_ANON_DAY", 200),
             limit_account_day=_int("LEXNAV_LIMIT_ACCOUNT_DAY", 2000),
             limit_exempt_read_ops=os.environ.get("LEXNAV_LIMIT_EXEMPT_READ_OPS") == "1",
@@ -232,10 +235,13 @@ class SourceGuard(httpx.AsyncBaseTransport):
 
 
 def make_shared_client(cfg: Config, inner: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
-    """The one client for all connections: per-source limit/backoff (net) → guard (host check and
+    """The one client for all connections: shared response cache (respcache) → per-source
+    limit/backoff (net) → guard (host check and
     pacing right at the wire, retries included) → network."""
     transport = net.LimitedTransport(SourceGuard(inner or httpx.AsyncHTTPTransport(), rate=cfg.host_rate),
                                      source_parallel=cfg.host_parallel)
+    # Outermost: identical source requests of all users are answered from memory (respcache).
+    transport = respcache.from_env(transport)
     return httpx.AsyncClient(transport=transport, headers={"User-Agent": USER_AGENT},
                              timeout=httpx.Timeout(30.0, connect=10.0), follow_redirects=True)
 
@@ -412,7 +418,8 @@ class Headers(BaseHTTPMiddleware):
                 "manifest-src 'self'; worker-src 'self'; base-uri 'none'; "
                 "form-action 'self'; frame-ancestors 'none'",
             )
-        if request.url.path == "/account" or request.url.path.startswith("/account/"):
+        if request.url.path == "/account" or request.url.path.startswith("/account/") or (
+                request.url.path in GATE_PATHS):
             r.headers["Cache-Control"] = "no-store"
         return r
 
@@ -421,6 +428,7 @@ REPORT_PREFERENCE_PATH = "/account/error-reports"
 REPORT_EVENT_PATH = "/account/error-reports/events"
 REPORT_DASHBOARD_PATH = "/ops/error-reports"
 REPORT_PATHS = {REPORT_PREFERENCE_PATH, REPORT_EVENT_PATH, REPORT_DASHBOARD_PATH}
+GATE_PATHS = {"/login", "/logout"}
 RPC_INPUT_ERRORS = (ValueError, KeyError, net.SourceUnavailable, httpx.HTTPError)
 
 
@@ -443,6 +451,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 if cfg.account_origin and resolve_account is None else None)
     reports = ErrorReports(cfg.data_dir) if cfg.error_reports and accounts else None
     report_limit = DailyLimiter()
+    gate = AppGate.from_env(cfg.app_login)
 
     def report_error(conn: HTTPConnection, event: str) -> None:
         if reports is None:
@@ -505,6 +514,10 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     async def rpc(ws: WebSocket):
         if not origin_ok(ws):
             await ws.close(code=1008)
+            return
+        if gate.enabled and gate.user_from_conn(ws) is None:
+            await ws.accept()
+            await ws.close(code=4401)
             return
         ip = client_key(ws, cfg)
         if conns["total"] >= cfg.max_connections or conns["ip"][ip] >= cfg.max_connections_per_ip:
@@ -638,6 +651,8 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
             Route(REPORT_EVENT_PATH, browser_error, methods=["POST"]),
             Route(REPORT_DASHBOARD_PATH, reports.dashboard),
         ])
+    if gate.enabled:
+        routes.extend(gate.routes(lambda conn: client_key(conn, cfg), origin_ok))
     if cfg.web_dir and cfg.web_dir.is_dir():
         notices = cfg.web_dir / "drittlizenzen"
         if notices.is_file():
@@ -645,7 +660,10 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                 return FileResponse(notices, media_type="text/plain")
 
             routes.append(Route("/drittlizenzen", third_party_notices))
-        routes.append(Mount("/", StaticFiles(directory=cfg.web_dir, html=True), name="web"))
+        static = StaticFiles(directory=cfg.web_dir, html=True)
+        if gate.enabled:
+            static = RequireLogin(static, gate)
+        routes.append(Mount("/", static, name="web"))
 
     async def report_cache():
         while True:
@@ -697,6 +715,7 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
     app.state.daily = daily
     app.state.accounts = accounts
     app.state.report_error = report_error
+    app.state.gate = gate
     return app
 
 

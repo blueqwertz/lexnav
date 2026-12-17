@@ -459,7 +459,9 @@ async def test_source_parallel_cap_includes_streamed_responses():
 
     async with web.make_shared_client(Config(host_rate=0, host_parallel=1),
                                       httpx.MockTransport(source)) as client:
-        async with client.stream("GET", "https://data.bka.gv.at/document") as first:
+        # Event streams bypass the shared response cache, so they hold their slot while open.
+        async with client.stream("GET", "https://data.bka.gv.at/document",
+                                 headers={"Accept": "text/event-stream"}) as first:
             second = asyncio.create_task(client.get("https://www.ris.bka.gv.at/document"))
             await asyncio.sleep(0)
             assert not second_started.is_set()
