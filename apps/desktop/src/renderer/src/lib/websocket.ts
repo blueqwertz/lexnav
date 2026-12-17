@@ -3,7 +3,14 @@ import { CancelledError, RpcError, type Transport } from './rpc'
 export type Connection = 'connecting' | 'connected' | 'disconnected'
 
 export const SERVER_DISCONNECTED = 'Verbindung zum LexNav-Server unterbrochen.'
+/** Close code the server uses when the session is missing or invalid. */
+export const UNAUTHORIZED_CLOSE = 4401
 const CONNECT_TIMEOUT = 8_000
+
+function redirectToLogin(): void {
+  if (typeof window === 'undefined' || !window.location) return
+  window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`)
+}
 
 export class WebSocketTransport implements Transport {
   private socket: WebSocket | undefined
@@ -15,7 +22,8 @@ export class WebSocketTransport implements Transport {
 
   constructor(
     private url: string,
-    private openSocket = (url: string) => new WebSocket(url)
+    private openSocket = (url: string) => new WebSocket(url),
+    private onUnauthorized: () => void = redirectToLogin
   ) {}
 
   onConnection(listener: (state: Connection) => void): () => void {
@@ -70,11 +78,15 @@ export class WebSocketTransport implements Transport {
     socket.addEventListener('message', (message) => {
       if (this.socket === socket && typeof message.data === 'string') this.receive(message.data)
     })
-    socket.addEventListener('close', () => {
+    socket.addEventListener('close', (event) => {
       clearTimeout(deadline)
       this.setState('disconnected')
       for (const request of this.pending.values()) request.reject(new RpcError(SERVER_DISCONNECTED, 'BridgeDown'))
       this.pending.clear()
+      if (event.code === UNAUTHORIZED_CLOSE) {
+        this.onUnauthorized()
+        return
+      }
       setTimeout(() => this.connect(), this.retry)
       this.retry = Math.min(this.retry * 2, 15_000)
     })

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { CancelledError, Rpc } from '@/lib/rpc'
-import { WebSocketTransport } from '@/lib/websocket'
+import { UNAUTHORIZED_CLOSE, WebSocketTransport } from '@/lib/websocket'
 
 class Socket extends EventTarget {
   readyState = 0
@@ -11,9 +11,9 @@ class Socket extends EventTarget {
     this.dispatchEvent(new Event('open'))
   }
 
-  close() {
+  close(code = 1000) {
     this.readyState = 3
-    this.dispatchEvent(new Event('close'))
+    this.dispatchEvent(Object.assign(new Event('close'), { code }))
   }
 
   reply(data: object) {
@@ -72,6 +72,29 @@ it('rejects pending requests on disconnect and reconnects without replaying them
     const next = transport.call('c', 'hello', {})
     second.reply({ id: 'c', result: null })
     await expect(next).resolves.toBeNull()
+    off()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('does not reconnect after an unauthorized close and calls onUnauthorized', async () => {
+  vi.useFakeTimers()
+  try {
+    const socket = new Socket()
+    const open = vi.fn(() => socket as unknown as WebSocket)
+    const onUnauthorized = vi.fn()
+    const transport = new WebSocketTransport('wss://example.com/rpc', open, onUnauthorized)
+    const states = vi.fn()
+    const off = transport.onConnection(states)
+    socket.open()
+    const pending = transport.call('a', 'run_query', {})
+    socket.close(UNAUTHORIZED_CLOSE)
+    await expect(pending).rejects.toMatchObject({ type: 'BridgeDown' })
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(60_000)
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(states.mock.calls.flat()).toEqual(['connecting', 'connected', 'disconnected'])
     off()
   } finally {
     vi.useRealTimers()
