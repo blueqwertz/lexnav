@@ -2,6 +2,7 @@
 # apps/desktop keeps its own lockfile for the renderer and Electron toolchain.
 packages:
   - packages/core
+  - packages/server
 # pnpm ≥ 11: allowBuilds, pnpm 10: onlyBuiltDependencies (esbuild comes with vitest)
 allowBuilds:
   esbuild: true

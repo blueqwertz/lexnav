@@ -11,6 +11,7 @@ apps/tui/dist/
 /node_modules/
 apps/desktop/node_modules/
 packages/core/node_modules/
+packages/server/node_modules/
 packages/core/dist/
 apps/desktop/out/
 apps/desktop/dist/

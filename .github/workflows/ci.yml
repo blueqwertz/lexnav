@@ -48,6 +48,10 @@ jobs:
         run: |
           pnpm --filter @lexnav/core typecheck
           pnpm --filter @lexnav/core test
+      - name: Typecheck and test the TypeScript web server
+        run: |
+          pnpm --filter @lexnav/server typecheck
+          pnpm --filter @lexnav/server test
       - name: Golden cases against the TypeScript core
         run: pnpm golden
       - name: Install renderer dependencies
