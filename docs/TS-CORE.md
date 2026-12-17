@@ -84,6 +84,13 @@ VPS-Vorschau (`preview-*.py`, `deploy-preview.sh`, `tests/test_preview_*.py`) bl
   aufgenommenen (gleiche URL und Parameter); unbekannte Anfragen zählen als Fehler.
 - **Erlaubte Unterschiede** stehen in der Datei: `normalize` (Datenbankpfad, Version, Meldung des
   JSON-Parsers) und `unordered` (Ereignisse paralleler Abfragen in beliebiger Reihenfolge).
+- **Bewusste Abweichungen vom Python-Kern:** Geschäftszahlen in der Schnellsuche
+  (`gzQuery` in `packages/core/src/runtime/query.ts`): GZ nach Gerichtswort (`ogh 6 ob 123/24x`,
+  `vwgh 2020/01/0001`) und GZ-Präfixe (`6 ob`, `vwgh ra 2023/01`, `vfgh e 12`, `bvwg w123`,
+  `lvwg`) werden als Entscheidungs-GZ erkannt; ein `*` am Ende der GZ heißt Präfixsuche, neueste
+  zuerst. Findet eine vollständige GZ nichts, sucht der Kern sie noch als Präfix (fehlender
+  Prüfbuchstabe). Python liest `ogh 6 ob` als „Judikatur zur Norm § 6 OB“. Der Paritätstest führt
+  die Abweichung in `PARSE_DEVIATIONS`.
 - **Messung:** `node packages/core/scripts/measure.ts --core py|ts --runs 5 --scroll --desktop`,
   Ausgangswerte in `docs/logs/k1-baseline.log`.
 

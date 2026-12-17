@@ -12,6 +12,13 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
   and a collapsible "Neu / Zuletzt veröffentlicht" list (VfGH, VwGH, OGH, BVwG, BGBl), newest
   first, with "Mehr laden". New core op `recent` (allowed for the browser in `WEB_OPS`).
 
+### Fixed
+- Quick Search recognises case numbers (Geschäftszahlen) with or without a court word, also as
+  a prefix: `ogh 6 ob` lists the 6Ob decisions newest first, `6 Ob 123/24 x` opens the decision;
+  likewise VwGH (`vwgh ra 2023/01`), VfGH (`vfgh e 12`), BVwG (`bvwg w123`), LVwG and OLG/LG.
+  Before, `ogh 6 ob` was read as case law on a norm "§ 6 OB" and ended in "Keine Treffer (KI aus …)".
+  The AI hint no longer appears for queries the rules recognised (GZ, BGBl, ECLI …).
+
 ## [0.4.0] – 2026-12-12
 
 ### Added

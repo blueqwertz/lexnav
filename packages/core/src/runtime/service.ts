@@ -210,7 +210,9 @@ export class Navigator {
     if (last === null) last = outcome(Q('search', { text }), { message: 'Nichts erkannt.' })
     if (!last.message) {
       last.message = 'Keine Treffer.'
-      if (this.llm.error && useAi) last.message += ` (KI aus: ${this.llm.error})`
+      // the AI hint only where the AI would have helped – not for a GZ, BGBl, ECLI …
+      const aiCase = queries.some((q) => q.kind === 'search' || q.kind === 'norm' || q.kind === 'law')
+      if (this.llm.error && useAi && aiCase) last.message += ` (KI aus: ${this.llm.error})`
     }
     return last
   }
@@ -698,12 +700,22 @@ export class Navigator {
       const hits = await this.ris.judikatur(app, { rs: q.rs, texte: false })
       return outcome(q, { hits, open_hit: hits.length === 1 ? hits[0] : null })
     }
+    if (gz && gz.endsWith('*')) {
+      // GZ prefix ('6Ob*'): every decision whose GZ starts with it, newest first
+      const hits = await this.ris.judikatur(app, { gz, byDate: true })
+      const shown = gz.slice(0, -1)
+      return outcome(q, { hits, open_hit: hits.length === 1 ? hits[0] : null, message: hits.length ? '' : `Keine Entscheidung mit GZ ${shown}… gefunden` })
+    }
     if (gz) {
       let hits = await this.ris.judikatur(app, { gz })
       if (!hits.length && gz.includes(' ')) hits = await this.ris.judikatur(app, { gz: gz.replaceAll(' ', '') })
+      // '6 Ob 123/24' without the check letter, 'E 1234/2024' filed as 'E1234/2024 ua': prefix
+      if (!hits.length) hits = await this.ris.judikatur(app, { gz: gz.replaceAll(' ', '') + '*', byDate: true })
       const k = gz.split(/\s+/u).join('').toLowerCase()
       const texts = hits.filter((h) => (h.gz || '').split(/\s+/u).join('').toLowerCase() === k && h.doc_type === 'Text')
-      return outcome(q, { hits, open_hit: texts.length === 1 ? texts[0] : hits.length === 1 ? hits[0] : null })
+      return outcome(q, {
+        hits, open_hit: texts.length === 1 ? texts[0] : hits.length === 1 ? hits[0] : null, message: hits.length ? '' : `GZ ${gz} nicht gefunden`
+      })
     }
     if (q.text) {
       const normLike = /^\S+\s+\S+$/u.test(q.text) && /\d/u.test(q.text)

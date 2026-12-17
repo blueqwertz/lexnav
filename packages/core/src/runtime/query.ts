@@ -23,6 +23,23 @@ const RE_JUSTIZ = py('^(\\d{1,3})\\s*([a-z]{1,5})\\s*(\\d{1,5})\\s*/\\s*(\\d{2,4
 const RE_BVWG = py('^([wlig]\\d{3})\\s+(\\d{7}-\\d+)$', 'i')
 const RE_LVWG = py('^lvwg[-\\s]', 'i')
 const RE_RV = py('^(?:rv|regv|regierungsvorlagen?|erl(?:äuterungen)?\\.?(?:\\s*rv)?)\\s*[:\\s]\\s*(.+)$', 'i')
+// Geschäftszahl prefixes ('ogh 6 ob', '6 Ob 12', 'vwgh ra 2023/01', 'vfgh e 12', 'bvwg w123').
+// Not in the Python reference (deviation, see docs/TS-CORE.md): Python reads 'ogh 6 ob' as
+// 'Judikatur zur Norm § 6 OB'.
+const RE_COURT_WORD = py('^(ogh|olg|lg|bg|justiz|vfgh|vwgh|bvwg|lvwg)\\b\\.?\\s*(?::\\s*)?(?:gz\\.?\\s+)?(.*)$', 'i')
+const RE_JUSTIZ_PREFIX = py('^(\\d{1,3})\\s*([a-zä]{1,5})(?:\\s*(\\d{1,5})(?:\\s*/\\s*(\\d{0,4}))?)?$', 'i')
+// OGH registers that are unambiguous without a court word (no law is cited as '§ 6 Ob')
+const OGH_REGISTERS: Record<string, string> = {
+  ob: 'Ob', oba: 'ObA', obs: 'ObS', os: 'Os', ok: 'Ok', nc: 'Nc', nd: 'Nd', ns: 'Ns', fsc: 'Fsc', fss: 'Fss', bkd: 'Bkd'
+}
+// further Justiz registers (OLG, LG, BG), recognised after a court word only: 'olg 1 r'
+const JUSTIZ_REGISTERS = new Set(['r', 'ra', 'rs', 'bs', 'cg', 'cga', 'cgs', 'c', 'hv', 'hr', 's', 'se', 'ps', 'pg', 'ur', 'nc', 'ns', 'nl', 'fam', 'pu', 'e', 'bl', 'jv', 'ds', 'os', 'ob'])
+const RE_VWGH_PREFIX = py('^(?:(ra|ro|fr|fe|ko|ap|ms)\\s*)?((?:19|20)\\d{2})(?:\\s*/\\s*(\\d{1,2})(?:\\s*/\\s*(\\d{0,4}))?)?\\s*/?$', 'i')
+const RE_VWGH_REG = py('^(ra|ro|fr|fe|ko|ap|ms)$', 'i')
+const RE_VFGH_PREFIX = py('^(g|v|e|b|u|w|a|ka|kr|kv|sv|st|wi|f|r)\\s*(\\d{1,5})?(?:\\s*/\\s*(\\d{0,4}))?$', 'i')
+const RE_BVWG_PREFIX = py('^([wlig]\\d{3})(?:\\s+(\\d{1,7})(?:-(\\d*))?)?$', 'i')
+const JUSTIZ_WORDS = new Set(['ogh', 'olg', 'lg', 'bg', 'justiz'])
+const COURT_LABEL: Record<string, string> = { ogh: 'OGH', olg: 'OLG', lg: 'LG', bg: 'BG', justiz: 'Justiz', vfgh: 'VfGH', vwgh: 'VwGH', bvwg: 'BVwG', lvwg: 'LVwG' }
 const RE_JUD = py('^(?:jud(?:ikatur)?|rspr|rechtsprechung|entscheidungen|urteile|ogh|vfgh|vwgh)\\s*(?:zu(?:m|r)?\\s+)?(.+)$', 'i')
 const RE_RV_HINT = py('\\b(rv|regv|regierungsvorlage|erl(?:äut\\w*)?|eb|erlrv)\\b|d\\.\\s?b\\b|\\bdb\\b|beilagen|blg', 'i')
 const RE_RV_NR = py(
@@ -98,6 +115,8 @@ export function parse(raw: string): Query[] {
     return [Q('findok', { text: strip(m[2]), court: reg, note: 'Findok-Suche' })]
   }
   if ((m = match(RE_RV, s))) return [Q('regv', { text: strip(m[1]), note: 'Regierungsvorlage' })]
+  const gzq = gzQuery(compact)
+  if (gzq) return [gzq]
   if ((m = match(RE_BVWG, compact))) return [Q('decision', { court: 'Bvwg', gz: `${m[1].toUpperCase()} ${m[2]}`, note: 'GZ BVwG' })]
   if ((m = match(RE_VWGH, compact))) {
     const pre = capitalize(m[1] || '')
@@ -189,6 +208,86 @@ export function parse(raw: string): Query[] {
   }
   if (law && lawToks.length <= 3 && !section) return [Q('law', { law, note: 'Gesetz' }), Q('search', { text: s, note: 'Volltext' })]
   return [Q('search', { text: s, note: 'Volltext' })]
+}
+
+/**
+ * Geschäftszahl, complete or as a prefix, optionally after a court word: 'ogh 6 ob' -> GZ '6Ob*'
+ * (Justiz), 'ogh 6 ob 123/24x' -> '6Ob123/24x', 'vwgh ra 2023/01' -> 'Ra 2023/01*',
+ * 'vfgh e 12' -> 'E12*', 'bvwg w123' -> 'W123*'. A trailing '*' marks a prefix search (newest first).
+ * Complete GZs without a court word are left to the rules after this one.
+ */
+export function gzQuery(compact: string): Query | null {
+  let word: string | null = null
+  let rest = compact
+  let m: RegExpExecArray | null
+  if ((m = match(RE_COURT_WORD, compact))) {
+    word = m[1].toLowerCase()
+    rest = strip(m[2])
+  }
+  if (rest.includes('§') || (!rest && word !== 'lvwg')) return null
+  const via = word ? COURT_LABEL[word] : null
+  const justiz = (): Query | null => {
+    const mj = match(RE_JUSTIZ, rest)
+    if (mj && !SUB_MARKERS.has(mj[2].toLowerCase())) {
+      const [, senat, reg, nr, jahr, chk] = mj
+      const r = OGH_REGISTERS[reg.toLowerCase()] ?? capitalize(reg)
+      return Q('decision', { court: 'Justiz', gz: `${senat}${r}${nr}/${jahr}${chk || ''}`, note: 'GZ Justiz' })
+    }
+    const mp = match(RE_JUSTIZ_PREFIX, rest)
+    if (!mp) return null
+    const [, senat, reg, nr, jahr] = mp
+    const known = OGH_REGISTERS[reg.toLowerCase()]
+    if (SUB_MARKERS.has(reg.toLowerCase()) || TAIL_MARKERS.has(reg.toLowerCase())) return null
+    if (!known && !(word && JUSTIZ_WORDS.has(word) && JUSTIZ_REGISTERS.has(reg.toLowerCase()))) return null
+    const r = known ?? capitalize(reg)
+    const gz = `${senat}${r}${nr ?? ''}${jahr !== undefined ? '/' + jahr : ''}*`
+    return Q('decision', { court: 'Justiz', gz, note: `GZ-Präfix ${via ?? 'OGH'}` })
+  }
+  const vwgh = (): Query | null => {
+    const mf = match(RE_VWGH, rest)
+    if (mf) return Q('decision', { court: 'Vwgh', gz: strip(`${capitalize(mf[1] || '')} ${mf[2]}/${mf[3]}/${mf[4]}`), note: 'GZ VwGH' })
+    const mr = match(RE_VWGH_REG, rest)
+    if (mr && word === 'vwgh') return Q('decision', { court: 'Vwgh', gz: `${capitalize(mr[1])}*`, note: 'GZ-Präfix VwGH' })
+    const mp = match(RE_VWGH_PREFIX, rest)
+    if (!mp || !(mp[1] || word === 'vwgh')) return null
+    const [, reg, year, ord, nr] = mp
+    let gz = `${year}/` + (ord ? `${ord.padStart(2, '0')}/` + (nr ?? '') : '')
+    if (reg) gz = `${capitalize(reg)} ${gz}`
+    return Q('decision', { court: 'Vwgh', gz: `${gz}*`, note: 'GZ-Präfix VwGH' })
+  }
+  const vfgh = (): Query | null => {
+    const mf = match(RE_VFGH, rest)
+    if (mf) return Q('decision', { court: 'Vfgh', gz: `${mf[1].toUpperCase()} ${mf[2]}/${mf[3]}`, note: 'GZ VfGH' })
+    const mp = match(RE_VFGH_PREFIX, rest)
+    if (!mp) return null
+    const [, reg, nr, jahr] = mp
+    return Q('decision', { court: 'Vfgh', gz: `${reg.toUpperCase()}${nr ?? ''}${jahr !== undefined ? '/' + jahr : ''}*`, note: 'GZ-Präfix VfGH' })
+  }
+  const bvwg = (): Query | null => {
+    const mf = match(RE_BVWG, rest)
+    if (mf) return Q('decision', { court: 'Bvwg', gz: `${mf[1].toUpperCase()} ${mf[2]}`, note: 'GZ BVwG' })
+    const mp = match(RE_BVWG_PREFIX, rest)
+    if (!mp || (!word && (!mp[2] || mp[2].length < 3))) return null
+    const [, sen, nr, part] = mp
+    const gz = `${sen.toUpperCase()}${nr ? ' ' + nr + (part !== undefined ? '-' + part : '') : ''}*`
+    return Q('decision', { court: 'Bvwg', gz, note: 'GZ-Präfix BVwG' })
+  }
+  if (word === null) {
+    // complete GZs keep their existing rules (and their parity with the Python core)
+    if (match(RE_JUSTIZ, rest) || match(RE_VWGH, rest) || match(RE_BVWG, rest)) return null
+    return justiz() ?? vwgh() ?? bvwg()
+  }
+  if (JUSTIZ_WORDS.has(word)) return justiz()
+  if (word === 'vwgh') return vwgh()
+  if (word === 'vfgh') return vfgh()
+  if (word === 'bvwg') return bvwg()
+  // lvwg: 'lvwg' alone lists the newest decisions, 'lvwg 2026/37' -> 'LVwG-2026/37*';
+  // 'lvwg-…' stays with the (complete-GZ) rule below
+  if (word === 'lvwg') {
+    if (/^-/u.test(rest)) return null
+    return Q('decision', { court: 'Lvwg', gz: rest ? `LVwG-${rest.replaceAll(' ', '')}*` : 'LVwG*', note: 'GZ-Präfix LVwG' })
+  }
+  return null
 }
 
 /** EU identifiers: CELEX, ECLI:EU, case numbers, COM documents, act numbers, 'eu …' search. */

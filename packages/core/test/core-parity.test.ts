@@ -27,9 +27,15 @@ const O = G.offline
 
 const bl = (bs: Block[]) => bs.map((b) => [b.style, b.text, b.indent])
 
+// Intended deviations from the Python core: Geschäftszahlen after a court word (gz-query.test.ts)
+const PARSE_DEVIATIONS: Record<string, unknown> = {
+  'vwgh 2020/01/0001': { kind: 'decision', court: 'Vwgh', gz: '2020/01/0001', note: 'GZ VwGH' }
+}
+
 describe('quick-search rules (parse)', () => {
   it.each(O.parse as [string, unknown[]][])('%s', (text, want) => {
-    expect(parse(text).map(serQuery)).toEqual(want)
+    if (text in PARSE_DEVIATIONS) expect(parse(text)[0]).toMatchObject(PARSE_DEVIATIONS[text] as object)
+    else expect(parse(text).map(serQuery)).toEqual(want)
   })
 })
 

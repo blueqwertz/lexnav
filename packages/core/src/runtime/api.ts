@@ -198,11 +198,15 @@ export class RisClient {
   }
 
   // ---------------------------------------------------------------- Judikatur
-  async judikatur(app = 'Justiz', o: { gz?: string | null; rs?: string | null; suchworte?: string | null; norm?: string | null; texte?: boolean; rechtssaetze?: boolean; size?: number } = {}): Promise<Hit[]> {
+  async judikatur(app = 'Justiz', o: { gz?: string | null; rs?: string | null; suchworte?: string | null; norm?: string | null; texte?: boolean; rechtssaetze?: boolean; size?: number; byDate?: boolean } = {}): Promise<Hit[]> {
     const texte = o.texte ?? true
     const params: Params = { Applikation: app, Geschaeftszahl: o.gz, Rechtssatznummer: o.rs, Suchworte: o.suchworte, Norm: o.norm }
     if (texte && !o.rs) params['Dokumenttyp.SucheInEntscheidungstexten'] = 'true'
     if (o.rechtssaetze) params['Dokumenttyp.SucheInRechtssaetzen'] = 'true'
+    if (o.byDate) {
+      params['Sortierung.SortedByColumn'] = 'Datum'
+      params['Sortierung.SortDirection'] = 'Descending'
+    }
     const [, rows] = await this.search('Judikatur', params, 1, o.size ?? 50)
     let hits = rows.map(parseJudikatur)
     if (o.gz) {

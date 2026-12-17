@@ -57,6 +57,36 @@ describe.runIf(on)('smoke: TypeScript core ↔ real sources', () => {
   }, 180_000)
 })
 
+describe.runIf(on)('smoke GZ: case-number search against the real sources', () => {
+  it('ogh 6 ob: 6Ob hits, newest first, no AI fallback message', async () => {
+    const core = new Core(new Store(':memory:'), { env: { ...process.env, RIS_NAVIGATOR_AI: 'off' } })
+    const c = caller(core)
+    try {
+      const out = await c.call<any>('search', { text: 'ogh 6 ob', context: {} })
+      expect(out.ok).toBe(true)
+      expect(out.hits.length).toBeGreaterThan(0)
+      for (const h of out.hits) expect(String(h.gz).replace(/ /g, '').startsWith('6Ob')).toBe(true)
+      const dates: string[] = out.hits.map((h: any) => h.date)
+      for (let i = 1; i < dates.length; i++) expect(dates[i] <= dates[i - 1]).toBe(true)
+      expect(String(out.message ?? '')).not.toContain('KI aus')
+    } finally {
+      core.close()
+    }
+  }, 60_000)
+
+  it('vwgh ra 2023/01: Ra 2023/01 hits', async () => {
+    const core = new Core(new Store(':memory:'), { env: { ...process.env, RIS_NAVIGATOR_AI: 'off' } })
+    const c = caller(core)
+    try {
+      const out = await c.call<any>('search', { text: 'vwgh ra 2023/01', context: {} })
+      expect(out.hits.length).toBeGreaterThan(0)
+      for (const h of out.hits) expect(String(h.gz).startsWith('Ra 2023/01')).toBe(true)
+    } finally {
+      core.close()
+    }
+  }, 60_000)
+})
+
 describe.runIf(!on)('smoke (skipped)', () => {
   it('set RIS_SMOKE=1 to run against the real sources', () => {
     expect(join('a', 'b')).toBe('a/b')
