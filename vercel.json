@@ -36,6 +36,17 @@
       "permanent": false
     },
     {
+      "source": "/app/",
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "lexnav_app"
+        }
+      ],
+      "destination": "/login?next=/app/",
+      "permanent": false
+    },
+    {
       "source": "/app/:path*",
       "missing": [
         {
