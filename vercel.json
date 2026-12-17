@@ -23,39 +23,6 @@
       "source": "/demo/:path*",
       "destination": "/app/",
       "permanent": true
-    },
-    {
-      "source": "/app",
-      "missing": [
-        {
-          "type": "cookie",
-          "key": "lexnav_app"
-        }
-      ],
-      "destination": "/login?next=/app/",
-      "permanent": false
-    },
-    {
-      "source": "/app/",
-      "missing": [
-        {
-          "type": "cookie",
-          "key": "lexnav_app"
-        }
-      ],
-      "destination": "/login?next=/app/",
-      "permanent": false
-    },
-    {
-      "source": "/app/:path*",
-      "missing": [
-        {
-          "type": "cookie",
-          "key": "lexnav_app"
-        }
-      ],
-      "destination": "/login?next=/app/",
-      "permanent": false
     }
   ],
   "rewrites": [

@@ -22,7 +22,7 @@ and this guide are English.
 - `packages/core` is the TypeScript port of the core (`docs/TS-CORE.md`). Until step K.8 the
   Python core stays the reference.
 - `packages/server` is the web server on the TypeScript core (K.6): WebSocket and HTTP-stream
-  `/rpc` with `WEB_OPS`, owner login with passkeys (one-time claim), user data in Postgres or
+  `/rpc` with `WEB_OPS`, open registration with passkeys (capped by `LEXNAV_MAX_USERS`), user data in Postgres or
   SQLite. Vercel runs it as `api/lexnav.ts`; `web.py` remains for the self-hosted preview.
 - `tests/fixtures/golden` holds the golden protocol cases (`scripts/golden.py` records them).
 - `docs/DESIGN.md` and `docs/WEBAPP.md` describe architecture and flows;

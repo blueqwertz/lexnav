@@ -123,6 +123,16 @@ CI. Konto und AV-Vertrag legt der Gründer an (👤 W.7).
 
 ## Anmeldung (E13)
 
+**Stand TS-Server (Vercel, `packages/server`):** Umgesetzt ist eine Anmeldung nur mit Passkey, ohne
+Passwort und ohne Mail-Link. Die Registrierung ist offen, bis `LEXNAV_MAX_USERS` (Standard 100)
+Konten bestehen; ein Benutzername (3–32 Zeichen, eindeutig, Groß-/Kleinschreibung egal) wird bei der
+Registrierung gewählt. Die Obergrenze wird in der Datenbank atomar geprüft, sodass parallele
+Registrierungen sie nicht überschreiten. Ist sie erreicht, zeigt die Registrierung „Die Registrierung
+ist derzeit geschlossen: Alle Plätze sind vergeben.“ Die App ist ohne Anmeldung nutzbar; Speichern
+(Markierungen, Projekte, Watchlist) braucht ein Konto. Konten lassen sich löschen (`POST
+/account/delete`, mit Bestätigung). Die Schritte 1–6 unten beschreiben den ursprünglichen Mail-Link-
+Entwurf und gelten für den TS-Server nicht mehr.
+
 Eigene Umsetzung im Server, kein Anmelde-Anbieter (weniger Auftragsverarbeiter, wenig Code):
 
 1. Nutzer gibt E-Mail ein → Server erzeugt 32 Byte Zufall, speichert nur den Hash, gültig
@@ -156,7 +166,10 @@ bis dahin die Vorschau-Adresse des Anbieters.
 | Gespeichert am Server | nichts (Nutzerdaten nur im Speicher der Verbindung) | `users/<konto-id>.db` |
 
 - Tageslimit je IP: Richtwert **200 Anfragen an den Kern pro Tag** ohne Konto, mit Konto höher
-  (z. B. 2 000). Werte nur über Umgebungsvariablen (W.3), in der Beta messen und in 6.4 bestätigen.
+  (z. B. 2 000). Umgesetzt im TS-Server (Suchoperationen; Standardwerte je Minute/Tag: anonym
+  20/200 je IP, angemeldet 60/2 000 je Konto, anonyme Verbindungen insgesamt 300 Operationen je
+  Minute und Instanz). Überschreitung: HTTP 429 mit `Retry-After`, im WebSocket der Fehler
+  `RateLimited`. Werte nur über Umgebungsvariablen (W.3), in der Beta messen und in 6.4 bestätigen.
 - IPv6 wird je /64-Netz gezählt (sonst wechselt ein Gerät beliebig die Adresse).
 - Kanzleien/Mobilfunk teilen sich oft eine IP → Limit großzügig, Meldung bei Erreichen:
   „Tageslimit ohne Konto erreicht – mit kostenlosem Konto weiterarbeiten“.

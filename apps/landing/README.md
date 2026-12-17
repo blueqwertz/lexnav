@@ -19,28 +19,35 @@ Open <http://127.0.0.1:8080>.
 
 Import the repository, keep its root as the project root, and let `vercel.json` configure the
 build. `sh scripts/build-vercel.sh` builds the landing page and the web app; the landing page is
-served at `/`, the web app under `https://lexnav.limlei.at/app/` behind the login. `/demo`
-redirects there, and visitors of `/app` without a session cookie are sent to `/login`.
+served at `/`, the web app under `https://lexnav.limlei.at/app/`, usable with or without login.
+`/demo` redirects there.
 
 `/login`, `/logout`, `/account`, `/rpc` (WebSocket and HTTP stream) and `/health` are served by the
 Node function `api/lexnav.ts`, which runs the TypeScript web server from `packages/server` on the
-TypeScript core (Fluid compute, region `fra1`). The renderer's WebSocket closes with code 4401
-when the session is missing or invalid, and the renderer then redirects to the login page.
+TypeScript core (Fluid compute, region `fra1`). Without a valid session the connection is
+anonymous: search and reading work, saving user data answers „Anmelden zum Speichern“, and search
+requests are rate-limited per IP. The WebSocket closes with code 4401 only when a session is
+revoked while it is open; the renderer then redirects to the login page.
 
-Login is passkey-only and has exactly one owner: as long as nobody has claimed the installation,
-`/login` offers to create a passkey, and the first person who does becomes the owner. After that,
-registration is closed for good; only the logged-in owner can add passkeys for further devices
-(`/login` → „Weiteres Gerät hinzufügen“). „Auf allen Geräten abmelden“ invalidates every session.
+Login is passkey-only. Up to `LEXNAV_MAX_USERS` (default 100) people can register at `/login`
+with a unique user name and a passkey; the cap is enforced atomically in Postgres. The first
+account (or the owner from the single-owner era) is the admin. Logged-in users can add passkeys
+for further devices of their own account (`/login` → „Weiteres Gerät hinzufügen“), log out on all
+devices, and delete their account with all their data.
 Passkeys are bound to `lexnav.limlei.at`; they do not work on preview URLs.
 
 Environment variables (Production):
 
 - `LEXNAV_SESSION_SECRET`: at least 32 random characters (`openssl rand -base64 48`), signs the
   session cookie.
-- `DATABASE_URL`: Postgres for the owner, passkeys, ceremonies and the owner's user data. Set
-  by the Neon integration (Vercel Marketplace, free plan, region Frankfurt). Without it the login
-  stays closed (`/login` answers 503) – never a throwaway store, since a lost owner record would
-  reopen the claim.
+- `DATABASE_URL`: Postgres for accounts, passkeys, ceremonies, user data and the shared
+  rate-limit counters. Set by the Neon integration (Vercel Marketplace, free plan, region
+  Frankfurt). Without it the login stays closed (`/login` answers 503) and limits are counted
+  per instance only.
+- optional limits: `LEXNAV_MAX_USERS` (100), searches without login per IP
+  `LEXNAV_LIMIT_ANON_MINUTE` (20) / `LEXNAV_LIMIT_ANON_DAY` (200), with login per account
+  `LEXNAV_LIMIT_USER_MINUTE` (60) / `LEXNAV_LIMIT_USER_DAY` (2000), registrations per IP
+  `LEXNAV_LIMIT_SIGNUP_HOUR` (5) / `LEXNAV_LIMIT_SIGNUP_DAY` (20).
 - optional `LEXNAV_ORIGIN` (default `https://lexnav.limlei.at`) and `LEXNAV_PASSKEY_RP_ID`
   (default: host of the origin).
 

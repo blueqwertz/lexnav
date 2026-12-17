@@ -11,6 +11,24 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
 - Start page in the web app and the desktop app: large centered search with source filter chips
   and a collapsible "Neu / Zuletzt veröffentlicht" list (VfGH, VwGH, OGH, BVwG, BGBl), newest
   first, with "Mehr laden". New core op `recent` (allowed for the browser in `WEB_OPS`).
+- Open registration on the TypeScript web server: up to `LEXNAV_MAX_USERS` (default 100) accounts,
+  each with a passkey and a unique user name. The cap is checked atomically in the database. The
+  existing owner becomes the admin. Accounts can be deleted at `POST /account/delete`.
+- The web app works without an account: search and reading are free; saving highlights, projects
+  and the watchlist asks for a sign-in ("Anmelden zum Speichern"). The header has a sign-in button.
+- Rate limits for search operations, counted in the database and shared across serverless
+  instances (`LEXNAV_LIMIT_ANON_MINUTE`, `LEXNAV_LIMIT_ANON_DAY`, `LEXNAV_LIMIT_USER_MINUTE`,
+  `LEXNAV_LIMIT_USER_DAY`, `LEXNAV_LIMIT_ANON_OPS_MINUTE`). Exceeded limits answer HTTP 429 with
+  `Retry-After`, or `RateLimited` over WebSocket.
+- Registration limits per IP: `LEXNAV_LIMIT_SIGNUP_HOUR` (default 5) and `LEXNAV_LIMIT_SIGNUP_DAY`
+  (default 20).
+
+### Changed
+- The TypeScript web server on Vercel no longer redirects `/app` to `/login`; `vercel.json` drops
+  those redirects.
+- Client IP on Vercel comes from `x-vercel-forwarded-for`, then `x-real-ip`; elsewhere from
+  `X-Forwarded-For` with `LEXNAV_PROXY_HOPS`. `LEXNAV_IP_HEADER` overrides this (`none` disables
+  header lookup).
 
 ### Fixed
 - Quick Search recognises case numbers (Geschäftszahlen) with or without a court word, also as

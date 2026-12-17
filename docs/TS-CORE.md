@@ -178,17 +178,21 @@ Je Schritt ein Issue und ein Lauf. `K.x` durch den Schritt ersetzen:
 - **Fertig, wenn:** alle Browser-Abnahmen (`pnpm test:*`) gegen den TS-Server grün.
 - Stand: umgesetzt in `packages/server`, auf Vercel als `api/lexnav.ts` (Fluid compute, `fra1`,
   WebSockets). WebSocket `/rpc` mit `WEB_OPS`, Origin-Prüfung, erlaubten Einstellungen,
-  Tageslimit je Konto; `/health`; Landingpage `/`, Web-Build unter `/app` hinter dem Login.
-  Anmeldung nur mit Passkeys (`@simplewebauthn/server`) und genau einem Inhaber: solange niemand
-  LexNav übernommen hat, kann genau eine Person per Passkey „claimen“ (eine atomare Anweisung,
-  zwei gleichzeitige Claims können nicht beide gelingen), danach ist die Registrierung dauerhaft
-  geschlossen; nur der angemeldete Inhaber fügt weitere Passkeys hinzu. Sitzungscookie signiert
+  Limits je Konto und IP (DB-gestützt); `/health`; Landingpage `/`, Web-Build unter `/app`, ohne Anmeldung nutzbar.
+  Anmeldung nur mit Passkeys (`@simplewebauthn/server`), offene Registrierung bis
+  `LEXNAV_MAX_USERS` (Standard 100) Konten mit eigenem Benutzernamen; die Obergrenze wird in der
+  Datenbank atomar geprüft (Postgres: Transaktion mit Advisory-Lock, SQLite: `BEGIN IMMEDIATE`),
+  parallele Registrierungen überschreiten sie nicht. Ein bestehender Inhaber wird als Admin in die
+  Nutzertabelle übernommen. Weitere Passkeys nur für das eigene Konto; Konto löschen per
+  `POST /account/delete`. Die Web-App ist ohne Anmeldung nutzbar (Suche und Lesen, Speichern nur
+  mit Konto). Rate-Limits für Suchoperationen laufen in der Datenbank (Hash je IP, nicht
+  gespeichert) mit Speicher-Fallback. Sitzungscookie signiert
   mit `LEXNAV_SESSION_SECRET` (HttpOnly, Secure, SameSite=Lax), Abmelden und „auf allen Geräten
   abmelden“ (Epoche). Speicher: Postgres (Neon) auf Vercel, SQLite lokal. `LEXNAV_APP_USERS`
   entfällt. Tests: `pnpm --filter @lexnav/server test` (Software-Passkey, ohne Netz).
-- Abweichungen: keine Mehrfachkonten, Magic-Links und Einladungen (`accounts.py`) – ein Inhaber;
+- Abweichungen: keine Magic-Links und Einladungen (`accounts.py`); Konten über Passkey-Registrierung;
   Fehlerberichte (`error_reports.py`) und `/metrics` sind nicht portiert, `hello` meldet daher
-  keine Fehlerberichte; Tageslimits und Verbindungsgrenzen gelten je Instanz im Speicher;
+  keine Fehlerberichte; Rate-Limits zählen in der Datenbank, Verbindungsgrenzen je Instanz im Speicher;
   `sources_down` in `/health` ist leer (Quellenstatus je Verbindung). Die Browser-Abnahmen
   (`pnpm test:*`) laufen noch gegen den Python-Server und sind gegen den TS-Server nicht
   gelaufen – deshalb bleibt K.6 offen.
