@@ -63,8 +63,9 @@ export function decodeError(e: unknown, op: string): Error {
 /** Text of an error for toasts (like the TUI's errText: "Typ: Meldung"). */
 export function errText(e: unknown): string {
   if (e instanceof RpcError) {
-    // SourceUnavailable: the message already names the source ("Findok derzeit nicht erreichbar")
-    if (e.type && !['Exception', 'Error', 'BridgeDown', 'BridgeError', 'SourceUnavailable'].includes(e.type)) return `${e.type}: ${e.message}`
+    // SourceUnavailable: the message already names the source ("Findok derzeit nicht erreichbar");
+    // AccountRequired / RateLimited: the server's German message is the text
+    if (e.type && !['Exception', 'Error', 'BridgeDown', 'BridgeError', 'SourceUnavailable', 'AccountRequired', 'RateLimited'].includes(e.type)) return `${e.type}: ${e.message}`
     return e.message
   }
   if (e instanceof Error) return e.message

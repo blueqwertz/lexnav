@@ -4,9 +4,8 @@
 import { host } from '@/lib/host'
 import { commandForKey, eventToSpec, type Ctx } from '@shared/keymap'
 import { platform } from '@/lib/platform'
-import { notify } from '@/lib/notify'
+import { notify, notifyError } from '@/lib/notify'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
-import { errText } from '@/lib/rpc'
 import { readers } from '@/state/readers'
 import { cursorIndex, focused, get, isDark, pushDialog, rpc, set, updatePane, type Pane } from '@/state/store'
 import type { HighlightRow } from '@shared/types'
@@ -57,7 +56,7 @@ export function openHighlights(): void {
   rpc()
     .call<HighlightRow[]>('highlights_all')
     .then((rows) => pushDialog({ type: 'highlights', rows }))
-    .catch((e) => notify(errText(e), 'error'))
+    .catch((e) => notifyError(e))
 }
 
 /** Tab: split → other side; otherwise focus Griffband → Inhalt → Text. */

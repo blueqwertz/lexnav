@@ -1,7 +1,6 @@
 // Watchlist: W (§), Gesetz beobachten, Prüfung beim Start, Übersicht (Strg+W).
 
-import { errText } from '@/lib/rpc'
-import { notify } from '@/lib/notify'
+import { notify, notifyError } from '@/lib/notify'
 import { closeDialog, get, pane, pushDialog, rpc, set } from '@/state/store'
 import type { Watch, Law } from '@shared/types'
 import { openLaw } from './open'
@@ -31,7 +30,7 @@ export function watchToggle(pid: number, law = false): void {
       setWatches(r.list)
       notify(r.watching ? `${r.label} wird beobachtet (Strg+W: Watchlist)` : `${r.label} nicht mehr beobachtet`, 'info')
     })
-    .catch((e) => notify(errText(e), 'error'))
+    .catch((e) => notifyError(e))
 }
 
 /** At start (asynchronous): changed → badge + toast. */
@@ -57,7 +56,7 @@ export function openWatchlist(): void {
 }
 
 export function watchRemove(id: number): void {
-  void rpc().call<Watch[]>('watch_remove', { id }).then(setWatches).catch((e) => notify(errText(e), 'error'))
+  void rpc().call<Watch[]>('watch_remove', { id }).then(setWatches).catch((e) => notifyError(e))
 }
 
 export function watchSeen(id: number): Promise<void> {

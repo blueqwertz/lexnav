@@ -2,7 +2,7 @@
 
 import { host } from '@/lib/host'
 import { errText } from '@/lib/rpc'
-import { notify } from '@/lib/notify'
+import { notify, notifyError } from '@/lib/notify'
 import { cursorDoc, pane, rpc, updatePane } from '@/state/store'
 import { readers, type SelSpan } from '@/state/readers'
 import type { Highlight } from '@shared/types'
@@ -75,7 +75,7 @@ export function unmark(pid: number, at?: { doc: string; ids: number[] }): void {
       setMarks(doc, r.highlights)
       notify('Markierung entfernt', 'info')
     })
-    .catch((e) => notify(errText(e), 'error'))
+    .catch((e) => notifyError(e))
 }
 
 export function copySelection(pid: number): void {
@@ -111,5 +111,5 @@ export function openBrowser(pid: number): void {
 function copy(text: string, message: string, warning = false): void {
   void host().copy(text)
     .then(() => notify(message, warning ? 'warning' : 'info'))
-    .catch((e) => notify(errText(e), 'error', 'Kopieren fehlgeschlagen'))
+    .catch((e) => notifyError(e, 'Kopieren fehlgeschlagen'))
 }

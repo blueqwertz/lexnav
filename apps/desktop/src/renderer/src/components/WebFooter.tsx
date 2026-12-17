@@ -1,5 +1,6 @@
 import { run } from '@/features/commands'
 import { pushDialog, useApp } from '@/state/store'
+import { accountEntry } from '@/lib/account'
 import { Button } from './ui/button'
 
 export const legalTitles = {
@@ -11,6 +12,7 @@ export function WebFooter({ ready, offline, touch = false }: { ready: boolean; o
   const sidebar = useApp((s) => s.sidebarOpen)
   const toc = useApp((s) => !s.tocHidden)
   const right = useApp((s) => s.rightOpen)
+  const account = accountEntry(useApp((s) => s.hello?.account))
   return (
     <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t bg-sidebar px-2">
       <div className="flex flex-wrap">
@@ -24,7 +26,7 @@ export function WebFooter({ ready, offline, touch = false }: { ready: boolean; o
           <Button size="sm" variant="ghost" disabled={!ready} onClick={() => run('fassungen')}>Fassungen</Button>
         </div>
         <Button size="sm" variant="ghost" asChild>
-          <a href="/account">Konto</a>
+          <a href={account.href}>{account.label}</a>
         </Button>
       </div>
       <nav aria-label="Rechtliche Informationen" className="flex flex-wrap">

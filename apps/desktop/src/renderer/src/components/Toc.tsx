@@ -3,8 +3,7 @@
 // was just scrolled by hand.
 
 import { host } from '@/lib/host'
-import { notify } from '@/lib/notify'
-import { errText } from '@/lib/rpc'
+import { notifyError } from '@/lib/notify'
 import { useEffect, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Columns2, Copy, ExternalLink } from 'lucide-react'
@@ -108,7 +107,7 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
               <Columns2 /> In der anderen Seite öffnen
             </ContextMenuItem>
           )}
-          <ContextMenuItem onSelect={() => menuIdx.current >= 0 && void host().copy(label(menuIdx.current)).catch((e) => notify(errText(e), 'error', 'Kopieren fehlgeschlagen'))}>
+          <ContextMenuItem onSelect={() => menuIdx.current >= 0 && void host().copy(label(menuIdx.current)).catch((e) => notifyError(e, 'Kopieren fehlgeschlagen'))}>
             <Copy /> Bezeichnung kopieren
           </ContextMenuItem>
         </ContextMenuContent>

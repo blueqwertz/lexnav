@@ -1,10 +1,11 @@
 // Slim title bar (macOS: hiddenInset, the traffic lights sit left): sidebar toggle, the search
 // field, the header line of the TUI (document – heading · badges), view buttons.
 
-import { Columns2, Command as CommandIcon, Eye, Keyboard, ListTree, Moon, PanelLeft, PanelRight, Search, Sun } from 'lucide-react'
+import { Columns2, Command as CommandIcon, Eye, Keyboard, ListTree, LogIn, Moon, PanelLeft, PanelRight, Search, Sun, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { counter } from '@/lib/find'
+import { accountEntry } from '@/lib/account'
 import { platform } from '@/lib/platform'
 import { germanDate } from '@/lib/text'
 import { run } from '@/features/commands'
@@ -134,6 +135,32 @@ export function TitleBar() {
         </IconBtn>
       </div>
     </div>
+  )
+}
+
+/**
+ * Header of the web app (the desktop app has TitleBar). Anonymous users see "Anmelden / Registrieren"
+ * (login page, then back to /app/), signed-in users "Konto" (account page). Nothing is shown until
+ * the server has said whether the connection is signed in.
+ */
+export function WebHeader() {
+  const account = useApp((s) => s.hello?.account)
+  const entry = account === undefined ? null : accountEntry(account)
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-sidebar px-3">
+      <span className="truncate text-sm font-semibold">LexNav</span>
+      <div className="ml-auto flex items-center">
+        {entry && (
+          <Button variant="outline" size="sm" asChild>
+            <a href={entry.href}>
+              {account ? <UserRound aria-hidden="true" /> : <LogIn aria-hidden="true" />}
+              {entry.label}
+              {!account && <span className="hidden sm:inline">{" / Registrieren"}</span>}
+            </a>
+          </Button>
+        )}
+      </div>
+    </header>
   )
 }
 

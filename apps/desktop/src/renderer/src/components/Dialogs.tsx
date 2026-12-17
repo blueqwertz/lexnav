@@ -7,6 +7,7 @@ import { ArrowRight, ExternalLink, GitCompare, X } from 'lucide-react'
 import type { HistoryRow, Query } from '@shared/types'
 import { cn } from '@/lib/utils'
 import { errText, isCancel, RpcError, TimeoutError } from '@/lib/rpc'
+import { isLimitError } from '@/lib/account'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { Disclaimer, License, MarkdownText } from './LegalText'
 import { handleOutcome, pickResult, searchOutcome } from '@/features/open'
@@ -264,7 +265,7 @@ function QuickSearch({ d }: { d: Extract<DialogT, { type: 'quick' }> }) {
         if (isCancel(e)) return
         if (isOfflineWeb()) setErr(OFFLINE_SEARCH)
         else if (e instanceof TimeoutError || (e instanceof RpcError && e.type === 'BridgeDown' && !host().desktop)) setErr(e.message)
-        else setErr(`Fehler: ${errText(e)}`)
+        else setErr(isLimitError(e) ? errText(e) : `Fehler: ${errText(e)}`)
       })
       .finally(() => setBusy(false))
   }

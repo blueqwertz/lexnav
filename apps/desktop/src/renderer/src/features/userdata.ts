@@ -3,8 +3,8 @@
 // dialogs and reads/writes the file.
 
 import { host } from '@/lib/host'
-import { notify } from '@/lib/notify'
-import { errText, isCancel } from '@/lib/rpc'
+import { notify, notifyError } from '@/lib/notify'
+import { isCancel } from '@/lib/rpc'
 import { rpc } from '@/state/store'
 import type { Library, Watch } from '@shared/types'
 import { setLibrary } from './open'
@@ -44,7 +44,7 @@ export async function exportData(): Promise<void> {
       'Daten exportiert'
     )
   } catch (e) {
-    if (!isCancel(e)) notify(errText(e), 'error', 'Export fehlgeschlagen')
+    if (!isCancel(e)) notifyError(e, 'Export fehlgeschlagen')
   }
 }
 
@@ -65,6 +65,6 @@ export async function importData(): Promise<void> {
     const total = r.added.highlights + r.added.projects + r.added.items + r.added.watchlist
     notify(total ? `Neu: ${countsText(r.added)}` : 'Alles schon vorhanden – nichts geändert.', 'info', 'Daten importiert')
   } catch (e) {
-    if (!isCancel(e)) notify(errText(e), 'error', 'Import fehlgeschlagen')
+    if (!isCancel(e)) notifyError(e, 'Import fehlgeschlagen')
   }
 }

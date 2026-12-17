@@ -4,7 +4,7 @@
 import { errText, isCancel, SEARCH_TIMEOUT } from '@/lib/rpc'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { host } from '@/lib/host'
-import { notify } from '@/lib/notify'
+import { notify, notifyError } from '@/lib/notify'
 import { truncate } from '@/lib/text'
 import {
   closeDialog,
@@ -79,7 +79,7 @@ export function pickResult(d: ResultsDialog, it: ResultItem): void {
           if (!out.ok) return retryResults(d, law, out.message)
           handleOutcome(pid, out, { note: out.note, results: d, chosenLaw: law, rememberFor: q })
         })
-        .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+        .catch((e) => notifyError(e, 'Fehler beim Laden'))
         .finally(() => busy(pid, -1))
       return
     }
@@ -94,7 +94,7 @@ export function pickResult(d: ResultsDialog, it: ResultItem): void {
     rpc()
       .call<Outcome>('run_query', { query: jq })
       .then((out) => handleOutcome(pid, out))
-      .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+      .catch((e) => notifyError(e, 'Fehler beim Laden'))
       .finally(() => busy(pid, -1))
     return
   }
@@ -130,7 +130,7 @@ function followIn(pid: number, h: Hit): void {
     rpc()
       .call<Outcome>('open_law_name', { name })
       .then((out) => handleOutcome(pid, out))
-      .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+      .catch((e) => notifyError(e, 'Fehler beim Laden'))
       .finally(() => busy(pid, -1))
     return
   }
@@ -154,7 +154,7 @@ export function searchAndOpen(pid: number, q: string): void {
   busy(pid, 1)
   searchOutcome(pid, q)
     .then((out) => handleOutcome(pid, out))
-    .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+    .catch((e) => notifyError(e, 'Fehler beim Laden'))
     .finally(() => busy(pid, -1))
 }
 
@@ -197,7 +197,7 @@ export function openLaw(pid: number, law: Law, focus: Hit | null, focusDoc: stri
     .then((o) => applyOpened(pid, { ...o, kind: 'law' }, ctx))
     .catch((e) => {
       updatePane(pid, { status: '' })
-      notify(errText(e), 'error', 'Fehler beim Laden')
+      notifyError(e, 'Fehler beim Laden')
     })
     .finally(() => busy(pid, -1))
 }
@@ -210,7 +210,7 @@ export function openDoc(pid: number, h: Hit, ctx: OpenCtx = {}): Promise<void> {
     .then((o) => applyOpened(pid, o, ctx))
     .catch((e) => {
       updatePane(pid, { status: '' })
-      notify(errText(e), 'error', 'Fehler beim Laden')
+      notifyError(e, 'Fehler beim Laden')
     })
     .finally(() => busy(pid, -1))
 }
@@ -537,7 +537,7 @@ export function addToProject(pid: number): void {
       setLibrary(l)
       notify(`${l.added} → Griffband`, 'info')
     })
-    .catch((e) => notify(errText(e), 'error'))
+    .catch((e) => notifyError(e))
 }
 
 export function openGriff(pid: number, i: number): void {
@@ -551,7 +551,7 @@ export function openGriff(pid: number, i: number): void {
     .then((o) => applyOpened(pid, o))
     .catch((e) => {
       updatePane(pid, { status: '' })
-      notify(errText(e), 'error', 'Fehler beim Laden')
+      notifyError(e, 'Fehler beim Laden')
     })
     .finally(() => busy(pid, -1))
 }
@@ -560,14 +560,14 @@ export function removeGriff(itemId: number): void {
   rpc()
     .call<Library>('projects', { op: 'remove_item', id: itemId })
     .then(setLibrary)
-    .catch((e) => notify(errText(e), 'error'))
+    .catch((e) => notifyError(e))
 }
 
 export function moveGriff(itemId: number, delta: number): void {
   rpc()
     .call<Library>('item_move', { id: itemId, delta })
     .then(setLibrary)
-    .catch((e) => notify(errText(e), 'error'))
+    .catch((e) => notifyError(e))
 }
 
 export function copyGriff(itemId: number, project: number, move: boolean): void {
@@ -578,7 +578,7 @@ export function copyGriff(itemId: number, project: number, move: boolean): void 
       setLibrary(l)
       notify(`${l.added} → ${name}${move ? ' (verschoben)' : ''}`, 'info')
     })
-    .catch((e) => notify(errText(e), 'error'))
+    .catch((e) => notifyError(e))
 }
 
 export function projectOp(op: 'new' | 'open' | 'delete', data: Record<string, unknown>): void {

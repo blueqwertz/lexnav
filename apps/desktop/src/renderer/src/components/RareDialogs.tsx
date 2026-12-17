@@ -10,7 +10,7 @@ import type { FindTarget, HighlightRow, Opened, Watch } from '@shared/types'
 import { cn } from '@/lib/utils'
 import { platform } from '@/lib/platform'
 import { errText, isCancel } from '@/lib/rpc'
-import { notify } from '@/lib/notify'
+import { notify, notifyError } from '@/lib/notify'
 import { HL_DARK, HL_NAMES } from '@/lib/theme'
 import { commandAvailable, run, setMode } from '@/features/commands'
 import { applyOpened, dropMark, jumpTo, projectOp } from '@/features/open'
@@ -141,7 +141,7 @@ export function Highlights({ id, rows: initial }: { id: number; rows: HighlightR
     rpc()
       .call<Opened>('highlight_open', { id: r.id })
       .then((o) => applyOpened(pid, o))
-      .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+      .catch((e) => notifyError(e, 'Fehler beim Laden'))
   }
   return (
     <Shell id={id} title="Markierungen" className="max-w-5xl" hints="Enter öffnen · Entf löschen · tippen filtert · Esc schließen">
@@ -518,7 +518,7 @@ function AiKeyRow() {
       setValue('')
       notify(hello.ai.available ? 'KI-Fallback aktiv' : `KI-Fallback aus: ${hello.ai.error ?? ''}`, hello.ai.available ? 'info' : 'warning')
     } catch (e) {
-      notify(errText(e), 'error')
+      notifyError(e)
     } finally {
       setBusy(false)
     }

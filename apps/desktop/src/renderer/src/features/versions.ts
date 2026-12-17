@@ -3,7 +3,7 @@ import { compactWeb } from '@/lib/responsive'
 // apps/tui/internal/ui/features.go.
 
 import { errText } from '@/lib/rpc'
-import { notify } from '@/lib/notify'
+import { notify, notifyError } from '@/lib/notify'
 import { germanDate, parseDate, versionSpan } from '@/lib/text'
 import {
   cursorDoc,
@@ -199,7 +199,7 @@ export function openVersion(pid: number, v: Version, list: Version[], idx: numbe
       else if (v.current) badge += ' (geltend)'
       updatePane(pid, { vview: { versions: list, idx, law: back.law, lawDoc: back.lawDoc, diff: false, cmp: null }, viewBadge: badge })
     })
-    .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+    .catch((e) => notifyError(e, 'Fehler beim Laden'))
     .finally(() => busy(pid, -1))
 }
 
@@ -507,7 +507,7 @@ export function lawAt(pid: number, input: string): string {
       if (o.empty) return notify(`${law.label}: am ${germanDate(iso)} keine geltenden Bestimmungen`, 'warning')
       applyOpened(pid, { ...o, kind: 'law' }, { note: `${law.label} · Fassung vom ${germanDate(iso)}` })
     })
-    .catch((e) => notify(errText(e), 'error', 'Fehler beim Laden'))
+    .catch((e) => notifyError(e, 'Fehler beim Laden'))
     .finally(() => busy(pid, -1))
   return ''
 }

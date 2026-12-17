@@ -7,7 +7,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './componen
 import { Alert, AlertDescription, AlertTitle } from './components/ui/alert'
 import { Button } from './components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './components/ui/card'
-import { TitleBar } from './components/TitleBar'
+import { TitleBar, WebHeader } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { PaneView } from './components/PaneView'
 import { TabBar } from './components/TabBar'
@@ -21,8 +21,9 @@ import { openPaneRef, paneRef, restoreSplit, saveSplit } from './features/split'
 import { markTabsStale, saveView, startView } from './features/tabs'
 import { watchCheck } from './features/watch'
 import { checkSources, onRpcError } from './features/sources'
-import { notify } from './lib/notify'
+import { notify, notifyError } from './lib/notify'
 import { errText, RpcError } from './lib/rpc'
+import { isLimitError } from './lib/account'
 import { host } from './lib/host'
 import { browserNoticeSeen } from './lib/browser-notice'
 import { SERVER_DISCONNECTED, type Connection } from './lib/websocket'
@@ -69,7 +70,9 @@ function startTransport(): void {
   started = true
   const { transport, desktop } = host()
   setTransport(transport).onError = (e) => {
-    if (desktop || !(e instanceof RpcError) || e.type !== 'BridgeDown') onRpcError()
+    // account and rate-limit answers say nothing about the sources; a bridge that is down is handled elsewhere
+    const quiet = e instanceof RpcError && (isLimitError(e) || (!desktop && e.type === 'BridgeDown'))
+    if (!quiet) onRpcError()
   }
   if (desktop) debugHook()
 }
@@ -84,9 +87,9 @@ async function start(): Promise<void> {
     if (desktop) {
       const st = await desktop.status()
       set({ bridge: { ...st, error: st.error || errText(e) } })
-      notify(errText(e), 'error', 'Kern nicht erreichbar')
+      notifyError(e, 'Kern nicht erreichbar')
     } else if (!(e instanceof RpcError && e.type === 'BridgeDown')) {
-      notify(errText(e), 'error', 'LexNav-Server antwortet nicht')
+      notifyError(e, 'LexNav-Server antwortet nicht')
     }
     return
   }
@@ -226,7 +229,7 @@ export function App() {
   return (
     <TooltipProvider delayDuration={500}>
       <div className="app-shell flex h-screen flex-col bg-background text-foreground">
-        {desktop && <TitleBar />}
+        {desktop ? <TitleBar /> : <WebHeader />}
         {!desktop && <WebUpdate />}
         {!desktop && errorReports && <Suspense fallback={null}><WebErrorReports /></Suspense>}
         {!desktop && searchUnavailable && <OfflineReading online={online} />}
