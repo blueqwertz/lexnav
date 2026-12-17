@@ -118,9 +118,14 @@ async function checkProfile(page, ops, origin, profile, baseline) {
   await virtualAuthenticator(page)
   await enroll(page, invite)
   await banner.waitFor()
-  await page.getByRole('dialog', { name: 'Schnellsuche' }).waitFor()
-  await page.keyboard.press('Escape')
-  await page.getByRole('dialog', { name: 'Schnellsuche' }).waitFor({ state: 'hidden' })
+  if (profile.width < 640) {
+    // phones open the quick search on start; larger screens show the start page's search field
+    await page.getByRole('dialog', { name: 'Schnellsuche' }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog', { name: 'Schnellsuche' }).waitFor({ state: 'hidden' })
+  } else {
+    await page.getByRole('search').getByRole('textbox', { name: 'Suche' }).waitFor()
+  }
   if (output) {
     await page.screenshot({
       path: resolve(output, `lexnav-fehlerberichte-${profile.width}x${profile.height}.png`),
