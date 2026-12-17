@@ -8,6 +8,16 @@ import { bundledPackages } from './scripts/bundled-packages'
 const outDir = resolve('dist/web')
 const notices = resolve(outDir, 'drittlizenzen')
 
+// Stable vendor chunks: React and Radix change rarely, so browsers keep them cached across app releases.
+function vendorChunk(id: string): string | undefined {
+  const path = id.replace(/\\/g, '/')
+  if (!path.includes('/node_modules/')) return undefined
+  if (/\/node_modules\/(react|react-dom|scheduler)\//.test(path)) return 'react'
+  // vaul and cmdk build on Radix; keeping them in 'vendor' would make the two chunks import each other.
+  if (/\/node_modules\/(@radix-ui|vaul|cmdk)\//.test(path)) return 'radix'
+  return 'vendor'
+}
+
 const branding = resolve('../../docs/marketing/assets/web')
 const icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 
@@ -69,7 +79,11 @@ export default defineConfig(({ command }) => ({
     }
   },
   css: { postcss: resolve('.') },
-  build: { outDir, emptyOutDir: true },
+  build: {
+    outDir,
+    emptyOutDir: true,
+    rollupOptions: { output: { manualChunks: vendorChunk } }
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,

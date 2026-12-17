@@ -1,5 +1,5 @@
 import { NOTICE_SETTING, NOTICE_VERSION } from '@shared/legal'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Toaster } from './components/ui/sonner'
 import { TooltipProvider } from './components/ui/tooltip'
@@ -31,7 +31,8 @@ import { compactWeb, useCompactWeb, useTouchWeb } from './lib/responsive'
 import { OfflineReading, WebSourceStatus, WebUpdate } from './components/WebPwa'
 import { OFFLINE_SEARCH, rememberPublicDocument } from './lib/offline'
 import { WebFooter } from './components/WebFooter'
-import { WebErrorReports } from './components/WebErrorReports'
+// Opt-in error reports: the code is only fetched for web visitors who may be asked.
+const WebErrorReports = lazy(() => import('./components/WebErrorReports').then((m) => ({ default: m.WebErrorReports })))
 import { closeDialog, cursorDoc, get, isDark, pushDialog, rpc, set, setTransport, useApp } from './state/store'
 import type { Hello } from '@shared/types'
 
@@ -226,7 +227,7 @@ export function App() {
       <div className="app-shell flex h-screen flex-col bg-background text-foreground">
         {desktop && <TitleBar />}
         {!desktop && <WebUpdate />}
-        {!desktop && errorReports && <WebErrorReports />}
+        {!desktop && errorReports && <Suspense fallback={null}><WebErrorReports /></Suspense>}
         {!desktop && searchUnavailable && <OfflineReading online={online} />}
         {!desktop && online && connection === 'connecting' && (
           <div role="status" className="border-b bg-muted px-3 py-2 text-sm">
