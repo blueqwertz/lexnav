@@ -8,20 +8,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Loader2, Search } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { BottomSheet } from './BottomSheet'
 import { HL_NAMES } from '@/lib/theme'
 import { BlockText } from './BlockText'
 import { ReaderMenu, type MenuTarget } from './ReaderMenu'
 import { Button } from './ui/button'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './ui/empty'
-import { Kbd, Shortcut } from './ui/kbd'
+import { StartPage } from './StartPage'
 import { cn } from '@/lib/utils'
 import { columnStyle } from '@/lib/layout'
 import { afterMove, ensureLoaded } from '@/features/open'
 import { run } from '@/features/commands'
-import { shortcutHint } from '@shared/keymap'
-import { platform } from '@/lib/platform'
 import { relayoutCompare } from '@/features/versions'
 import { focusPane } from '@/features/split'
 import { readers, type ReaderHandle, type SelSpan } from '@/state/readers'
@@ -401,9 +398,14 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
   const widthCh = side ? Math.min(readerWidth * 2 + 6, 200) : readerWidth
 
   if (!rows.length) {
+    const loading = p.loading > 0
     return (
-      <div ref={scrollRef} tabIndex={-1} className="reader-scroll flex h-full items-center justify-center outline-none">
-        <EmptyState loading={p.loading > 0} status={p.status} compact={compact} />
+      <div
+        ref={scrollRef}
+        tabIndex={-1}
+        className={cn('reader-scroll h-full overflow-y-auto outline-none', loading && 'flex items-center justify-center')}
+      >
+        {loading ? <Loading status={p.status} /> : <StartPage pid={pid} compact={compact} />}
       </div>
     )
   }
@@ -547,37 +549,11 @@ function Placeholder({ label, first }: { label: string; first: boolean }) {
   )
 }
 
-function EmptyState({ loading, status, compact }: { loading: boolean; status: string; compact: boolean }) {
-  if (loading)
-    return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> {status || 'lädt …'}
-      </div>
-    )
+function Loading({ status }: { status: string }) {
   return (
-    <Empty className="max-w-md flex-none">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Search />
-        </EmptyMedia>
-        <EmptyTitle>Nichts geöffnet</EmptyTitle>
-        <EmptyDescription>z. B. 533 abgb · 4 Ob 8/25t · bgbl i 87/2015 · art 6 dsgvo · estr rz 102</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={(event) => {
-          if (compact) event.currentTarget.focus({ preventScroll: true })
-          run('quickSearch')
-        }}>
-          {compact ? 'Schnellsuche' : <>Quick Search <Shortcut hint={shortcutHint('quickSearch', platform)} /></>}
-        </Button>
-        {!compact && (
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            oder <Kbd>/</Kbd> im Text
-          </span>
-        )}
-        {status && <span className="text-xs text-muted-foreground">{status}</span>}
-      </EmptyContent>
-    </Empty>
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Loader2 className="h-4 w-4 animate-spin" /> {status || 'lädt …'}
+    </div>
   )
 }
 

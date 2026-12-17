@@ -283,3 +283,23 @@ export interface Watch {
   checked?: number | null
   detail: string
 }
+
+/** One entry of the "Neu / Zuletzt veröffentlicht" list (core op `recent`). */
+export interface RecentItem {
+  art: string
+  organ: string
+  /** ISO yyyy-mm-dd */
+  date: string
+  number: string
+  title: string
+  hit: Hit
+}
+
+export interface Recent {
+  source: string
+  page: number
+  size: number
+  total: number
+  more: boolean
+  items: RecentItem[]
+}

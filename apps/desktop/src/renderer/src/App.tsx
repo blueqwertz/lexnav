@@ -123,10 +123,11 @@ async function start(): Promise<void> {
   await loadLibrary()
   if (desktop) void watchCheck(false)
   // the tabs of the active project; older data only knows the split
-  const restored = (await startView()) || restoreSplit(s.split ?? '')
+  if (!(await startView())) restoreSplit(s.split ?? '')
   const noticeSeen = desktop ? extra[NOTICE_SETTING] === NOTICE_VERSION : browserNoticeSeen()
   if (!noticeSeen) pushDialog({ type: 'welcome' })
-  else if (compactWeb() || (!restored && s.start_search !== '0')) pushDialog({ type: 'quick', pane: get().focus })
+  // the desktop and web start page has its own search field; only phones open the dialog
+  else if (compactWeb()) pushDialog({ type: 'quick', pane: get().focus })
 }
 
 export function App() {
