@@ -1,4 +1,4 @@
-// The owner's user data (highlights, projects, watchlist, settings, history) is one SQLite file,
+// Each user's data (highlights, projects, watchlist, settings, history) is one SQLite file,
 // as on the desktop and in ris_core/web.py (users/<id>.db). Serverless instances have no lasting
 // disk, so each instance keeps a working copy and writes it back to the store (gzip, optimistic
 // version) shortly after every change. If another instance wrote in between, the newer copy is
@@ -22,6 +22,8 @@ interface Entry {
   refs: number
   saving: Promise<void> | null
   dirty: boolean
+  /** the account was deleted: never write this copy back */
+  dropped: boolean
 }
 
 export interface UserFile {
@@ -89,12 +91,25 @@ export class UserFiles {
     }
     const watcher = new DatabaseSync(path)
     watcher.exec('PRAGMA journal_mode=DELETE')
-    const entry: Entry = { user, path, version: remote?.version ?? 0, watcher, seen: dataVersion(watcher), refs: 0, saving: null, dirty: false }
+    const entry: Entry = { user, path, version: remote?.version ?? 0, watcher, seen: dataVersion(watcher), refs: 0, saving: null, dirty: false, dropped: false }
     this.entries.set(user, entry)
     return entry
   }
 
+  /** Forget a deleted account's working copy; pending and later saves are skipped. */
+  async drop(user: string): Promise<void> {
+    const e = this.entries.get(user)
+    if (!e) return
+    e.dropped = true
+    e.dirty = false
+    await this.flush(e)
+    this.entries.delete(user)
+    e.watcher.close()
+    for (const suffix of ['', '-journal', '-wal', '-shm']) rmSync(e.path + suffix, { force: true })
+  }
+
   private check(e: Entry): void {
+    if (e.dropped) return
     const now = dataVersion(e.watcher)
     if (now === e.seen) return
     e.seen = now
@@ -122,7 +137,7 @@ export class UserFiles {
 
   private async save(e: Entry): Promise<void> {
     for (let attempt = 0; attempt < 4; attempt++) {
-      if (!existsSync(e.path)) return
+      if (e.dropped || !existsSync(e.path)) return
       const data = gzipSync(readFileSync(e.path))
       if (await this.store.saveUserFile(e.user, e.version, data, Date.now())) {
         e.version = e.version === 0 ? 1 : e.version + 1

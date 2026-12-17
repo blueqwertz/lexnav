@@ -1,8 +1,9 @@
 // The core is imported from its sources (relative path): Vercel compiles them with the function,
 // and packages/core has no build step of its own.
 // The LexNav web server on the TypeScript core (K.6): WebSocket /rpc and a one-shot HTTP stream
-// on POST /rpc with the allow-list WEB_OPS, Origin check, /health, owner login with passkeys,
-// daily limits, and – for local runs and self-hosting – the landing page and the web build.
+// on POST /rpc with the allow-list WEB_OPS, Origin check, /health, open registration and login
+// with passkeys (at most LEXNAV_MAX_USERS accounts), anonymous use with rate limits per IP,
+// and – for local runs and self-hosting – the landing page and the web build.
 // On Vercel the same server is the default export of api/lexnav.ts; static files come from the
 // CDN there. The transport code only moves messages; the domain logic lives in the core.
 
@@ -13,18 +14,21 @@ import { extname, join, normalize, sep } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { PROTOCOL, SOURCES, VERSION, createCore, createEndpoint, type Dispatch, type ServerMessage } from '../../core/src/index.ts'
 import { MIN_SECRET, type Config } from './config.ts'
-import { LOGIN_CSS, LOGIN_JS, loginPage, messagePage, type LoginMode } from './pages.ts'
+import { LOGIN_CSS, LOGIN_JS, loginPage, messagePage, type LoginState } from './pages.ts'
 import { PasskeyError, finishCeremony, startCeremony, type PasskeyContext } from './passkeys.ts'
 import { COOKIE, clearCookie, issueToken, parseCookies, readToken, sessionCookie } from './session.ts'
 import { cacheFetch, guardFetch, type ResponseCache } from './sources.ts'
-import type { AuthStore, Owner } from './store.ts'
+import { DAY, HOUR, MINUTE, RateLimiter } from './ratelimit.ts'
+import type { AuthStore, User } from './store.ts'
 import { UserFiles } from './userfiles.ts'
-import { AttemptLimiter, DailyLimiter, FREE_OPS, MSG_DAY_ACCOUNT, READ_OPS, webDispatch } from './web.ts'
+import {
+  AttemptLimiter, DailyLimiter, FREE_OPS, MSG_DAY_ACCOUNT, MSG_DAY_ANON, MSG_MINUTE_ANON, MSG_MINUTE_USER, MSG_OPS_ANON, READ_OPS, SEARCH_OPS, webDispatch
+} from './web.ts'
 
 export const UNAUTHORIZED_CLOSE = 4401
 const DEFAULT_NEXT = '/app/'
 const MAX_FORM = 64 * 1024
-const OWNER_TTL = 5_000
+const USER_TTL = 5_000
 const SOURCE_HOSTS = new Set(Object.keys(SOURCES).filter((host) => host !== 'api.shrinkwrap.legal'))
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; " +
@@ -82,34 +86,52 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
   const userFiles = store ? new UserFiles(store, cfg.dataDir, log) : null
   const daily = new DailyLimiter(clock)
   const attempts = new AttemptLimiter(60, 15 * 60_000, clock)
+  const limiter = new RateLimiter(store, cfg.sessionSecret, clock, log)
   const conns = { total: 0, ip: new Map<string, number>() }
-  const sockets = new Set<WebSocket>()
+  /** open sockets and their account (null: anonymous) */
+  const sockets = new Map<WebSocket, string | null>()
   const secretOk = cfg.sessionSecret.length >= MIN_SECRET
   if (!secretOk) log('config_warning LEXNAV_SESSION_SECRET missing or shorter than 32 characters; login disabled')
   if (!store) log('config_warning no login store (DATABASE_URL / LEXNAV_AUTH_DB); login disabled')
-  const passkeys: PasskeyContext | null = store ? { store, rpId: cfg.rpId, origin: cfg.origin, now: clock } : null
+  const passkeys: PasskeyContext | null = store ? { store, rpId: cfg.rpId, origin: cfg.origin, now: clock, maxUsers: cfg.maxUsers } : null
 
-  let ownerCache: { at: number; owner: Owner | null } | null = null
-  async function owner(fresh = false): Promise<Owner | null> {
+  const userCache = new Map<string, { at: number; user: User | null }>()
+  async function cachedUser(id: string, fresh = false): Promise<User | null> {
     if (!store) return null
-    if (!fresh && ownerCache && clock() - ownerCache.at < OWNER_TTL) return ownerCache.owner
-    const current = await store.owner()
-    ownerCache = { at: clock(), owner: current }
+    const hit = userCache.get(id)
+    if (!fresh && hit && clock() - hit.at < USER_TTL) return hit.user
+    const current = await store.user(id)
+    if (userCache.size > 1000) userCache.clear()
+    userCache.set(id, { at: clock(), user: current })
     return current
   }
 
-  /** The logged-in owner of a request, or null. */
-  async function sessionUser(req: IncomingMessage): Promise<string | null> {
+  /** The logged-in user of a request, or null. */
+  async function sessionUser(req: IncomingMessage, fresh = false): Promise<User | null> {
     if (!store || !secretOk) return null
     const session = readToken(cfg.sessionSecret, parseCookies(req.headers.cookie).get(COOKIE), clock())
     if (!session) return null
-    const current = await owner()
-    return current && current.id === session.user && current.epoch === session.epoch ? current.id : null
+    const current = await cachedUser(session.user, fresh)
+    return current && current.epoch === session.epoch ? current : null
+  }
+
+  function firstIp(value: string | string[] | undefined): string {
+    return String(Array.isArray(value) ? value[0] : value ?? '').split(',')[0].trim()
   }
 
   function clientIp(req: IncomingMessage): string {
-    const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-    const ip = cfg.proxyHops > 0 && forwarded.length >= cfg.proxyHops ? forwarded[forwarded.length - cfg.proxyHops] : req.socket.remoteAddress ?? ''
+    let ip = ''
+    if (cfg.ipHeader === 'vercel') {
+      // set by Vercel's edge, which overwrites what the client sent
+      ip = firstIp(req.headers['x-vercel-forwarded-for']) || firstIp(req.headers['x-real-ip'])
+    } else if (cfg.ipHeader) {
+      ip = firstIp(req.headers[cfg.ipHeader])
+    }
+    if (!ip) {
+      const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+      ip = cfg.proxyHops > 0 && forwarded.length >= cfg.proxyHops ? forwarded[forwarded.length - cfg.proxyHops] : req.socket.remoteAddress ?? ''
+    }
+    ip = ip.replace(/^::ffff:/, '')
     // IPv6: one key per /64
     return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip
   }
@@ -185,19 +207,22 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
   }
 
   // ------------------------------------------------------------------ login
-  async function loginState(req: IncomingMessage, url: URL): Promise<{ mode: LoginMode; passkeys?: number }> {
+  async function loginState(req: IncomingMessage): Promise<Omit<LoginState, 'next'>> {
     if (!store || !secretOk) return { mode: 'unavailable' }
-    const user = await sessionUser(req)
-    if (user) return { mode: 'account', passkeys: (await store.credentials(user)).length }
-    void url
-    return { mode: (await owner(true)) ? 'login' : 'claim' }
+    const user = await sessionUser(req, true)
+    if (user) {
+      const passkeys = (await store.credentials(user.id)).length
+      const users = user.admin ? await store.userCount() : undefined
+      return { mode: 'account', passkeys, name: user.name, admin: user.admin, users, maxUsers: cfg.maxUsers }
+    }
+    return { mode: 'login', registration: (await store.userCount()) < cfg.maxUsers }
   }
 
   async function login(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const next = safeNext(url.searchParams.get('next'))
-    let state: { mode: LoginMode; passkeys?: number }
+    let state: Omit<LoginState, 'next'>
     try {
-      state = await loginState(req, url)
+      state = await loginState(req)
     } catch {
       log('login_store_error')
       state = { mode: 'unavailable' }
@@ -212,13 +237,20 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
     if (!attempts.allow(clientIp(req))) return json(res, 429, { error: 'Zu viele Passkey-Anfragen. Bitte versuche es später erneut.' })
     const body = await readJson(req)
     if (!body) return json(res, 400, { error: 'Die Anfrage ist ungültig.' })
-    const user = await sessionUser(req)
+    const user = (await sessionUser(req))?.id ?? null
     try {
-      if (step === 'options') return json(res, 200, await startCeremony(passkeys, body.mode, user))
+      if (step === 'options') {
+        if (body.mode === 'register') {
+          const verdict = await limiter.hit('signup', clientIp(req), [{ ms: HOUR, limit: cfg.limitSignupHour }, { ms: DAY, limit: cfg.limitSignupDay }])
+          if (!verdict.ok) {
+            return json(res, 429, { error: 'Zu viele Registrierungsversuche von diesem Anschluss. Bitte versuche es später erneut.' }, { 'Retry-After': String(verdict.retryAfter) })
+          }
+        }
+        return json(res, 200, await startCeremony(passkeys, body.mode, user, body.name))
+      }
       const verified = await finishCeremony(passkeys, body, user)
-      ownerCache = null
       if (verified.mode === 'add') return json(res, 200, { redirect: '/login?added=1' })
-      const current = await owner(true)
+      const current = await cachedUser(verified.user, true)
       const token = issueToken(cfg.sessionSecret, verified.user, current?.epoch ?? 0, clock())
       log(`login mode=${verified.mode}`)
       return json(res, 200, { redirect: safeNext(body.next) }, { 'Set-Cookie': sessionCookie(token, cfg.secureCookie) })
@@ -235,16 +267,43 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
     const form = new URLSearchParams((await readBody(req, 4096)) ?? '')
     const user = await sessionUser(req)
     if (user && store && form.get('everywhere') === '1') {
-      await store.bumpEpoch(user)
-      ownerCache = null
-      for (const ws of sockets) ws.close(UNAUTHORIZED_CLOSE)
+      await store.bumpEpoch(user.id)
+      userCache.delete(user.id)
+      closeSockets(user.id)
     }
     redirect(res, '/', { 'Set-Cookie': clearCookie(cfg.secureCookie) })
   }
 
+  function closeSockets(user: string): void {
+    for (const [ws, owner] of sockets) if (owner === user) ws.close(UNAUTHORIZED_CLOSE)
+  }
+
+  /** POST /account/delete: remove the logged-in user's account, passkeys and user data. */
+  async function deleteAccount(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const page = (status: number, title: string, text: string, headers: Record<string, string> = {}) =>
+      send(res, status, messagePage(title, text), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', ...headers })
+    if (req.method !== 'POST') return redirect(res, '/login')
+    if (!originOk(req)) return page(403, 'Konto löschen', 'Anfrage abgelehnt.')
+    const form = new URLSearchParams((await readBody(req, 4096)) ?? '')
+    const user = await sessionUser(req, true)
+    if (!user || !store) return redirect(res, '/login')
+    if (form.get('confirm') !== '1') return page(400, 'Konto löschen', 'Bitte bestätige das Löschen mit dem Häkchen.')
+    closeSockets(user.id)
+    await userFiles?.drop(user.id)
+    await store.deleteUser(user.id)
+    userCache.delete(user.id)
+    log('account_deleted')
+    page(200, 'Konto gelöscht', 'Dein Konto, deine Passkeys und deine gespeicherten Daten sind gelöscht. LexNav kannst du weiterhin ohne Anmeldung nutzen.', { 'Set-Cookie': clearCookie(cfg.secureCookie) })
+  }
+
   // ------------------------------------------------------------------ RPC
-  /** A core connection for one owner; `changed` writes the user file back after each op. */
-  async function openConnection(user: string): Promise<{ dispatch: Dispatch; close(): Promise<void> }> {
+  /** A core connection for one user; `changed` writes the user file back after each op.
+   *  Anonymous connections get a throwaway in-memory user database. */
+  async function openConnection(user: string | null): Promise<{ dispatch: Dispatch; close(): Promise<void> }> {
+    if (user === null) {
+      const core = createCore({ fetch: sources.fetch, clock: { now: clock }, env: coreEnv }, { db: ':memory:', shared: join(cfg.dataDir, 'cache.db'), journal: 'DELETE' })
+      return { dispatch: webDispatch(core, null), close: async () => core.close?.() }
+    }
     if (!userFiles) throw new Error('kein Speicher')
     const file = await userFiles.open(user)
     const core = createCore(
@@ -267,8 +326,16 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
     }
   }
 
-  /** Validate and rate-limit one client message; returns an error reply or null. */
-  function admit(text: string, user: string): { error: ServerMessage } | { message: unknown } | { line: string } {
+  interface Limited {
+    error: ServerMessage
+    retryAfter: number
+  }
+
+  const limitedReply = (id: unknown, error: string, retryAfter: number): Limited =>
+    ({ error: { id: (id ?? null) as string | number | null, error, error_type: 'RateLimited' }, retryAfter })
+
+  /** Validate and rate-limit one client message; returns an error reply or the message. */
+  async function admit(text: string, user: string | null, ip: string): Promise<{ error: ServerMessage; retryAfter?: number } | { message: unknown } | { line: string }> {
     if (Buffer.byteLength(text) > cfg.maxMessage) return { error: { id: null, error: 'Nachricht zu groß', error_type: 'ProtocolError' } }
     let req: unknown
     try {
@@ -283,12 +350,22 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
       return { error: { id: null, error: 'Ungültige RPC-Anfrage', error_type: 'ProtocolError' } }
     }
     const op = typeof r.op === 'string' ? r.op : ''
-    if (!('cancel' in r) && !FREE_OPS.has(op)) {
-      const exempt = cfg.limitExemptReadOps && READ_OPS.has(op)
-      if (!exempt && !daily.hit(`acc:${user}`, cfg.limitAccountDay)) {
-        return { error: { id: (r.id ?? null) as string | number | null, error: MSG_DAY_ACCOUNT, error_type: 'RateLimited' } }
+    if ('cancel' in r || FREE_OPS.has(op)) return { message: req }
+    if (user === null) {
+      const all = await limiter.hit('anon-ops', ip, [{ ms: MINUTE, limit: cfg.limitAnonOpsMinute }], false)
+      if (!all.ok) return limitedReply(r.id, MSG_OPS_ANON, all.retryAfter)
+      if (SEARCH_OPS.has(op)) {
+        const v = await limiter.hit('anon-search', ip, [{ ms: MINUTE, limit: cfg.limitAnonMinute }, { ms: DAY, limit: cfg.limitAnonDay }])
+        if (!v.ok) return limitedReply(r.id, v.window?.ms === DAY ? MSG_DAY_ANON : MSG_MINUTE_ANON, v.retryAfter)
       }
+      return { message: req }
     }
+    if (SEARCH_OPS.has(op)) {
+      const v = await limiter.hit('user-search', user, [{ ms: MINUTE, limit: cfg.limitUserMinute }, { ms: DAY, limit: cfg.limitUserDay }])
+      if (!v.ok) return limitedReply(r.id, v.window?.ms === DAY ? MSG_DAY_ACCOUNT : MSG_MINUTE_USER, v.retryAfter)
+    }
+    const exempt = cfg.limitExemptReadOps && READ_OPS.has(op)
+    if (!exempt && !daily.hit(`acc:${user}`, cfg.limitAccountDay)) return limitedReply(r.id, MSG_DAY_ACCOUNT, 3600)
     return { message: req }
   }
 
@@ -299,12 +376,9 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
       socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
     }
     if (!originOk(req)) return reject(403, 'Forbidden')
-    const user = await sessionUser(req).catch(() => null)
+    // without a valid session the socket is anonymous
+    const user = (await sessionUser(req).catch(() => null))?.id ?? null
     wss.handleUpgrade(req, socket, head, (ws) => {
-      if (!user) {
-        ws.close(UNAUTHORIZED_CLOSE)
-        return
-      }
       const ip = clientIp(req)
       if (conns.total >= cfg.maxConnections || (conns.ip.get(ip) ?? 0) >= cfg.maxConnectionsPerIp) {
         ws.close(1013)
@@ -312,8 +386,8 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
       }
       conns.total++
       conns.ip.set(ip, (conns.ip.get(ip) ?? 0) + 1)
-      sockets.add(ws)
-      void serveSocket(ws, req, user).finally(() => {
+      sockets.set(ws, user)
+      void serveSocket(ws, req, user, ip).finally(() => {
         sockets.delete(ws)
         conns.total--
         const n = (conns.ip.get(ip) ?? 1) - 1
@@ -323,21 +397,28 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
     })
   }
 
-  async function serveSocket(ws: WebSocket, req: IncomingMessage, user: string): Promise<void> {
+  async function serveSocket(ws: WebSocket, req: IncomingMessage, user: string | null, ip: string): Promise<void> {
     const queued: string[] = []
     let endpoint: ReturnType<typeof createEndpoint> | null = null
     let closed = false
+    // Messages are admitted one after another (the rate check may wait for the database), so
+    // that a cancel never overtakes its request; the ops themselves still run in parallel.
+    let chain = Promise.resolve()
     const out = (msg: ServerMessage) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg))
     }
-    const handle = (text: string) => {
-      if (!endpoint) return void queued.push(text)
+    const admitOne = async (text: string) => {
+      if (!endpoint || closed) return
       // The session can expire while the socket is open.
-      if (!readToken(cfg.sessionSecret, parseCookies(req.headers.cookie).get(COOKIE), clock())) return ws.close(UNAUTHORIZED_CLOSE)
-      const verdict = admit(text, user)
+      if (user !== null && !readToken(cfg.sessionSecret, parseCookies(req.headers.cookie).get(COOKIE), clock())) return ws.close(UNAUTHORIZED_CLOSE)
+      const verdict = await admit(text, user, ip)
       if ('error' in verdict) out(verdict.error)
       else if ('line' in verdict) endpoint.receive(verdict.line)
       else endpoint.receiveMessage(verdict.message)
+    }
+    const handle = (text: string) => {
+      if (!endpoint) return void queued.push(text)
+      chain = chain.then(() => admitOne(text)).catch((error: unknown) => log(`rpc_admit_error error_type=${(error as Error).name}`))
     }
     ws.on('message', (data, isBinary) => {
       if (isBinary) return out({ id: null, error: 'Ungültige RPC-Anfrage', error_type: 'ProtocolError' })
@@ -367,12 +448,15 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
 
   /** POST /rpc: one request, answered as a stream of protocol lines (NDJSON). */
   async function rpcStream(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const user = await sessionUser(req)
-    if (!user) return json(res, 401, { error: 'Anmeldung erforderlich', error_type: 'Unauthorized' })
     if (req.headers.origin !== undefined && !originOk(req)) return json(res, 403, { error: 'Anfrage abgelehnt.' })
+    // without a valid session the request is anonymous
+    const user = (await sessionUser(req))?.id ?? null
     const text = await readBody(req, cfg.maxMessage)
     if (text === null) return json(res, 413, { id: null, error: 'Nachricht zu groß', error_type: 'ProtocolError' })
-    const verdict = admit(text, user)
+    const verdict = await admit(text, user, clientIp(req))
+    if ('retryAfter' in verdict && verdict.retryAfter !== undefined) {
+      return json(res, 429, verdict.error, { 'Retry-After': String(verdict.retryAfter) })
+    }
     res.statusCode = 200
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
     res.setHeader('Cache-Control', 'no-store')
@@ -408,10 +492,10 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
     if (path === '/login/passkey.js') return send(res, 200, LOGIN_JS, 'text/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' })
     if ((path === '/login/options' || path === '/login/verify') && method === 'POST') return ceremony(req, res, path === '/login/options' ? 'options' : 'verify')
     if (path === '/logout') return logout(req, res)
+    if (path === '/account/delete') return deleteAccount(req, res)
     if (path === '/account' || path.startsWith('/account/')) return redirect(res, '/login')
-    // Local runs and self-hosting: the web build behind the login, the landing page in front.
+    // Local runs and self-hosting: the web build (with or without login), the landing page in front.
     if (cfg.webDir && (path === '/app' || path.startsWith('/app/'))) {
-      if (!(await sessionUser(req))) return redirect(res, `/login?next=${encodeURIComponent(DEFAULT_NEXT)}`)
       if (path === '/app') return redirect(res, '/app/')
       const rel = decodeURIComponent(path.slice('/app/'.length))
       if (serveFile(req, res, cfg.webDir, rel, rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache')) return
@@ -438,7 +522,7 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
     server,
     sources,
     async close() {
-      for (const ws of sockets) ws.close(1001)
+      for (const ws of sockets.keys()) ws.close(1001)
       await new Promise<void>((resolve) => server.close(() => resolve()))
       wss.close()
       await store?.close()

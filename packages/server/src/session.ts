@@ -1,5 +1,5 @@
 // Session cookie: a signed, stateless token, so every serverless instance that knows
-// LEXNAV_SESSION_SECRET accepts it. It carries the owner's session epoch; "log out everywhere"
+// LEXNAV_SESSION_SECRET accepts it. It carries the user's session epoch; "log out everywhere"
 // raises the epoch in the store and with it invalidates every older cookie.
 
 import { createHmac, timingSafeEqual } from 'node:crypto'

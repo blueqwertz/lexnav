@@ -1,13 +1,21 @@
-// HTML pages for passkey login, claim and account. Styled after the landing page.
+// HTML pages for passkey login, registration and account. Styled after the landing page.
 // The pages are served under a strict CSP: no inline scripts, no inline styles.
 
-export type LoginMode = 'claim' | 'login' | 'account' | 'unavailable'
+export type LoginMode = 'login' | 'account' | 'unavailable'
 
 export interface LoginState {
   mode: LoginMode
   next: string
   passkeys?: number
   notice?: string
+  /** login: false hides the registration form (all places taken) */
+  registration?: boolean
+  /** account: user name and admin flag */
+  name?: string
+  admin?: boolean
+  /** account of an admin: accounts in use and the cap */
+  users?: number
+  maxUsers?: number
 }
 
 export function escapeHtml(text: string): string {
@@ -87,31 +95,46 @@ export function loginPage(state: LoginState): string {
   let content: string
 
   switch (state.mode) {
-    case 'claim':
-      heading = 'LexNav einrichten'
-      content = `        <p class="lead">Es gibt noch kein Konto. Wer hier zuerst einen Passkey anlegt, wird Besitzer von LexNav. Danach ist die Registrierung dauerhaft geschlossen.</p>
-        <div class="actions">
-          ${button('claim', 'Passkey anlegen und LexNav übernehmen', 'button-primary')}
-        </div>`
-      break
-    case 'login':
+    case 'login': {
       heading = 'Bei LexNav anmelden'
+      const register = state.registration === false
+        ? `        <div class="register">
+          <h2>Neues Konto</h2>
+          <p class="hint">Die Registrierung ist derzeit geschlossen: Alle Plätze sind vergeben.</p>
+        </div>`
+        : `        <form class="register" id="register-form" novalidate>
+          <h2>Neues Konto</h2>
+          <p class="hint">Kostenlos und ohne Passwort: Wähle einen Benutzernamen und lege einen Passkey an. Mit Konto speicherst du Markierungen, Projekte und Beobachtungen.</p>
+          <label for="name">Benutzername</label>
+          <input id="name" name="name" type="text" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="name-hint">
+          <p class="hint" id="name-hint">3 bis 32 Zeichen: Buchstaben, Ziffern, Leerzeichen, Punkt, Binde- oder Unterstrich.</p>
+          ${button('register', 'Konto mit Passkey erstellen', 'button-outline')}
+        </form>`
       content = `        <p class="lead">Melde dich mit deinem Passkey an. Ein Passwort brauchst du dafür nicht.</p>
         <div class="actions">
           ${button('login', 'Mit Passkey anmelden', 'button-primary')}
-        </div>`
+        </div>
+${register}
+        <p class="hint anon"><a href="${escapeHtml(state.next)}">Ohne Anmeldung weiter zur App</a></p>`
       break
+    }
     case 'account': {
       heading = 'Angemeldet'
+      const who = state.name
+        ? `        <p class="lead account-name">Benutzername: <strong>${escapeHtml(state.name)}</strong>${state.admin ? ' (Administration)' : ''}</p>\n`
+        : ''
+      const seats = state.admin && state.users !== undefined && state.maxUsers !== undefined
+        ? `        <p class="hint">${escapeHtml(`${state.users} von ${state.maxUsers} Konten vergeben.`)}</p>\n`
+        : ''
       const count =
         state.passkeys === undefined || !Number.isFinite(state.passkeys)
           ? ''
           : `        <p class="lead passkey-count">${escapeHtml(passkeyCount(Math.trunc(state.passkeys)))}</p>\n`
-      content = `${count}        <div class="actions">
+      content = `${who}${seats}${count}        <div class="actions">
           <a class="button button-primary" href="${escapeHtml(state.next)}">Zur App <span aria-hidden="true">↗</span></a>
         </div>
         <div class="add-device">
-          <p class="hint">Weiteres Gerät hinzufügen legt einen zusätzlichen Passkey auf diesem oder einem anderen Gerät an.</p>
+          <p class="hint">Weiteres Gerät hinzufügen legt einen zusätzlichen Passkey für dein Konto auf diesem oder einem anderen Gerät an.</p>
           ${button('add', 'Weiteres Gerät hinzufügen', 'button-outline')}
         </div>
         <div class="session-actions">
@@ -122,7 +145,13 @@ export function loginPage(state: LoginState): string {
             <input type="hidden" name="everywhere" value="1">
             <button type="submit" class="button button-text">Auf allen Geräten abmelden</button>
           </form>
-        </div>`
+        </div>
+        <form class="delete-account" method="post" action="/account/delete">
+          <h2>Konto löschen</h2>
+          <p class="hint">Löscht dein Konto, alle Passkeys und deine gespeicherten Markierungen, Projekte und Einstellungen. Das lässt sich nicht rückgängig machen. Exportiere deine Daten vorher in der App, wenn du sie behalten willst.</p>
+          <label class="check"><input type="checkbox" name="confirm" value="1" required> Ja, mein Konto endgültig löschen</label>
+          <button type="submit" class="button button-danger">Konto löschen</button>
+        </form>`
       break
     }
     case 'unavailable':
@@ -336,6 +365,46 @@ h1 {
 
 .session-actions form { display: grid; }
 
+.register, .delete-account {
+  display: grid;
+  gap: .6rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+}
+
+.register h2, .delete-account h2 {
+  margin: 0;
+  font: 600 1.05rem/1.3 var(--sans);
+}
+
+.register label { font-weight: 600; }
+
+.register input[type="text"] {
+  width: 100%;
+  min-height: 48px;
+  padding: .55rem .8rem;
+  border: 1px solid var(--button-outline);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.check { display: flex; gap: .6rem; align-items: flex-start; }
+.check input { margin-top: .35rem; }
+
+.anon { margin-top: 1.5rem; }
+
+.button-danger {
+  border: 1px solid var(--error);
+  background: transparent;
+  color: var(--error);
+}
+
+.button-danger:hover { background: var(--button-hover); }
+
 .button {
   display: inline-flex;
   justify-content: center;
@@ -402,12 +471,13 @@ noscript {
 }
 `
 
-export const LOGIN_JS = String.raw`// LexNav passkey login, claim and add-device flow. Vanilla browser module, no dependencies.
+export const LOGIN_JS = String.raw`// LexNav passkey login, registration and add-device flow. Vanilla browser module, no dependencies.
 // Served at /login/passkey.js. Server endpoints: POST /login/options, POST /login/verify.
 
 const PASSKEY_ERROR = 'Der Passkey-Vorgang wurde abgebrochen oder ist fehlgeschlagen. Bitte versuche es erneut.';
 const NO_CREDENTIAL_ERROR = 'Es wurde kein Passkey zurückgegeben. Bitte versuche es erneut.';
 const UNSUPPORTED_ERROR = 'Passkeys sind in diesem Browser nicht verfügbar.';
+const NAME_ERROR = 'Bitte gib einen Benutzernamen mit 3 bis 32 Zeichen ein.';
 
 const statusEl = document.getElementById('status');
 const mainEl = document.querySelector('main');
@@ -507,10 +577,22 @@ async function runPasskey(button) {
   const next = mainEl && mainEl.dataset.next ? mainEl.dataset.next : '/app';
   const isAssertion = mode === 'login';
 
+  const request = { mode: mode };
+  if (mode === 'register') {
+    const input = document.getElementById('name');
+    const name = input ? input.value.trim() : '';
+    if (name.length < 3 || name.length > 32) {
+      setStatus(NAME_ERROR);
+      if (input) input.focus();
+      return;
+    }
+    request.name = name;
+  }
+
   button.disabled = true;
   setStatus('');
   try {
-    const { challenge, publicKey } = await postJson('/login/options', { mode: mode });
+    const { challenge, publicKey } = await postJson('/login/options', request);
     const options = decodeOptions(publicKey);
     const credential = isAssertion
       ? await navigator.credentials.get({ publicKey: options })
@@ -530,6 +612,15 @@ async function runPasskey(button) {
   } finally {
     button.disabled = false;
   }
+}
+
+const registerForm = document.getElementById('register-form');
+if (registerForm) {
+  registerForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    const button = registerForm.querySelector('[data-passkey="register"]');
+    if (button && !button.disabled) button.click();
+  });
 }
 
 document.querySelectorAll('[data-passkey]').forEach(function (button) {

@@ -23,6 +23,22 @@ export interface Config {
   secureCookie: boolean
   /** trusted proxies in front of the server (X-Forwarded-For) */
   proxyHops: number
+  /** header with the client IP set by the platform: 'vercel' (x-vercel-forwarded-for, then
+   *  x-real-ip), another header name, or '' (X-Forwarded-For with proxyHops / socket address) */
+  ipHeader: string
+  /** most accounts that may exist (LEXNAV_MAX_USERS) */
+  maxUsers: number
+  /** search requests (SEARCH_OPS) without login, per IP; 0 switches a limit off */
+  limitAnonMinute: number
+  limitAnonDay: number
+  /** search requests with login, per account */
+  limitUserMinute: number
+  limitUserDay: number
+  /** all requests of anonymous connections per IP and minute (per instance) */
+  limitAnonOpsMinute: number
+  /** registration attempts (passkey options for a new account) per IP */
+  limitSignupHour: number
+  limitSignupDay: number
   limitAccountDay: number
   limitExemptReadOps: boolean
   maxConnections: number
@@ -51,13 +67,22 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
     rpId,
     sessionSecret: env.LEXNAV_SESSION_SECRET ?? '',
     databaseUrl: env.LEXNAV_DATABASE_URL || env.DATABASE_URL || '',
-    // Never a throwaway file on serverless: a lost owner record would reopen the claim.
+    // Never a throwaway file on serverless: accounts would vanish with the instance.
     authDb: onVercel ? '' : env.LEXNAV_AUTH_DB || join(env.LEXNAV_DATA_DIR || join(tmpdir(), 'lexnav'), 'auth.db'),
     dataDir: env.LEXNAV_DATA_DIR || join(tmpdir(), 'lexnav'),
     webDir: env.LEXNAV_WEB_DIR ?? '',
     landingDir: env.LEXNAV_LANDING_DIR ?? '',
     secureCookie: env.LEXNAV_INSECURE_COOKIE !== '1',
     proxyHops: int(env, 'LEXNAV_PROXY_HOPS', onVercel ? 1 : 0),
+    ipHeader: (env.LEXNAV_IP_HEADER ?? (onVercel ? 'vercel' : '')).toLowerCase().replace(/^none$/, ''),
+    maxUsers: int(env, 'LEXNAV_MAX_USERS', 100),
+    limitAnonMinute: int(env, 'LEXNAV_LIMIT_ANON_MINUTE', 20),
+    limitAnonDay: int(env, 'LEXNAV_LIMIT_ANON_DAY', 200),
+    limitUserMinute: int(env, 'LEXNAV_LIMIT_USER_MINUTE', 60),
+    limitUserDay: int(env, 'LEXNAV_LIMIT_USER_DAY', 2000),
+    limitAnonOpsMinute: int(env, 'LEXNAV_LIMIT_ANON_OPS_MINUTE', 300),
+    limitSignupHour: int(env, 'LEXNAV_LIMIT_SIGNUP_HOUR', 5),
+    limitSignupDay: int(env, 'LEXNAV_LIMIT_SIGNUP_DAY', 20),
     limitAccountDay: int(env, 'LEXNAV_LIMIT_ACCOUNT_DAY', 5000),
     limitExemptReadOps: env.LEXNAV_LIMIT_EXEMPT_READ_OPS !== '0',
     maxConnections: int(env, 'LEXNAV_MAX_CONNECTIONS', 500),

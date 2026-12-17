@@ -37,8 +37,15 @@ export const READ_OPS = new Set([
   'norm_version', 'norm_diff', 'law_at', 'judikatur', 'citation', 'recent'
 ])
 
-export const MSG_ACCOUNT = 'Dafür braucht es ein kostenloses Konto.'
+/** Ops that query the legal sources; rate-limited per IP (anonymous) or account. */
+export const SEARCH_OPS = new Set(['search', 'run_query', 'judikatur', 'doc_search', 'session_search'])
+
+export const MSG_ACCOUNT = 'Anmelden zum Speichern: Markierungen, Projekte und Beobachtungen brauchen ein kostenloses Konto.'
 export const MSG_DAY_ACCOUNT = 'Tageslimit erreicht – bitte morgen wieder versuchen.'
+export const MSG_MINUTE_ANON = 'Zu viele Suchanfragen in kurzer Zeit. Bitte warte eine Minute oder melde dich an – angemeldet gelten höhere Limits.'
+export const MSG_DAY_ANON = 'Tageslimit für Suchanfragen ohne Anmeldung erreicht. Melde dich kostenlos an, um weiterzusuchen.'
+export const MSG_MINUTE_USER = 'Zu viele Suchanfragen in kurzer Zeit. Bitte warte eine Minute.'
+export const MSG_OPS_ANON = 'Zu viele Anfragen in kurzer Zeit. Bitte warte eine Minute oder melde dich an – angemeldet gelten höhere Limits.'
 
 /** Dispatch of one browser connection on top of a core connection. */
 export function webDispatch(core: Core, account: string | null): Dispatch {

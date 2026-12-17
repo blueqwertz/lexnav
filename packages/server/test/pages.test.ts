@@ -34,13 +34,19 @@ describe('loginPage escaping', () => {
 })
 
 describe('loginPage modes', () => {
-  it('claim renders the setup heading and the claim button', () => {
-    const html = loginPage({ mode: 'claim', next: '/app' })
-    expect(html).toContain('<h1 id="login-title">LexNav einrichten</h1>')
-    expect(html).toContain('data-passkey="claim"')
-    expect(html).toContain('Passkey anlegen und LexNav übernehmen')
-    expect(html).not.toContain('data-passkey="login"')
-    expect(html).not.toContain('data-passkey="add"')
+  it('login offers the registration form with a user name field and the way into the app', () => {
+    const html = loginPage({ mode: 'login', next: '/app' })
+    expect(html).toContain('id="register-form"')
+    expect(html).toContain('<input id="name" name="name" type="text"')
+    expect(html).toContain('data-passkey="register"')
+    expect(html).toContain('Ohne Anmeldung weiter zur App')
+  })
+
+  it('login without free places says that registration is closed', () => {
+    const html = loginPage({ mode: 'login', next: '/app', registration: false })
+    expect(html).not.toContain('data-passkey="register"')
+    expect(html).toContain('Alle Plätze sind vergeben')
+    expect(html).toContain('data-passkey="login"')
   })
 
   it('login renders the sign-in heading and the login button', () => {
@@ -48,7 +54,7 @@ describe('loginPage modes', () => {
     expect(html).toContain('<h1 id="login-title">Bei LexNav anmelden</h1>')
     expect(html).toContain('data-passkey="login"')
     expect(html).toContain('Mit Passkey anmelden')
-    expect(html).not.toContain('data-passkey="claim"')
+    expect(html).not.toContain('data-passkey="add"')
   })
 
   it('account shows the passkey count, the app link, the add button and both logout forms', () => {
@@ -61,6 +67,14 @@ describe('loginPage modes', () => {
     expect(one).toContain('data-passkey="add"')
     expect(one).toContain('Weiteres Gerät hinzufügen')
     expect(one).not.toContain('data-passkey="login"')
+
+    expect(one).toContain('action="/account/delete"')
+    expect(one).toContain('name="confirm"')
+
+    const named = loginPage({ mode: 'account', next: '/app', passkeys: 1, name: '<Anna>', admin: true, users: 7, maxUsers: 100 })
+    expect(named).toContain('&lt;Anna&gt;')
+    expect(named).toContain('(Administration)')
+    expect(named).toContain('7 von 100 Konten vergeben.')
 
     const three = loginPage({ mode: 'account', next: '/app', passkeys: 3 })
     expect(three).toContain('3 Passkeys eingerichtet')
@@ -90,7 +104,6 @@ describe('loginPage modes', () => {
 
 describe('loginPage shared structure', () => {
   const modes = [
-    { mode: 'claim' as const },
     { mode: 'login' as const },
     { mode: 'account' as const, passkeys: 2 },
     { mode: 'unavailable' as const }
