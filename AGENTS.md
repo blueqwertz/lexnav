@@ -21,6 +21,9 @@ and this guide are English.
 - `apps/tui` is the Go/Bubble Tea app; it starts the same bridge.
 - `packages/core` is the TypeScript port of the core (`docs/TS-CORE.md`). Until step K.8 the
   Python core stays the reference.
+- `packages/server` is the web server on the TypeScript core (K.6): WebSocket and HTTP-stream
+  `/rpc` with `WEB_OPS`, owner login with passkeys (one-time claim), user data in Postgres or
+  SQLite. Vercel runs it as `api/lexnav.ts`; `web.py` remains for the self-hosted preview.
 - `tests/fixtures/golden` holds the golden protocol cases (`scripts/golden.py` records them).
 - `docs/DESIGN.md` and `docs/WEBAPP.md` describe architecture and flows;
   `docs/DESKTOP-PARITY.md` and `docs/TUI-PARITY.md` track feature parity between the apps.
@@ -38,6 +41,7 @@ pnpm install --frozen-lockfile --ignore-scripts          # root workspace: packa
 
 uv run --locked --extra web pytest -q -m 'not network'
 pnpm --filter @lexnav/core typecheck && pnpm --filter @lexnav/core test
+pnpm --filter @lexnav/server typecheck && pnpm --filter @lexnav/server test
 pnpm golden                # golden protocol cases against the TypeScript core
 (cd apps/desktop && pnpm typecheck && pnpm test && pnpm test:renderer && pnpm build:web)
 (cd apps/tui && go test ./... && go vet ./...)           # when the TUI changes
@@ -55,6 +59,19 @@ LEXNAV_DATA_DIR="$local_data" LEXNAV_WEB_DIR="$PWD/apps/desktop/dist/web" \
   LEXNAV_HOST=127.0.0.1 LEXNAV_PORT=8080 \
   uv run --locked --extra web python -m ris_core.web
 ```
+
+The TypeScript web server (as deployed on Vercel) runs locally with a SQLite login store; passkeys
+work on `http://localhost:<port>`:
+
+```bash
+local_data=$(mktemp -d)
+trap 'rm -rf -- "$local_data"' EXIT
+LEXNAV_DATA_DIR="$local_data" LEXNAV_SESSION_SECRET="$(openssl rand -base64 48)" \
+  LEXNAV_WEB_DIR="$PWD/apps/desktop/dist/web" LEXNAV_LANDING_DIR="$PWD/apps/landing/dist" \
+  LEXNAV_PORT=8080 node packages/server/src/main.ts
+```
+
+The web build must have been built with `--base /app/` for this layout (`scripts/build-vercel.sh`).
 
 ## Browser acceptance runs
 

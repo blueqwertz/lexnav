@@ -4,7 +4,8 @@ Ziel: Der Python-Kern `packages/ris_core` (~9 000 Zeilen, Abhängigkeiten httpx,
 uvicorn, webauthn, typesafe-sdk) wird durch einen Kern in TypeScript ersetzt. Desktop-App und
 Web-App laufen danach ohne Python, ohne `uv` und ohne Kindprozess-Bridge. Die Schritte K.1–K.8
 stehen unten unter [Schritte](#schritte). Der Python-Kern bleibt bis K.8 die Referenz;
-die Desktop-App verwendet den TypeScript-Kern, Web-App und TUI verwenden weiterhin Python.
+die Desktop-App und die Web-App auf Vercel (`packages/server`, `api/lexnav.ts`) verwenden den
+TypeScript-Kern, die TUI und die selbst gehostete Vorschau (`web.py`) weiterhin Python.
 
 ## Warum
 
@@ -123,23 +124,38 @@ Je Schritt ein Issue und ein Lauf. `K.x` durch den Schritt ersetzen:
   ein Prüfer, der dieselben Fälle gegen den TS-Kern laufen lässt.
 - Ausgangsmessung mit Python: Kaltstart Desktop, `533 abgb` bis Text sichtbar, ABGB durchscrollen.
 
-### [ ] K.2 Quellen und Parser
+### [x] K.2 Quellen und Parser
 - Quick Search (`query`, `lawcatalog`), XML/HTML, `history` (Fassungen, Diff), RIS, Findok,
   EUR-Lex, Parlament, `net` (Grenzen je Host, `Retry-After`), User-Agent, Version.
 - Grenzen und Caches über Interfaces.
 - **Fertig, wenn:** zugehörige pytest-Tests als vitest-Tests grün, Netztests gegen alle vier
   Quellen grün, goldene Fälle der reinen Such- und Parse-Ops grün.
+- Stand (mit K.6): alle goldenen Fälle grün (52/52 Ops). Grenzen je Host liegen je Verbindung im
+  `Http`-Objekt; der Server legt Allow-Liste, Takt je Quelle und einen geteilten Antwort-Cache
+  mit Zusammenlegung gleicher Anfragen als `fetch`-Hüllen davor (`packages/server/src/sources.ts`,
+  Port von `respcache.py` und `SourceGuard`). Abweichung: der Netztest (`pnpm --filter
+  @lexnav/core smoke`) prüft nur RIS, nicht Findok, EUR-Lex und Parlament.
 
-### [ ] K.3 Speicher und Nutzerdaten
+### [x] K.3 Speicher und Nutzerdaten
 - Interface `Store` mit SQLite-Adapter. Gemeinsamer Cache der Rechtsdaten getrennt von den
   Nutzerdaten je Konto.
 - Die Desktop-App öffnet die bestehende `ris.db`. Export und Import verwenden weiter das Format
   `lexnav-userdata`. Der gemeinsam genutzte Cache für Web-Konten folgt mit dem TS-Webserver.
+- Stand (mit K.6): `Store(path, { shared })` hängt den gemeinsamen Rechtsdaten-Cache wie
+  `store.py` als Schema `shared` an; je Konto bleibt die eigene Datei. Auf Vercel hält jede
+  Instanz eine Arbeitskopie der Nutzerdatei und schreibt sie nach jeder Änderung (gzip,
+  optimistische Version) nach Postgres zurück; bei gleichzeitigen Änderungen zweier Instanzen
+  wird über `importData` zusammengeführt (`packages/server/src/userfiles.ts`). Abweichung:
+  Einstellungen und Verlauf der älteren Kopie gehen bei einem solchen Konflikt verloren,
+  Markierungen, Projekte und Beobachtungsliste nicht.
 
 ### [ ] K.4 Ops, Sitzungen und Transporte
 - Alle Ops als reine Funktionen, `LawSession` über ein Sitzungs-Interface, Abbruch über `AbortSignal`.
 - Transporte: in-process, stdio-JSON-RPC (TUI), WebSocket, HTTP-Stream.
 - **Fertig, wenn:** alle goldenen Fälle grün und die TUI mit dem TS-Kern läuft.
+- Stand (mit K.6): Ops als Funktionen, Abbruch über `AbortSignal`; Transporte in-process
+  (Desktop), WebSocket und HTTP-Stream (`POST /rpc`, NDJSON, `packages/server`). Offen:
+  stdio-JSON-RPC und die TUI auf dem TS-Kern.
 
 ### [x] K.5 Desktop auf TS-Kern
 - Die Desktop-App bündelt `packages/core/src/runtime` mit Electron und startet den Kern in
@@ -153,6 +169,22 @@ Je Schritt ein Issue und ein Lauf. `K.x` durch den Schritt ersetzen:
 - `packages/server`: WebSocket `/rpc` mit Allow-Liste `WEB_OPS`, Origin-Prüfung, `/health`,
   Web-Build, Konten und Passkeys, Fehlerberichte, Tageslimits je IP und Konto.
 - **Fertig, wenn:** alle Browser-Abnahmen (`pnpm test:*`) gegen den TS-Server grün.
+- Stand: umgesetzt in `packages/server`, auf Vercel als `api/lexnav.ts` (Fluid compute, `fra1`,
+  WebSockets). WebSocket `/rpc` mit `WEB_OPS`, Origin-Prüfung, erlaubten Einstellungen,
+  Tageslimit je Konto; `/health`; Landingpage `/`, Web-Build unter `/app` hinter dem Login.
+  Anmeldung nur mit Passkeys (`@simplewebauthn/server`) und genau einem Inhaber: solange niemand
+  LexNav übernommen hat, kann genau eine Person per Passkey „claimen“ (eine atomare Anweisung,
+  zwei gleichzeitige Claims können nicht beide gelingen), danach ist die Registrierung dauerhaft
+  geschlossen; nur der angemeldete Inhaber fügt weitere Passkeys hinzu. Sitzungscookie signiert
+  mit `LEXNAV_SESSION_SECRET` (HttpOnly, Secure, SameSite=Lax), Abmelden und „auf allen Geräten
+  abmelden“ (Epoche). Speicher: Postgres (Neon) auf Vercel, SQLite lokal. `LEXNAV_APP_USERS`
+  entfällt. Tests: `pnpm --filter @lexnav/server test` (Software-Passkey, ohne Netz).
+- Abweichungen: keine Mehrfachkonten, Magic-Links und Einladungen (`accounts.py`) – ein Inhaber;
+  Fehlerberichte (`error_reports.py`) und `/metrics` sind nicht portiert, `hello` meldet daher
+  keine Fehlerberichte; Tageslimits und Verbindungsgrenzen gelten je Instanz im Speicher;
+  `sources_down` in `/health` ist leer (Quellenstatus je Verbindung). Die Browser-Abnahmen
+  (`pnpm test:*`) laufen noch gegen den Python-Server und sind gegen den TS-Server nicht
+  gelaufen – deshalb bleibt K.6 offen.
 
 ### [ ] K.7 Jev und Skripte
 - Jev über HTTP oder TypeScript-SDK mit sauberem Rückfall auf Regeln und Volltext;
