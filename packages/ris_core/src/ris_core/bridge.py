@@ -37,7 +37,7 @@ from urllib.parse import urlencode
 from . import history as hist
 from . import net
 from .net import SourceUnavailable
-from . import jev, shrinkwrap, userdata
+from . import api, jev, shrinkwrap, userdata
 from ._version import __version__ as VERSION
 from .models import Block, Document, Hit, Kind, Query
 from .query import parse
@@ -191,6 +191,8 @@ class Bridge:
         "watch_add", "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
         # outages / load (4.1, 4.3), export/import (4.5)
         "sources", "data_export", "data_import",
+        # start page: newest documents per source
+        "recent",
     )
 
     def __init__(self, nav: Navigator | None = None, store: Store | None = None):
@@ -491,6 +493,19 @@ class Bridge:
         """Sources that failed recently (UI: "Findok derzeit nicht erreichbar") + load counters."""
         return dict(down=net.down_sources(), sources=net.status(),
                     cache=dict(self.store.cache_stats))
+
+    async def op_recent(self, data, emit):
+        """Start page "Neu": newest decisions / BGBl of one source, date descending."""
+        source = str(data.get("source") or "")
+        if source not in api.RECENT:
+            raise ValueError(f"unbekannte Quelle: {source}")
+        page = int(data.get("page") or 1)
+        size = int(data.get("size") or 20)
+        if page < 1 or page > 50 or size not in api.PAGE_SIZES:
+            raise ValueError("ungültige Seite")
+        total, rows = await self.nav.ris.recent(source, page, size)
+        return dict(source=source, page=page, size=size, total=total, more=page * size < total,
+                    items=[dict(row, hit=ser_hit(hit)) for hit, row in rows])
 
     async def op_data_export(self, data, emit):
         return userdata.export(self.store, VERSION)

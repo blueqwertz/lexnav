@@ -291,5 +291,20 @@ def outage() -> Case:
                           "Ausfallliste in sources", s.steps, http=[FINDOK_DOWN, RIS_DOC_DOWN])
 
 
+def recent() -> Case:
+    s = Steps()
+    s("hello", {"units": "utf16"})
+    for source in ("vfgh", "vwgh", "ogh", "bvwg", "bgbl"):
+        s("recent", {"source": source, "size": 10})
+    s("recent", {"source": "bgbl", "page": 2, "size": 10})
+    s("recent", {"source": "bgbl", "size": 10})
+    s("recent", {"source": "nope"})
+    s("recent", {"source": "vfgh", "page": 0})
+    bgbl = s("recent", {"source": "bgbl", "size": 10})
+    s("open_doc", {"hit": Ref(bgbl, "result.items.0.hit")})
+    return Case("recent", "Startseite „Neu“: neueste Entscheidungen von VfGH, VwGH, OGH, BVwG und BGBl, "
+                          "zweite Seite, Cache, ungültige Quelle und Seite, Eintrag öffnen", s.steps)
+
+
 CASES = [protocol(), cancel(), search(), law_session(), marks_projects(), versions(), judikatur(), watchlist(),
-         other_sources(), outage()]
+         other_sources(), outage(), recent()]

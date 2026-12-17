@@ -7,6 +7,11 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## [Unreleased]
 
+### Added
+- Start page in the web app and the desktop app: large centered search with source filter chips
+  and a collapsible "Neu / Zuletzt veröffentlicht" list (VfGH, VwGH, OGH, BVwG, BGBl), newest
+  first, with "Mehr laden". New core op `recent` (allowed for the browser in `WEB_OPS`).
+
 ## [0.4.0] – 2026-12-12
 
 ### Added

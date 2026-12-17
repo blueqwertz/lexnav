@@ -78,7 +78,7 @@ WEB_OPS = (
     "item_open", "item_move", "item_copy", "context", "record_position", "norm_info",
     "norm_history", "norm_version", "norm_diff", "law_at", "judikatur", "watch_add",
     "watch_remove", "watch_toggle", "watch_list", "watch_check", "watch_seen", "citation",
-    "sources", "data_export", "data_import",
+    "sources", "data_export", "data_import", "recent",
 )
 
 # Client-writable settings (UI state). Everything else ("pos:…", "doc:…", "project") is written by
@@ -105,7 +105,7 @@ READ_OPS = frozenset({
     "references", "open_doc", "session_open", "session_docs", "session_toc",
     "session_headings", "session_prefetch", "session_find", "session_search",
     "doc_search", "norm_info", "norm_history", "norm_version", "norm_diff",
-    "law_at", "judikatur", "citation",
+    "law_at", "judikatur", "citation", "recent",
 })
 
 MSG_ACCOUNT = "Dafür braucht es ein kostenloses Konto."

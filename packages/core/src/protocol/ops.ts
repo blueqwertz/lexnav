@@ -49,7 +49,9 @@ export const OPS = [
   'norm_info', 'norm_history', 'norm_version', 'norm_diff', 'law_at', 'judikatur', 'watch_add', 'watch_remove',
   'watch_toggle', 'watch_list', 'watch_check', 'watch_seen', 'citation',
   // outages / load (4.1, 4.3), export/import (4.5)
-  'sources', 'data_export', 'data_import'
+  'sources', 'data_export', 'data_import',
+  // start page: newest documents per source
+  'recent'
 ] as const
 
 export type Op = (typeof OPS)[number]
@@ -70,6 +72,7 @@ export interface OpSpec {
   set_setting: { data: { key: string; value: unknown }; event: never; result: true }
   context: { data: None; event: never; result: { zuletzt_gesetze: string[] } }
   sources: { data: None; event: never; result: Sources }
+  recent: { data: { source: RecentSource; page?: number; size?: number }; event: never; result: Recent }
   data_export: { data: None; event: never; result: UserData }
   data_import: { data: { data: unknown }; event: never; result: { added: ImportAdded; library: Library; watchlist: Watch[] } }
 
@@ -155,6 +158,29 @@ export interface Hello {
   settings: Record<string, string | null>
   /** path of the database (desktop); the web server leaves it out */
   db?: string
+}
+
+export type RecentSource = 'vfgh' | 'vwgh' | 'ogh' | 'bvwg' | 'bgbl'
+
+export interface RecentItem {
+  /** Entscheidungsart / BGBl type */
+  art: string
+  /** court or BGBl part */
+  organ: string
+  date: string
+  /** Geschäftszahl / BGBl number */
+  number: string
+  title: string
+  hit: Hit
+}
+
+export interface Recent {
+  source: RecentSource
+  page: number
+  size: number
+  total: number
+  more: boolean
+  items: RecentItem[]
 }
 
 export interface Sources {

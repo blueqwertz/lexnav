@@ -2,7 +2,7 @@
 
 import { H, type Hit, type Kind } from './models.ts'
 import { type Http, HTTPError, HTTPStatusError, type Params, SourceUnavailable, TransportError } from './net.ts'
-import { Semaphore, int, sleep, sortedBy, strip, today } from './pyre.ts'
+import { Semaphore, int, rstrip, sleep, sortedBy, strip, today } from './pyre.ts'
 
 export const BASE = 'https://data.bka.gv.at/ris/api/v2.6'
 export const DOC_BASE = 'https://ogd.ris.bka.gv.at/Dokumente'
@@ -10,7 +10,7 @@ export const DOC_BASE = 'https://ogd.ris.bka.gv.at/Dokumente'
 export function normXmlUrl(docId: string): string {
   return `${DOC_BASE}/Bundesnormen/${docId}/${docId}.xml`
 }
-const PAGE_SIZES: Record<number, string> = { 10: 'Ten', 20: 'Twenty', 50: 'Fifty', 100: 'OneHundred' }
+export const PAGE_SIZES: Record<number, string> = { 10: 'Ten', 20: 'Twenty', 50: 'Fifty', 100: 'OneHundred' }
 
 
 type J = any
@@ -210,6 +210,73 @@ export class RisClient {
       hits = sortedBy(hits, (h) => [normGz(h.gz || '') !== key, h.doc_type !== 'Text'])
     }
     return hits
+  }
+
+  // ---------------------------------------------------------------- Neu (start page)
+  /** Newest documents of one source, date descending: [total, [hit, row][]]. */
+  async recent(source: string, page = 1, size = 20): Promise<[number, [Hit, RecentRow][]]> {
+    const [endpoint, base] = RECENT[source]
+    const params: Params = { ...base }
+    if (endpoint === 'Judikatur') {
+      params['Dokumenttyp.SucheInEntscheidungstexten'] = 'true'
+      params.ImRisSeit = 'EinemMonat'
+      params['Sortierung.SortedByColumn'] = 'Datum'
+    } else params['Sortierung.SortedByColumn'] = 'Kundmachungsdatum'
+    params['Sortierung.SortDirection'] = 'Descending'
+    const [total, rows] = await this.search(endpoint, params, page, size)
+    const out: [Hit, RecentRow][] = rows.map((d) => {
+      if (endpoint === 'Judikatur') {
+        const hit = parseJudikatur(d)
+        return [hit, recentDecisionRow(d, hit, source)]
+      }
+      const hit = parseGeneric(d, 'bgbl')
+      return [hit, recentBgblRow(d, hit)]
+    })
+    return [total, out]
+  }
+}
+
+// source key -> [endpoint, parameters] of the "Neu" list on the start page
+export const RECENT: Record<string, [string, Record<string, string>]> = {
+  vfgh: ['Judikatur', { Applikation: 'Vfgh' }],
+  vwgh: ['Judikatur', { Applikation: 'Vwgh' }],
+  ogh: ['Judikatur', { Applikation: 'Justiz', Gericht: 'OGH' }],
+  bvwg: ['Judikatur', { Applikation: 'Bvwg' }],
+  bgbl: ['Bundesrecht', { Applikation: 'BgblAuth' }]
+}
+const RECENT_ORGANS: Record<string, string> = { vfgh: 'VfGH', vwgh: 'VwGH', ogh: 'OGH', bvwg: 'BVwG' }
+const BGBL_PARTS: Record<string, string> = { Teil1: 'I', Teil2: 'II', Teil3: 'III' }
+
+export interface RecentRow { art: string; organ: string; date: string; number: string; title: string }
+
+function clip(s: string, n = 180): string {
+  s = s.split(/\s+/u).filter(Boolean).join(' ')
+  return [...s].length <= n ? s : rstrip([...s].slice(0, n - 1).join(''), ' ,;') + '…'
+}
+
+export function recentDecisionRow(d: J, hit: Hit, source: string): RecentRow {
+  const m = d.Metadaten
+  const j = m.Judikatur ?? {}
+  const app = m.Technisch.Applikation ?? ''
+  const sub = j[app] && typeof j[app] === 'object' && !Array.isArray(j[app]) ? j[app] : {}
+  const gzs = items(j.Geschaeftszahl)
+  let words = strip(String(j.Schlagworte || ''))
+  if (words.toLowerCase().startsWith('auswertung in arbeit')) words = ''
+  const areas = items(sub.Fachgebiete).length ? items(sub.Fachgebiete) : items(sub.Rechtsgebiete)
+  const title = words || items(j.Normen).slice(0, 4).join('; ') || areas.join(', ') || hit.title
+  return {
+    art: String(sub.Entscheidungsart || 'Entscheidung'), organ: RECENT_ORGANS[source],
+    date: j.Entscheidungsdatum || '', number: gzs.length ? strip(gzs[0]) : (hit.gz || ''), title: clip(title)
+  }
+}
+
+export function recentBgblRow(d: J, hit: Hit): RecentRow {
+  const br = d.Metadaten.Bundesrecht ?? {}
+  const b = br.BgblAuth && typeof br.BgblAuth === 'object' && !Array.isArray(br.BgblAuth) ? br.BgblAuth : {}
+  const part = BGBL_PARTS[String(b.Teil || '')] ?? ''
+  return {
+    art: String(b.Typ || 'Kundmachung'), organ: strip(`BGBl. ${part}`), date: b.Ausgabedatum || '',
+    number: String(b.Bgblnummer || ''), title: clip(String(br.Kurztitel || br.Titel || hit.title))
   }
 }
 

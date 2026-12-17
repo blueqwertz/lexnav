@@ -65,7 +65,7 @@
      "id": "1",
      "result": {
       "protocol": 1,
-      "version": "0.3.1",
+      "version": "0.4.0",
       "units": "utf16",
       "ops": [
        "search",
@@ -118,7 +118,8 @@
        "citation",
        "sources",
        "data_export",
-       "data_import"
+       "data_import",
+       "recent"
       ],
       "ai": {
        "available": false,
@@ -4750,7 +4751,7 @@
       "format": "lexnav-userdata",
       "version": 1,
       "exported": "2026-11-27T12:00:00Z",
-      "app": "0.3.1",
+      "app": "0.4.0",
       "highlights": [
        {
         "doc_id": "NOR40162331",
@@ -4810,7 +4811,7 @@
        "format": "lexnav-userdata",
        "version": 1,
        "exported": "2026-11-27T12:00:00Z",
-       "app": "0.3.1",
+       "app": "0.4.0",
        "highlights": [
         {
          "doc_id": "NOR40162331",
@@ -5126,7 +5127,7 @@
       "format": "lexnav-userdata",
       "version": 1,
       "exported": "2026-11-27T12:00:00Z",
-      "app": "0.3.1",
+      "app": "0.4.0",
       "highlights": [
        {
         "doc_id": "NOR40162332",

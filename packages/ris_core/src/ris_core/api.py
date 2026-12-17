@@ -239,6 +239,70 @@ class RisClient:
             hits.sort(key=lambda h: (_norm_gz(h.gz or "") != key, h.doc_type != "Text"))
         return hits
 
+    # ---------------------------------------------------------------- Neu (start page)
+    async def recent(self, source: str, page: int = 1, size: int = 20) -> tuple[int, list[tuple[Hit, dict]]]:
+        """Newest documents of one source, date descending: (total, [(hit, row)])."""
+        endpoint, params = RECENT[source]
+        params = dict(params)
+        if endpoint == "Judikatur":
+            params.update({"Dokumenttyp.SucheInEntscheidungstexten": "true", "ImRisSeit": "EinemMonat",
+                           "Sortierung.SortedByColumn": "Datum"})
+        else:
+            params["Sortierung.SortedByColumn"] = "Kundmachungsdatum"
+        params["Sortierung.SortDirection"] = "Descending"
+        total, rows = await self.search(endpoint, params, page=page, size=size)
+        out = []
+        for d in rows:
+            if endpoint == "Judikatur":
+                hit = parse_judikatur(d)
+                out.append((hit, recent_decision_row(d, hit, source)))
+            else:
+                hit = parse_generic(d, Kind.BGBL)
+                out.append((hit, recent_bgbl_row(d, hit)))
+        return total, out
+
+
+# source key -> (endpoint, parameters) of the "Neu" list on the start page
+RECENT: dict[str, tuple[str, dict[str, str]]] = {
+    "vfgh": ("Judikatur", {"Applikation": "Vfgh"}),
+    "vwgh": ("Judikatur", {"Applikation": "Vwgh"}),
+    "ogh": ("Judikatur", {"Applikation": "Justiz", "Gericht": "OGH"}),
+    "bvwg": ("Judikatur", {"Applikation": "Bvwg"}),
+    "bgbl": ("Bundesrecht", {"Applikation": "BgblAuth"}),
+}
+RECENT_ORGANS = {"vfgh": "VfGH", "vwgh": "VwGH", "ogh": "OGH", "bvwg": "BVwG"}
+BGBL_PARTS = {"Teil1": "I", "Teil2": "II", "Teil3": "III"}
+
+
+def _clip(s: str, n: int = 180) -> str:
+    s = " ".join(s.split())
+    return s if len(s) <= n else s[:n - 1].rstrip(" ,;") + "…"
+
+
+def recent_decision_row(d: dict, hit: Hit, source: str) -> dict:
+    m = d["Metadaten"]
+    j = m.get("Judikatur", {})
+    app = m["Technisch"].get("Applikation", "")
+    sub = j.get(app, {}) if isinstance(j.get(app), dict) else {}
+    gzs = _items(j.get("Geschaeftszahl"))
+    words = str(j.get("Schlagworte") or "").strip()
+    if words.lower().startswith("auswertung in arbeit"):
+        words = ""
+    title = (words or "; ".join(_items(j.get("Normen"))[:4])
+             or ", ".join(_items(sub.get("Fachgebiete")) or _items(sub.get("Rechtsgebiete"))) or hit.title)
+    return dict(art=str(sub.get("Entscheidungsart") or "Entscheidung"), organ=RECENT_ORGANS[source],
+                date=j.get("Entscheidungsdatum") or "", number=gzs[0].strip() if gzs else (hit.gz or ""),
+                title=_clip(title))
+
+
+def recent_bgbl_row(d: dict, hit: Hit) -> dict:
+    br = d["Metadaten"].get("Bundesrecht", {})
+    b = br.get("BgblAuth", {}) if isinstance(br.get("BgblAuth"), dict) else {}
+    part = BGBL_PARTS.get(str(b.get("Teil") or ""), "")
+    return dict(art=str(b.get("Typ") or "Kundmachung"), organ=f"BGBl. {part}".strip(),
+                date=b.get("Ausgabedatum") or "", number=str(b.get("Bgblnummer") or ""),
+                title=_clip(str(br.get("Kurztitel") or br.get("Titel") or hit.title)))
+
 
 def _norm_gz(gz: str) -> str:
     return "".join(gz.split()).lower()

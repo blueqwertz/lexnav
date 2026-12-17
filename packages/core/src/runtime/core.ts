@@ -11,7 +11,7 @@ import { OPS, isOp } from '../protocol/ops.ts'
 import { PROTOCOL } from '../protocol/wire.ts'
 import { KEY_SETTING } from './jev.ts'
 import { VERSION } from './useragent.ts'
-import { RisError } from './api.ts'
+import { PAGE_SIZES, RECENT, RisError } from './api.ts'
 import * as hist from './history.ts'
 import { type Block, type Document, type Hit, type Query, B, Doc, H, Q, QUERY_FIELDS, HIT_FIELDS, isKind, queryLabel } from './models.ts'
 import { SourceUnavailable } from './net.ts'
@@ -23,7 +23,7 @@ import {
 import * as shrinkwrap from './shrinkwrap.ts'
 import { Store, defaultDbPath, pyJson, type Row } from './store.ts'
 import * as userdata from './userdata.ts'
-import { KeyError, ValueError, clockMs, cpIndex, escape, finditer, fullmatch, gatherSettled, isAlnum, isSpace, lstrip, match, py, runRequest, sortedBy, strip, u16Index, words } from './pyre.ts'
+import { KeyError, ValueError, clockMs, int, cpIndex, escape, finditer, fullmatch, gatherSettled, isAlnum, isSpace, lstrip, match, py, runRequest, sortedBy, strip, u16Index, words } from './pyre.ts'
 
 const BATCH = 4
 const DOC_CACHE = 600
@@ -469,6 +469,16 @@ export class Core {
 
   async op_sources(): Promise<unknown> {
     return { down: this.nav.http.downSources(), sources: this.nav.http.status(), cache: { ...this.store.cache_stats } }
+  }
+
+  async op_recent(data: J): Promise<unknown> {
+    const source = String(data.source || '')
+    if (!Object.hasOwn(RECENT, source)) throw new ValueError(`unbekannte Quelle: ${source}`)
+    const page = int(data.page || 1)
+    const size = int(data.size || 20)
+    if (page < 1 || page > 50 || !(size in PAGE_SIZES)) throw new ValueError('ungültige Seite')
+    const [total, rows] = await this.nav.ris.recent(source, page, size)
+    return { source, page, size, total, more: page * size < total, items: rows.map(([hit, row]) => ({ ...row, hit: serHit(hit) })) }
   }
 
   async op_data_export(): Promise<unknown> {
