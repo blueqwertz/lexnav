@@ -69,6 +69,18 @@ export function defaultDbPath(env = process.env): string {
 }
 
 
+export interface StoreOptions {
+  /** legal-data cache shared by several user files (web server) */
+  shared?: string
+  /** journal mode of the main file (default WAL) */
+  journal?: 'WAL' | 'DELETE'
+}
+
+/** CREATE TABLE/INDEX statement → the same statement in schema `shared`. */
+function qualify(stmt: string): string {
+  return stmt.trim().replace(/^(CREATE (?:UNIQUE )?(?:TABLE|INDEX) IF NOT EXISTS )(\w+)/, '$1shared.$2')
+}
+
 export type Row = Record<string, any>
 
 export interface Highlight {
@@ -101,15 +113,26 @@ export class Store {
   cache_stats = { hits: 0, misses: 0, stale: 0 }
   private depth = 0
 
-  constructor(path?: string) {
+  /** One SQLite file (desktop), or – on the web server – the user's own file plus the shared
+   *  legal-data cache attached as schema `shared` (as `Store(path, shared=…)` in store.py).
+   *  Unqualified table names resolve to whichever file holds the table, so no query changes. */
+  constructor(path?: string, opts: StoreOptions = {}) {
     path = path || defaultDbPath()
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
     this.path = path
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA busy_timeout=10000')
-    this.db.exec('PRAGMA journal_mode=WAL')
+    this.db.exec(`PRAGMA journal_mode=${opts.journal ?? 'WAL'}`)
     this.db.exec('PRAGMA foreign_keys=ON')
-    this.db.exec(SHARED_SCHEMA + USER_SCHEMA)
+    if (opts.shared === undefined) {
+      this.db.exec(SHARED_SCHEMA + USER_SCHEMA)
+    } else {
+      if (opts.shared !== ':memory:') mkdirSync(dirname(opts.shared), { recursive: true })
+      this.db.prepare('ATTACH DATABASE ? AS shared').run(opts.shared)
+      this.db.exec('PRAGMA shared.journal_mode=WAL')
+      this.db.exec(USER_SCHEMA)
+      for (const stmt of SHARED_SCHEMA.split(';')) if (stmt.trim()) this.db.exec(qualify(stmt))
+    }
   }
 
   close(): void {

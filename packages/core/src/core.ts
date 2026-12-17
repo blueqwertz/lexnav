@@ -4,6 +4,7 @@
 //
 
 import { Core as RuntimeCore, errorReply } from './runtime/core.ts'
+import { Store } from './runtime/store.ts'
 import { isOp, type Op, type OpData, type OpEvent, type OpResult } from './protocol/ops.ts'
 import type { ErrorType } from './protocol/wire.ts'
 
@@ -62,9 +63,19 @@ export interface Core {
   close?(): void
 }
 
+/** Where a connection keeps its data. Default: the single desktop file (`RIS_NAVIGATOR_DB`). */
+export interface CoreStorage {
+  /** the user's own SQLite file (`:memory:` for a guest) */
+  db: string
+  /** legal-data cache shared by all users of a server */
+  shared?: string
+  journal?: 'WAL' | 'DELETE'
+}
+
 /** One connection to the core (desktop window, TUI process, WebSocket). */
-export function createCore(env: CoreEnv): Core {
-  const runtime = new RuntimeCore(undefined, { env: env.env, fetch: env.fetch, clock: () => env.clock.now() })
+export function createCore(env: CoreEnv, storage?: CoreStorage): Core {
+  const store = storage ? new Store(storage.db, { shared: storage.shared, journal: storage.journal }) : undefined
+  const runtime = new RuntimeCore(store, { env: env.env, fetch: env.fetch, clock: () => env.clock.now() })
   return {
     async dispatch(op, data, emit, signal) {
       try {
