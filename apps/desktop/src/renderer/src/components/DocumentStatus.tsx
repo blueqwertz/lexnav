@@ -24,7 +24,7 @@ export function DocumentStatus({ fetchedAt, onRefresh }: {
 
   return (
     <div
-      className="pointer-events-none absolute bottom-2 right-4 z-10 rounded-md bg-background/95 text-xs text-muted-foreground shadow-sm"
+      className="pointer-events-none absolute bottom-2 right-4 z-10 text-xs text-muted-foreground"
       aria-live="polite"
     >
       {onRefresh ? (
