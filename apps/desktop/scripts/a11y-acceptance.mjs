@@ -232,13 +232,15 @@ async function views(page, origin, invite, profile, scheme) {
   await help.waitFor()
   await scan(page, 'hilfe', profile, scheme)
   await page.keyboard.press('Escape')
+  await help.waitFor({ state: 'hidden' })
 
   // Tastaturbedienung: Fokus sichtbar, Dialog fängt Tab ein und gibt den Fokus zurück
   if (scheme === 'light' && !mobile) await keyboard(page, quick, input)
 }
 
 async function keyboard(page, quick, input) {
-  await page.keyboard.press('ControlOrMeta+k')
+  const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
+  await page.keyboard.press(mac ? 'Meta+k' : 'Control+k')
   await input.waitFor()
   assert.ok(await input.evaluate((el) => el === document.activeElement), 'Die Schnellsuche muss den Fokus erhalten.')
   const seen = new Set()
