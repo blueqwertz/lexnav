@@ -75,9 +75,10 @@ by default. You can override the path with `RIS_NAVIGATOR_DB`.
 
 | Key | Action |
 |---|---|
-| `/` or `⌘K` | Quick Search |
+| `⌘K` / `Ctrl+K` | Quick Search |
 | `n` / `p` | Next / previous provision |
-| `⌘F` · `⌘G` | Find in the whole document · jump to a provision |
+| `⌘F` / `Ctrl+F` | Find in the whole document |
+| `↓` or `Enter` / `↑` or `Shift+Enter` | Next / previous match in the search bar |
 | `r` · `f` · `J` | References and amendments · versions · case law |
 | `c` · `s` | Compare with the current version · switch comparison layout |
 | `D` | Open the whole law as of a date |

@@ -12,8 +12,6 @@ export function footerKeys(s: ReturnType<typeof useApp.getState>): [string, stri
   const p = s.panes.find((x) => x.id === s.focus) ?? s.panes[0]
   const k = (id: string) => shortcutHint(id, platform)
   const np = findActive(p) ? 'Treffer' : '§'
-  if (s.region === 'toc') return [['↑↓', 'wählen'], ['Enter', 'öffnen'], ['Tab', 'Fokus'], ['Esc', 'zurück']]
-  if (s.region === 'griff') return [['↑↓', 'wählen'], ['Enter', 'öffnen'], ['Entf', 'entfernen'], ['Tab', 'Fokus'], ['Esc', 'zurück']]
   const split = s.panes.length > 1
   let keys: [string, string][]
   if (p.vview) {
@@ -27,7 +25,7 @@ export function footerKeys(s: ReturnType<typeof useApp.getState>): [string, stri
           : [['s', 'side/Markup'], ['< >', 'Fassung'], ['c', 'mit geltender']]
     keys.push(['Esc', 'zum §'], ['n/p', np], [k('find'), 'Suche'])
   } else if (split) {
-    keys = [['Tab', 'andere Seite'], ['t/Esc', 'Split zu'], ['n/p', np], [k('find'), 'Suche'], ['r', 'Verweise'], ['v', 'Auswahl'], ['1-4', 'Marker']]
+    keys = [['t/Esc', 'Split zu'], ['n/p', np], [k('find'), 'Suche'], ['r', 'Verweise'], ['v', 'Auswahl'], ['1-4', 'Marker']]
   } else {
     keys = [['n/p', np], [k('find'), 'Suche'], ['r', 'Verweise'], ['f', 'Fassungen'], ['v', 'Auswahl'], ['1-4', 'Marker'], ['m', 'Markierungen'], ['+', 'Griffband'], ['t', 'Split']]
   }

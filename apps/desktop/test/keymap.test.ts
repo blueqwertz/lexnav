@@ -55,9 +55,6 @@ describe('commands from keys (TUI keys + ⌘)', () => {
   const ctx = { version: false, compare: false, selection: false, split: false, find: false }
   const k = (spec: string, c = ctx, p: Platform = 'other', input = false) => commandForKey(spec, p, c, input)?.id
   it('TUI keys', () => {
-    expect(k('/')).toBe('quickSearch')
-    expect(k('ctrl+k')).toBe('quickSearch')
-    expect(k('cmd+k', ctx, 'mac')).toBe('quickSearch')
     expect(k('n')).toBe('nextPart')
     expect(k('t')).toBe('splitToggle')
     expect(k('W')).toBe('watchToggle')
@@ -69,6 +66,15 @@ describe('commands from keys (TUI keys + ⌘)', () => {
     expect(k('cmd+w', ctx, 'mac')).toBe('closeTab')
     expect(k('f2')).toBe('palette')
     expect(k('?')).toBe('help')
+  })
+  it.each([['f', 'find'], ['k', 'quickSearch']])('uses the platform modifier for %s', (key, id) => {
+    for (const inInput of [false, true]) {
+      expect(k(`cmd+${key}`, ctx, 'mac', inInput)).toBe(id)
+      expect(k(`ctrl+${key}`, ctx, 'mac', inInput)).toBeUndefined()
+      expect(k(`ctrl+${key}`, ctx, 'other', inInput)).toBe(id)
+      expect(k('/', ctx, 'mac', inInput)).toBeUndefined()
+      expect(k('/', ctx, 'other', inInput)).toBeUndefined()
+    }
   })
   it('c: copy, in a Fassung the comparison (with a selection: copy)', () => {
     expect(k('c')).toBe('copy')

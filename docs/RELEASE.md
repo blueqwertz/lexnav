@@ -25,10 +25,29 @@ Das ZIP entpacken, das DMG einbinden und jeweils die Version und den Start der A
 Nach erfolgreichem Tag-Workflow einen GitHub-Release für den bestehenden Tag erstellen und
 beide Dateien mit eindeutigen Namen samt Version und `mac-arm64` anhängen. Die Desktop-App
 ist ad hoc signiert. Developer-ID-Signierung und Apple-Notarisierung stehen noch aus.
+`latest-mac.yml` und die `.blockmap`-Dateien ebenfalls anhängen; die Mac-App braucht sie heute
+nicht, ein späterer signierter Updater aber schon.
 
 Der Tag-Workflow baut auch die Windows-x64-EXEs und prüft den Start nach der Installation
-sowie den Start der portablen App. Beide Dateien aus dem Workflow-Artefakt
-`lexnav-windows-vX.Y.Z` herunterladen und zum selben GitHub-Release hinzufügen. Lokal baut
+sowie den Start der portablen App. Alle Dateien aus dem Workflow-Artefakt
+`lexnav-windows-vX.Y.Z` (Setup, Portable, `latest.yml`, Setup-`.blockmap`) herunterladen und
+mit unveränderten Namen zum selben GitHub-Release hinzufügen. Den Release erst veröffentlichen,
+wenn `latest.yml` dabei ist, sonst melden installierte Windows-Apps einen Fehler bei der
+manuellen Prüfung.
+
+## Updates in der Desktop-App
+
+`apps/desktop/src/main/updater.ts` prüft beim Start (nach 20 s), dann alle 6 Stunden und auf
+„Nach Updates suchen …“. Der Schalter in den Einstellungen steht in `desktop-state.json` im
+userData-Ordner; `LEXNAV_UPDATES=0` schaltet die Prüfung ganz ab.
+
+- **Windows-Setup:** electron-updater liest `latest.yml` aus dem neuesten Release, lädt das
+  Setup im Hintergrund (SHA-512 geprüft) und installiert es beim Beenden oder per
+  „Jetzt neu starten“. Kein Code-Signing nötig.
+- **macOS, Windows portabel, Linux:** nur Hinweis mit Link zur Release-Seite, über
+  `api.github.com/repos/blueqwertz/lexnav/releases/latest`. Squirrel.Mac installiert nur
+  Updates mit Developer-ID-Signatur; nach der Notarisierung kann macOS auf `install` wechseln.
+- Entwürfe und Pre-Releases werden nie angeboten. Lokal baut
 `pnpm dist --win --x64 --publish never` beide Varianten aus `apps/desktop` auf Windows.
 
 ## Prüfung ohne Tag

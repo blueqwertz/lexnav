@@ -31,6 +31,9 @@ try {
       colorScheme: 'light',
       serviceWorkers: 'block'
     })
+    if (!profile.mobile) {
+      await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'Win32' }))
+    }
     page.setDefaultTimeout(15000)
     try {
       await checkHelp(page, origin, profile)
@@ -97,7 +100,9 @@ async function checkHelp(page, origin, { width, height, mobile }) {
   const faq = help.getByRole('region', { name: 'Häufige Fragen' })
   assert.equal(await faq.locator('dt').count(), 2)
   const keys = help.getByRole('region', { name: 'Tastenkürzel im Browser' }).locator('kbd')
-  assert.deepEqual(await keys.allTextContents(), ['/', 'Enter', 'Esc', 'F2'])
+  const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent))
+  const modifier = mac ? 'Meta' : 'Control'
+  assert.deepEqual(await keys.allTextContents(), mac ? ['⌘K', '⌘F', 'Enter', 'Esc', 'F2'] : ['Strg+K', 'Strg+F', 'Enter', 'Esc', 'F2'])
   for (const key of await keys.all()) await key.waitFor()
   await page.evaluate(() => document.fonts.ready)
   assert.ok(await faq.evaluate((region) => {
@@ -147,7 +152,7 @@ async function checkHelp(page, origin, { width, height, mobile }) {
 
   await page.keyboard.press('Escape')
   await help.waitFor({ state: 'hidden' })
-  await page.keyboard.press('/')
+  await page.keyboard.press(`${modifier}+k`)
   await input.waitFor()
   await page.keyboard.press('Escape')
   await quick.waitFor({ state: 'hidden' })
@@ -180,6 +185,72 @@ async function checkHelp(page, origin, { width, height, mobile }) {
   else await input.press('Enter')
   await page.locator('.reader-scroll [data-doc][data-block]')
     .filter({ hasText: 'Rechtmäßigkeit der Verarbeitung' }).first().waitFor()
+
+  const reader = page.locator('.reader-scroll').first()
+  await reader.focus()
+  const readerBounds = await reader.boundingBox()
+  const find = page.getByRole('search', { name: /Im (Dokument|Gesetz) suchen/ })
+  if (mac) {
+    await page.keyboard.press('Control+f')
+    await page.keyboard.press('Control+k')
+    assert.equal(await find.count(), 0)
+    assert.equal(await quick.count(), 0)
+  }
+  await page.keyboard.press(`${modifier}+f`)
+  const findInput = find.getByRole('textbox')
+  await findInput.waitFor()
+  assert.deepEqual(await reader.boundingBox(), readerBounds, 'Die Suchleiste darf den Lesebereich nicht verschieben.')
+  assert.ok(await findInput.evaluate((el) => el === document.activeElement))
+  await findInput.fill('Verarbeitung')
+  await findInput.press('Enter')
+  const count = find.getByRole('status').first()
+  await count.filter({ hasText: /^Treffer \d+\/\d+$/ }).waitFor()
+  const next = find.getByRole('button', { name: 'Nächster Treffer' })
+  const before = await count.textContent()
+  await findInput.press('ArrowDown')
+  assert.notEqual(await count.textContent(), before)
+  await findInput.press('ArrowUp')
+  assert.equal(await count.textContent(), before)
+  await findInput.press('Enter')
+  assert.notEqual(await count.textContent(), before)
+  await findInput.press('Shift+Enter')
+  assert.equal(await count.textContent(), before)
+  await findInput.press('Tab')
+  assert.ok(await find.getByRole('button', { name: 'Voriger Treffer' }).evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Tab')
+  assert.ok(await next.evaluate((el) => el === document.activeElement))
+  if (output) {
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    await page.screenshot({
+      path: resolve(output, `lexnav-dokumentsuche-${width}x${height}.png`), animations: 'disabled', scale: 'css'
+    })
+  }
+  await page.keyboard.press('Escape')
+  await find.waitFor({ state: 'hidden' })
+  assert.ok(await reader.evaluate((el) => el === document.activeElement))
+  await page.keyboard.press(`${modifier}+f`)
+  await findInput.waitFor()
+  await page.keyboard.type('np')
+  assert.equal(await findInput.inputValue(), 'np')
+  await findInput.press('Escape')
+  if (!mobile) {
+    await page.keyboard.press('Control+Shift+t')
+    await input.waitFor()
+    await input.press('Escape')
+    const tabs = page.getByRole('tablist', { name: 'Dokument-Tabs' })
+    const selected = tabs.getByRole('tab', { selected: true })
+    await selected.focus()
+    const previous = await selected.getAttribute('id')
+    await page.keyboard.press('ArrowLeft')
+    assert.notEqual(await selected.getAttribute('id'), previous)
+    assert.ok(await selected.evaluate((el) => el === document.activeElement))
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await selected.getAttribute('id'), previous)
+    await page.keyboard.press('Delete')
+    await tabs.waitFor({ state: 'hidden' })
+  }
+
 
   await openHelp()
   await activate(example('findok liebhaberei'))

@@ -22,7 +22,7 @@ import { run } from '@/features/commands'
 import { relayoutCompare } from '@/features/versions'
 import { focusPane } from '@/features/split'
 import { readers, type ReaderHandle, type SelSpan } from '@/state/readers'
-import { get, pane as getPane, set, updatePane, useApp, type Pane } from '@/state/store'
+import { get, pane as getPane, updatePane, useApp, type Pane } from '@/state/store'
 import type { Doc } from '@shared/types'
 
 /** below this reader width a side-by-side comparison falls back to markup (TUI: 100 columns) */
@@ -356,9 +356,10 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
     }
   }, [pid, handle])
 
-  // focus follows the active side (keys go to the document)
+  // Keep keyboard-driven view changes in the reader when no other control owns focus.
   useEffect(() => {
-    if (focused && get().region === 'reader' && get().dialogs.length === 0 && document.activeElement?.tagName !== 'INPUT') {
+    const active = document.activeElement
+    if (focused && get().dialogs.length === 0 && (active === document.body || active?.matches('.reader-scroll'))) {
       scrollRef.current?.focus({ preventScroll: true })
     }
   }, [focused])
@@ -367,7 +368,6 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
 
   const onMouseDown = (e: React.MouseEvent) => {
     if (!focused) focusPane(pid)
-    if (get().region !== 'reader') set({ region: 'reader' })
     if (e.button !== 0) return
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-block][data-doc]')
     if (el && el.dataset.side !== 'old') {
@@ -435,7 +435,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
       onPointerUp={cancelPress}
       onPointerCancel={cancelPress}
       tabIndex={0}
-      className={cn('reader-scroll h-full overflow-y-auto outline-none', serif ? 'reader-serif' : 'reader-sans')}
+      className={cn('reader-scroll h-full overflow-y-auto outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring', serif ? 'reader-serif' : 'reader-sans')}
       onScroll={() => requestAnimationFrame(onScroll)}
       onMouseDown={onMouseDown}
       onContextMenu={compact ? (e) => e.preventDefault() : onContextMenu}

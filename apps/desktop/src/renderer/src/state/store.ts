@@ -141,7 +141,6 @@ export type Dialog =
   | { type: 'welcome'; id: number }
   | { type: 'legal'; id: number; page: 'privacy' | 'license' }
 
-export type Region = 'reader' | 'toc' | 'griff'
 
 export interface AppState {
   hello: Hello | null
@@ -151,9 +150,6 @@ export interface AppState {
   /** all tabs; the entry of the active one is a stale copy – its live state is panes/focus */
   tabs: Tab[]
   activeTab: number
-  region: Region
-  griffCursor: number
-  tocCursor: number // keyboard cursor in the TOC (region 'toc')
   tocHidden: boolean
   sidebarOpen: boolean
   rightOpen: boolean
@@ -228,9 +224,6 @@ export const initialState = (): AppState => {
   focus: first.id,
   tabs: [{ id: tab, panes: [first], focus: first.id }],
   activeTab: tab,
-  region: 'reader',
-  griffCursor: -1,
-  tocCursor: -1,
   tocHidden: false,
   sidebarOpen: true,
   rightOpen: false,

@@ -12,13 +12,11 @@ import { tocHeading } from '@/lib/layout'
 import { tocJump } from '@/features/open'
 import { openInOther } from '@/features/split'
 import { focusPane } from '@/features/split'
-import { cursorIndex, get, set, useApp } from '@/state/store'
+import { cursorIndex, get, useApp } from '@/state/store'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from './ui/context-menu'
 
 export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () => void; touch?: boolean }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))
-  const keyFocus = useApp((s) => s.region === 'toc' && s.focus === pid)
-  const tocCursor = useApp((s) => s.tocCursor)
   const ref = useRef<HTMLDivElement>(null)
   const manual = useRef(0)
   const menuIdx = useRef(-1)
@@ -30,20 +28,16 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
   const v = useVirtualizer({ count: n, getScrollElement: () => ref.current, estimateSize: () => touch ? 44 : 26, overscan: 20 })
 
   useEffect(() => {
-    if (cur < 0 || keyFocus || Date.now() - manual.current < 1500) return
+    if (cur < 0 || ref.current?.contains(document.activeElement) || Date.now() - manual.current < 1500) return
     v.scrollToIndex(cur, { align: 'center' })
-  }, [cur, keyFocus]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (keyFocus && tocCursor >= 0) v.scrollToIndex(tocCursor, { align: 'auto' })
-  }, [keyFocus, tocCursor]) // eslint-disable-line react-hooks/exhaustive-deps
-
+  }, [cur]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!p || (!p.session && !p.single)) return null
   const title = p.session ? `${p.session.law.label} · ${n}${p.session.complete ? '' : ' …'}` : 'Gliederung'
   const label = (i: number) => (entries ? entries[i].label || entries[i].section : outline[i].label)
   const depth = (i: number) => (entries ? entries[i].depth : 0)
 
   return (
-    <div className={cn('flex h-full flex-col', keyFocus && 'ring-1 ring-inset ring-ring/50')}>
+    <div className="flex h-full flex-col">
       <div className="flex h-8 shrink-0 items-center px-3 text-xs font-medium text-sidebar-foreground/80">
         <span className="truncate">{title}</span>
       </div>
@@ -69,7 +63,6 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
                     title={label(i)}
                     onClick={() => {
                       focusPane(pid)
-                      set({ region: 'reader', tocCursor: i })
                       tocJump(pid, i)
                       onPick?.()
                     }}
@@ -77,7 +70,7 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
                       'absolute left-0 top-0 flex w-full items-center truncate rounded-md px-2 text-left text-sm leading-none text-foreground/80 hover:bg-accent',
                       touch ? 'h-11' : 'h-[26px]',
                       i === cur && 'bg-accent font-medium text-foreground',
-                      keyFocus && i === tocCursor && 'outline outline-1 outline-ring'
+                      'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
                     )}
                     style={{ transform: `translateY(${it.start}px)`, paddingLeft: 8 + depth(i) * 12 }}
                   >

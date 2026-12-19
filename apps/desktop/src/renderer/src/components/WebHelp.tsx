@@ -1,3 +1,5 @@
+import { shortcutHint } from '@shared/keymap'
+import { platform } from '@/lib/platform'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { helpArticles } from '@/lib/helpArticles'
 import { useCompactWeb } from '@/lib/responsive'
@@ -13,7 +15,8 @@ const examples = [
 ]
 
 const shortcuts = [
-  ['/', 'Schnellsuche öffnen, wenn kein Eingabefeld aktiv ist'],
+  [shortcutHint('quickSearch', platform), 'Schnellsuche öffnen'],
+  [shortcutHint('find', platform), 'Im geöffneten Dokument suchen'],
   ['Enter', 'Eingabe in der Schnellsuche absenden'],
   ['Esc', 'Geöffneten Dialog schließen'],
   ['F2', 'Befehle öffnen']

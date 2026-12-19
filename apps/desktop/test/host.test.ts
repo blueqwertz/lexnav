@@ -9,6 +9,7 @@ it('exposes native commands only on the Electron host', () => {
   expect(commandAvailable('quickSearch')).toBe(true)
   expect(commandAvailable('bridgeRestart')).toBe(electron)
   expect(commandAvailable('quit')).toBe(electron)
+  expect(commandAvailable('updateCheck')).toBe(electron)
   if (window.ris) expect(host().transport).toBe(window.ris)
 })
 

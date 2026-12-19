@@ -20,6 +20,14 @@ mac:
   # The afterPack hook signs the bundle with a local ad-hoc identity.
   identity: null
 afterPack: scripts/sign-macos.cjs
+# Update check (src/main/updater.ts): with a publish provider electron-builder writes
+# app-update.yml into the app and latest.yml / latest-mac.yml next to the builds. Builds run
+# with --publish never; the files go to the GitHub release by hand (docs/RELEASE.md).
+publish:
+  provider: github
+  owner: blueqwertz
+  repo: lexnav
+  releaseType: release
 linux:
   target: [AppImage]
   category: Office

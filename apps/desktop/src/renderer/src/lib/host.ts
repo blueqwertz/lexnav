@@ -3,7 +3,8 @@ import type { Transport } from './rpc'
 import { WebSocketTransport, type Connection } from './websocket'
 
 type Desktop = Pick<RisApi, 'info' | 'onCommand' | 'onBridgeDown' | 'status' | 'restart' |
-  'setTheme' | 'setContext' | 'fetchPdf' | 'saveFile' | 'openFile' | 'quit'>
+  'setTheme' | 'setContext' | 'fetchPdf' | 'saveFile' | 'openFile' | 'quit' |
+  'updateState' | 'checkUpdate' | 'setAutoUpdate' | 'installUpdate' | 'onUpdate'>
 
 export interface Host {
   transport: Transport

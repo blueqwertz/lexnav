@@ -66,8 +66,6 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 export function Sidebar({ onOpen }: { onOpen?: () => void } = {}) {
   const lib = useApp((s) => s.lib)
-  const region = useApp((s) => s.region)
-  const griffCursor = useApp((s) => s.griffCursor)
   const watches = useApp((s) => s.watches)
   const watchChanged = useApp((s) => s.watchChanged)
   const dark = useApp((s) => isDark(s))
@@ -125,9 +123,9 @@ export function Sidebar({ onOpen }: { onOpen?: () => void } = {}) {
                 Leer – ein offenes Gesetz mit <b>+</b> hinzufügen
               </Empty>
             )}
-            <SidebarMenu className={cn('rounded-md', region === 'griff' && 'ring-1 ring-sidebar-ring/50')}>
+            <SidebarMenu className="rounded-md">
               {lib.items.map((it, i) => (
-                <GriffItem key={it.id} it={it} i={i} active={it.ref === ref} cursor={region === 'griff' && i === griffCursor} color={tabColor(i, dark)} />
+                <GriffItem key={it.id} it={it} i={i} active={it.ref === ref} color={tabColor(i, dark)} />
               ))}
             </SidebarMenu>
           </Section>
@@ -207,7 +205,7 @@ export function Sidebar({ onOpen }: { onOpen?: () => void } = {}) {
   )
 }
 
-function GriffItem({ it, i, active, cursor, color }: { it: Item; i: number; active: boolean; cursor: boolean; color: string }) {
+function GriffItem({ it, i, active, color }: { it: Item; i: number; active: boolean; color: string }) {
   const lib = useApp((s) => s.lib) // (a selector must not build new arrays – zustand v5)
   const projects = lib.projects.filter((p) => p.id !== lib.active)
   return (
@@ -216,7 +214,7 @@ function GriffItem({ it, i, active, cursor, color }: { it: Item; i: number; acti
         <ContextMenuTrigger asChild>
           <SidebarMenuButton
             isActive={active}
-            className={cn('group/griff pl-1', cursor && 'ring-1 ring-sidebar-ring')}
+            className="group/griff pl-1"
             onClick={() => openGriff(focusedPane().id, i)}
             title={it.title && !it.title.startsWith('{') ? it.title : it.label}
           >

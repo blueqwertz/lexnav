@@ -2,10 +2,11 @@
 // Saved as setting "split" in the TUI's format, so both apps restore the same view.
 
 import { notify } from '@/lib/notify'
+import { readers } from '@/state/readers'
 import { clonePane, cursorDoc, focused, get, newPane, pane, rpc, set, setting, updatePane, type Pane } from '@/state/store'
 import type { Hit, Law } from '@shared/types'
 import { stopFind } from './find'
-import { nextSeq, openDoc, openLaw, syncGriff } from './open'
+import { nextSeq, openDoc, openLaw } from './open'
 
 export interface PaneRef {
   law?: Law
@@ -61,29 +62,29 @@ export function toggleSplit(): void {
   if (s.panes.length > 1) {
     const keep = focused()
     for (const p of s.panes) if (p.id !== keep.id) stopFind(p.id)
-    set({ panes: [keep], focus: keep.id, region: 'reader' })
+    set({ panes: [keep], focus: keep.id })
     saveSplit(true)
-    syncGriff()
     return
   }
   const cur = focused()
   const n = clonePane(cur)
-  set({ panes: [cur, n], focus: n.id, region: 'reader' })
+  set({ panes: [cur, n], focus: n.id })
   saveSplit(true)
-  notify('Tab wechselt die Seite · / öffnet in der aktiven Seite · t/Esc schließt', 'info', 'Split-Ansicht')
 }
 
 export function focusPane(id: number): void {
   if (get().focus === id || !get().panes.some((p) => p.id === id)) return
-  set({ focus: id, region: 'reader' })
-  syncGriff()
+  set({ focus: id })
 }
 
 export function otherPane(): void {
   const s = get()
   if (s.panes.length < 2) return notify('Keine Split-Ansicht offen – t öffnet sie', 'info')
   const other = s.panes.find((p) => p.id !== s.focus)
-  if (other) focusPane(other.id)
+  if (other) {
+    focusPane(other.id)
+    readers.get(other.id)?.focus()
+  }
 }
 
 /** The pane that is not focused – opening the split if needed (context menu „in Split“). */
@@ -110,7 +111,7 @@ export function openInOther(target?: { law: Law; doc: string } | { hit: Hit }): 
   if (s.panes.length < 2) {
     // a fresh right side (not a clone) that then opens the target
     const n = newPane()
-    set({ panes: [src, n], focus: n.id, region: 'reader' })
+    set({ panes: [src, n], focus: n.id })
   } else {
     const other = s.panes.find((p) => p.id !== s.focus)!
     set({ focus: other.id })

@@ -31,6 +31,7 @@ export function buildMenu(platform: Platform, send: Send, ctx: Record<string, bo
       label: app.name,
       submenu: [
         cmd('about'),
+        cmd('updateCheck'),
         sep,
         cmd('settings'),
         sep,
@@ -165,7 +166,7 @@ export function buildMenu(platform: Platform, send: Send, ctx: Record<string, bo
   template.push({
     label: 'Hilfe',
     role: 'help',
-    submenu: [cmd('help'), cmd('palette'), sep, cmd('bridgeRestart'), ...(mac ? [] : [sep, cmd('about')])]
+    submenu: [cmd('help'), cmd('palette'), sep, cmd('bridgeRestart'), ...(mac ? [] : [sep, cmd('updateCheck'), cmd('about')])]
   })
   return Menu.buildFromTemplate(template)
 }

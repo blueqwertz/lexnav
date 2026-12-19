@@ -8,6 +8,10 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
 ## [Unreleased]
 
 ### Added
+- Desktop update check: at start and every 6 hours (switchable in the settings, off entirely
+  with `LEXNAV_UPDATES=0`) and via „Nach Updates suchen …“. The Windows installer downloads
+  updates in the background and installs them on restart; macOS and the portable app link to
+  the new GitHub release.
 - Start page in the web app and the desktop app: large centered search with source filter chips
   and a collapsible "Neu / Zuletzt veröffentlicht" list (VfGH, VwGH, OGH, BVwG, BGBl), newest
   first, with "Mehr laden". New core op `recent` (allowed for the browser in `WEB_OPS`).

@@ -10,7 +10,6 @@ import {
   closeDialog,
   cursorDoc,
   cursorIndex,
-  focused,
   get,
   pane,
   pushDialog,
@@ -297,9 +296,7 @@ export function applyOpened(pid: number, o: Opened, ctx: OpenCtx = {}, keepVersi
       void rpc().call('remember_law', { query: ctx.rememberFor, law: ctx.chosenLaw }).catch(() => {})
     }
   }
-  set({ region: 'reader' })
   if (ctx.note) notify(ctx.note, 'info')
-  syncGriff()
   afterMove(pid)
 }
 
@@ -428,7 +425,6 @@ export function tocJump(pid: number, idx: number): void {
     if (it && p.single) {
       updatePane(pid, { cursor: { doc: p.single.doc_id, block: it.block }, scroll: { doc: p.single.doc_id, block: it.block, seq: nextSeq() } })
     }
-    set({ region: 'reader' })
     return
   }
   jumpTo(pid, idx, -1, 0, null)
@@ -446,7 +442,6 @@ export function jumpTo(pid: number, idx: number, block: number, _off: number, te
     temp,
     selecting: false
   })
-  set({ region: 'reader' })
   const want: number[] = []
   for (let i = Math.max(0, idx - 1); i < Math.min(s.entries.length, idx + 4); i++) want.push(i)
   ensureLoaded(pid, want)
@@ -499,7 +494,6 @@ export function setLibrary(l: Library): void {
   set({ lib: l })
   // another project: its own tabs and split come back (not at the start – App restores then)
   if (from > 0 && l.active > 0 && l.active !== from) void switchProjectView(from, l.active)
-  syncGriff()
 }
 
 export function loadLibrary(): Promise<void> {
@@ -512,15 +506,6 @@ export function loadLibrary(): Promise<void> {
 export function activeRef(p: Pane): string {
   if (p.vview?.law) return p.vview.law.law.gesetzesnummer
   return p.session?.law.gesetzesnummer ?? p.single?.doc_id ?? ''
-}
-
-/** The Griffband cursor follows the open document (not while the Griffband has the focus). */
-export function syncGriff(): void {
-  const st = get()
-  if (st.region === 'griff') return
-  const ref = activeRef(focused())
-  const i = st.lib.items.findIndex((it) => it.ref === ref)
-  if (i >= 0 && i !== st.griffCursor) set({ griffCursor: i })
 }
 
 export function addToProject(pid: number): void {
@@ -543,7 +528,6 @@ export function addToProject(pid: number): void {
 export function openGriff(pid: number, i: number): void {
   const it = get().lib.items[i]
   if (!it) return
-  set({ griffCursor: i })
   updatePane(pid, { status: `öffne ${it.label} …` })
   busy(pid, 1)
   rpc()

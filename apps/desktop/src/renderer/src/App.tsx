@@ -20,6 +20,7 @@ import { loadLibrary, searchAndOpen } from './features/open'
 import { openPaneRef, paneRef, restoreSplit, saveSplit } from './features/split'
 import { markTabsStale, saveView, startView } from './features/tabs'
 import { watchCheck } from './features/watch'
+import { watchUpdates } from './features/updates'
 import { checkSources, onRpcError } from './features/sources'
 import { notify, notifyError } from './lib/notify'
 import { errText, RpcError } from './lib/rpc'
@@ -61,6 +62,7 @@ function debugHook(): void {
 }
 
 const compactToastOffset = { top: 'calc(16px + env(safe-area-inset-top))' }
+const compactFindToastOffset = { bottom: 'calc(112px + env(safe-area-inset-bottom))' }
 
 let started = false
 
@@ -145,6 +147,9 @@ export function App() {
   const errorReports = useApp((s) => s.hello?.error_reports)
   const sidebarOpen = useApp((s) => s.sidebarOpen)
   const panes = useApp((s) => s.panes)
+  const activeTab = useApp((s) => s.activeTab)
+  const hasTabBar = useApp((s) => s.tabs.length > 1)
+  const findOpen = useApp((s) => s.panes.some((p) => p.id === s.focus && p.findOpen))
   const rightVisible = useApp((s) => s.rightOpen)
   const dark = useApp((s) => isDark(s))
   const bridge = useApp((s) => s.bridge)
@@ -192,7 +197,9 @@ export function App() {
     }
     window.addEventListener('keydown', handleKey)
     const offTheme = host().watchSystemTheme((systemDark) => set({ systemDark }))
+    const offUpdates = watchUpdates()
     return () => {
+      offUpdates()
       offCmd?.()
       offDown?.()
       offConnection?.()
@@ -255,11 +262,15 @@ export function App() {
                 ) : (
                   <div className="flex h-full min-h-0 flex-col">
                     <TabBar />
-                    <ResizablePanelGroup className="min-h-0 flex-1" direction="horizontal" autoSaveId={`ris-panes-${panes.length}`}>
-                      {panes.map((p, i) => (
-                        <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} />
-                      ))}
-                    </ResizablePanelGroup>
+                    <div className="min-h-0 flex-1" id={hasTabBar ? 'document-tab-panel' : undefined}
+                      role={hasTabBar ? 'tabpanel' : undefined}
+                      aria-labelledby={hasTabBar ? `document-tab-${activeTab}` : undefined}>
+                      <ResizablePanelGroup className="min-h-0 flex-1" direction="horizontal" autoSaveId={`ris-panes-${panes.length}`}>
+                        {panes.map((p, i) => (
+                          <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} />
+                        ))}
+                      </ResizablePanelGroup>
+                    </div>
                   </div>
                 )}
               </ResizablePanel>
@@ -280,9 +291,9 @@ export function App() {
         <Dialogs />
         <Toaster
           theme={dark ? 'dark' : 'light'}
-          position={compact ? 'top-center' : undefined}
-          offset={compact ? compactToastOffset : undefined}
-          mobileOffset={compact ? compactToastOffset : undefined}
+          position={compact ? (findOpen ? 'bottom-center' : 'top-center') : undefined}
+          offset={compact ? (findOpen ? compactFindToastOffset : compactToastOffset) : undefined}
+          mobileOffset={compact ? (findOpen ? compactFindToastOffset : compactToastOffset) : undefined}
         />
       </div>
     </TooltipProvider>

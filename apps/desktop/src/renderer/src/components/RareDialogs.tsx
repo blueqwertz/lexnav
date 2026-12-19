@@ -1,10 +1,11 @@
 // Rarely opened dialogs (projects, highlights, help, palette, date, jump, watchlist, settings, about, legal).
 // Loaded on demand by Dialogs.tsx so the first screen does not pay for them.
 
+import { checkForUpdates, installUpdate, updateStatusText, useUpdateState } from '@/features/updates'
 import { host } from '@/lib/host'
 import { useCompactWeb } from '@/lib/responsive'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Check, Monitor, Moon, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react'
+import { Check, ExternalLink, Monitor, Moon, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react'
 import { COMMANDS, formatKey, keysFor, shortcutHint, type HelpGroup } from '@shared/keymap'
 import type { FindTarget, HighlightRow, Opened, Watch } from '@shared/types'
 import { cn } from '@/lib/utils'
@@ -212,7 +213,7 @@ export function Help({ id }: { id: number }) {
   const groups = useMemo(() => {
     const m = new Map<HelpGroup, typeof COMMANDS>()
     for (const c of COMMANDS) {
-      if (!commandAvailable(c.id) || /^griff[2-9]$/.test(c.id) || c.id === 'focusCycleBack') continue
+      if (!commandAvailable(c.id) || /^griff[2-9]$/.test(c.id)) continue
       const keys = [...keysFor(c, platform), ...(c.display ?? [])]
       if (!keys.length) continue
       m.set(c.group, [...(m.get(c.group) ?? []), c])
@@ -493,6 +494,55 @@ function PathLine({ label, value }: { label: string; value?: string }) {
   )
 }
 
+function UpdateRow() {
+  const s = useUpdateState()
+  if (!s) return null
+  const off = s.mode === 'off'
+  const busy = s.phase === 'checking'
+  const how =
+    s.mode === 'install'
+      ? 'Beim Start und alle 6 Stunden auf GitHub prüfen, im Hintergrund laden und beim Beenden installieren.'
+      : s.mode === 'notify'
+        ? 'Beim Start und alle 6 Stunden auf GitHub prüfen und auf neue Versionen hinweisen.'
+        : 'Nur in der installierten App.'
+  return (
+    <div className="min-w-0 py-3">
+      <Field orientation="horizontal" className="min-w-0 justify-between gap-6">
+        <FieldContent className="min-w-0 gap-1">
+          <FieldTitle>Automatisch nach Updates suchen</FieldTitle>
+          <FieldDescription className="text-xs">{how}</FieldDescription>
+        </FieldContent>
+        <Switch
+          aria-label="Automatisch nach Updates suchen"
+          disabled={off}
+          checked={s.auto && !off}
+          onCheckedChange={(v) => void host().desktop?.setAutoUpdate(v)}
+        />
+      </Field>
+      {!off && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2 pt-2 text-xs text-muted-foreground">
+          <span role="status" className="min-w-0 flex-1 truncate" title={updateStatusText(s)}>
+            {updateStatusText(s)}
+          </span>
+          {s.phase === 'ready' ? (
+            <Button size="sm" onClick={installUpdate}>
+              <RefreshCw /> Jetzt neu starten
+            </Button>
+          ) : s.phase === 'available' && s.url ? (
+            <Button size="sm" onClick={() => void host().openExternal(s.url!)}>
+              <ExternalLink /> Herunterladen
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" disabled={busy || s.phase === 'downloading'} onClick={() => void checkForUpdates()}>
+              {busy ? <Spinner /> : <RefreshCw />} Jetzt prüfen
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** API key of the AI fallback (Jev / TypeSafe): stored in ris.db, the core rebuilds the
  * interpreter on save. Without a key the field is marked as a warning (rules + full text only). */
 function AiKeyRow() {
@@ -639,6 +689,7 @@ export function Settings({ id }: { id: number }) {
           </ToggleGroup>
         </SettingRow>
         {desktop && <AiKeyRow />}
+        {desktop && <UpdateRow />}
         <SettingRow label="Beim Start Quick Search öffnen">
           <Switch
             checked={start}

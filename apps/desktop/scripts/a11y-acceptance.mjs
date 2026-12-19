@@ -238,7 +238,7 @@ async function views(page, origin, invite, profile, scheme) {
 }
 
 async function keyboard(page, quick, input) {
-  await page.keyboard.press('/')
+  await page.keyboard.press('ControlOrMeta+k')
   await input.waitFor()
   assert.ok(await input.evaluate((el) => el === document.activeElement), 'Die Schnellsuche muss den Fokus erhalten.')
   const seen = new Set()

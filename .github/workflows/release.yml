@@ -119,5 +119,7 @@ jobs:
           name: lexnav-windows-${{ github.ref_name }}
           path: |
             apps/desktop/dist/LexNav-*-win-x64-setup.exe
+            apps/desktop/dist/LexNav-*-win-x64-setup.exe.blockmap
             apps/desktop/dist/LexNav-*-win-x64-portable.exe
+            apps/desktop/dist/latest.yml
           if-no-files-found: error

@@ -2,16 +2,16 @@
 // context menus all end up in run(id).
 
 import { host } from '@/lib/host'
-import { commandForKey, eventToSpec, type Ctx } from '@shared/keymap'
+import { commandForKey, eventToSpec, isCombo, type Ctx } from '@shared/keymap'
 import { platform } from '@/lib/platform'
 import { notify, notifyError } from '@/lib/notify'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { readers } from '@/state/readers'
 import { cursorIndex, focused, get, isDark, pushDialog, rpc, set, updatePane, type Pane } from '@/state/store'
 import type { HighlightRow } from '@shared/types'
-import { findActive, openFind, stepFind } from './find'
+import { endFind, findActive, openFind, stepFind } from './find'
 import { copyCitation, copySelection, mark, openBrowser, unmark } from './marks'
-import { activeRef, addToProject, jumpTo, openGriff, references, removeGriff, syncGriff, tocJump } from './open'
+import { activeRef, addToProject, jumpTo, openGriff, references, removeGriff } from './open'
 import { openInOther, otherPane, saveSplit, toggleSplit } from './split'
 import { closeTab, cycleTab, newTab, saveView } from './tabs'
 import {
@@ -26,6 +26,7 @@ import {
 } from './versions'
 import { openWatchlist, watchCheck, watchToggle } from './watch'
 import { exportData, importData } from './userdata'
+import { checkForUpdates } from './updates'
 
 export function keyContext(p: Pane = focused()): Ctx {
   const sel = readers.get(p.id)?.selection()
@@ -49,7 +50,7 @@ export function setMode(mode: 'dark' | 'light' | 'auto', announce = true): void 
 }
 
 function toggleToc(): void {
-  set((s) => ({ tocHidden: !s.tocHidden, region: s.region === 'toc' ? 'reader' : s.region }))
+  set((s) => ({ tocHidden: !s.tocHidden }))
 }
 
 export function openHighlights(): void {
@@ -59,35 +60,11 @@ export function openHighlights(): void {
     .catch((e) => notifyError(e))
 }
 
-/** Tab: split → other side; otherwise focus Griffband → Inhalt → Text. */
-function cycleFocus(d: 1 | -1): void {
-  const s = get()
-  if (s.panes.length > 1) return otherPane()
-  const order: ('griff' | 'toc' | 'reader')[] = []
-  if (s.sidebarOpen) order.push('griff')
-  if (!s.tocHidden && (focused().session || focused().outline.length)) order.push('toc')
-  order.push('reader')
-  const i = Math.max(0, order.indexOf(s.region))
-  const next = order[(i + d + order.length) % order.length]
-  const p = focused()
-  set({
-    region: next,
-    tocCursor: next === 'toc' ? (p.session ? cursorIndex(p) : 0) : s.tocCursor,
-    griffCursor: next === 'griff' && s.griffCursor < 0 && s.lib.items.length ? 0 : s.griffCursor
-  })
-  if (next === 'reader') readers.get(p.id)?.focus()
-}
-
 /** Esc in the reader: selection / hit mark → Fassung → § im Gesetz → split closes. */
 function escape(): void {
   const s = get()
-  if (s.region !== 'reader') {
-    set({ region: 'reader' })
-    syncGriff()
-    readers.get(s.focus)?.focus()
-    return
-  }
   const p = focused()
+  if (p.findOpen) return endFind(p.id)
   let had = readers.get(p.id)?.clearSelection() ?? false
   if (p.selecting || p.temp) {
     had = true
@@ -100,7 +77,7 @@ function escape(): void {
 
 // ---------------------------------------------------------------------- run
 
-const desktopCommands = new Set(['bridgeRestart', 'quit', 'dataExport', 'dataImport'])
+const desktopCommands = new Set(['bridgeRestart', 'quit', 'dataExport', 'dataImport', 'updateCheck'])
 
 export function commandAvailable(id: string): boolean {
   return !desktopCommands.has(id) || !!host().desktop
@@ -120,10 +97,10 @@ export function run(id: string): void {
     case 'find':
       return openFind(pid)
     case 'findNext':
-      if (!stepFind(pid, 1)) openFind(pid)
+      stepFind(pid, 1)
       return
     case 'findPrev':
-      if (!stepFind(pid, -1)) openFind(pid)
+      stepFind(pid, -1)
       return
     case 'jump':
       if (!p.session) return notify('Zuerst ein Gesetz öffnen', 'warning')
@@ -159,10 +136,6 @@ export function run(id: string): void {
       return escape()
     case 'splitToggle':
       return toggleSplit()
-    case 'focusCycle':
-      return cycleFocus(1)
-    case 'focusCycleBack':
-      return cycleFocus(-1)
     case 'splitOther':
       return otherPane()
     case 'openInOther':
@@ -227,7 +200,7 @@ export function run(id: string): void {
     case 'tocToggle':
       return toggleToc()
     case 'sidebarToggle':
-      set((x) => ({ sidebarOpen: !x.sidebarOpen, region: x.region === 'griff' ? 'reader' : x.region }))
+      set((x) => ({ sidebarOpen: !x.sidebarOpen }))
       return
     case 'rightPanelToggle':
       set({ rightOpen: !s.rightOpen })
@@ -257,6 +230,9 @@ export function run(id: string): void {
       return
     case 'about':
       if (!s.dialogs.some((d) => d.type === 'about')) pushDialog({ type: 'about' })
+      return
+    case 'updateCheck':
+      void checkForUpdates()
       return
     case 'dataExport':
       void exportData()
@@ -332,75 +308,6 @@ function inTextField(t: EventTarget | null): boolean {
   return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable
 }
 
-/** Lists in the sidebar / TOC with keyboard focus (region griff / toc). */
-function regionKey(spec: string): boolean {
-  const s = get()
-  if (s.region === 'griff') {
-    const n = s.lib.items.length
-    const c = s.griffCursor
-    switch (spec) {
-      case 'down':
-      case 'j':
-        set({ griffCursor: Math.min(n - 1, c + 1) })
-        return true
-      case 'up':
-      case 'k':
-        set({ griffCursor: Math.max(0, c - 1) })
-        return true
-      case 'home':
-        set({ griffCursor: 0 })
-        return true
-      case 'end':
-        set({ griffCursor: n - 1 })
-        return true
-      case 'enter':
-        if (c >= 0) openGriff(s.focus, c)
-        return true
-      case 'delete':
-      case 'backspace':
-        if (c >= 0 && s.lib.items[c]) removeGriff(s.lib.items[c].id)
-        return true
-    }
-    return false
-  }
-  if (s.region === 'toc') {
-    const p = focused()
-    const n = p.session ? p.session.entries.length : p.outline.length
-    const c = s.tocCursor
-    const page = 15
-    const move = (x: number) => set({ tocCursor: Math.max(0, Math.min(n - 1, x)) })
-    switch (spec) {
-      case 'down':
-      case 'j':
-        move(c + 1)
-        return true
-      case 'up':
-      case 'k':
-        move(c - 1)
-        return true
-      case 'pgdown':
-        move(c + page)
-        return true
-      case 'pgup':
-        move(c - page)
-        return true
-      case 'home':
-        move(0)
-        return true
-      case 'end':
-        move(n - 1)
-        return true
-      case 'enter':
-        if (c >= 0) {
-          tocJump(p.id, c)
-          readers.get(p.id)?.focus()
-        }
-        return true
-    }
-  }
-  return false
-}
-
 export function onKeyDown(e: KeyboardEvent): void {
   if (e.defaultPrevented || e.isComposing) return
   const spec = eventToSpec(e, platform)
@@ -411,12 +318,12 @@ export function onKeyDown(e: KeyboardEvent): void {
   // Local mobile drawers handle focus navigation without a store dialog.
   if (!inDialog && e.target instanceof Element && e.target.closest('[data-vaul-drawer]')) return
   const field = inTextField(e.target)
-  if (!inDialog && !field && regionKey(spec)) {
-    e.preventDefault()
-    return
-  }
+  // Focused controls own their unmodified navigation and activation keys.
+  if (!isCombo(spec) && e.target instanceof Element &&
+    e.target.closest('button, a[href], [role="tab"], [role="separator"], [role="menu"]')) return
   const cmd = commandForKey(spec, platform, keyContext(), field || inDialog)
   if (!cmd || !commandAvailable(cmd.id)) return
+  if ((cmd.id === 'findNext' || cmd.id === 'findPrev') && !focused().findOpen) return
   if (inDialog && !['quickSearch', 'palette', 'projects', 'watchlist', 'quit', 'settings', 'about', 'newTab', 'nextTab', 'prevTab'].includes(cmd.id)) return
   e.preventDefault()
   e.stopPropagation()

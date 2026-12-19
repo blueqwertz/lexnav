@@ -8,7 +8,7 @@ import { notify } from '@/lib/notify'
 import { compactWeb } from '@/lib/responsive'
 import { get, newPane, newTabId, pane, pushDialog, rpc, set, updatePane, useApp, type AppState, type Pane, type Tab } from '@/state/store'
 import type { Hit, Law } from '@shared/types'
-import { nextSeq, syncGriff } from './open'
+import { nextSeq } from './open'
 import { openPaneRef, paneRef, saveSplit, type PaneRef } from './split'
 
 const MAX_TABS = 20
@@ -68,10 +68,8 @@ export function activateTab(id: number): void {
     activeTab: id,
     panes,
     focus: panes.some((p) => p.id === t.focus) ? t.focus : panes[0].id,
-    region: 'reader'
   })
   reopen(panes, !!t.stale)
-  syncGriff()
   saveSplit()
   saveView()
 }
@@ -92,7 +90,6 @@ export function newTab(target?: { law: Law; doc?: string } | { hit: Hit } | 'emp
     activeTab: id,
     panes: [p],
     focus: p.id,
-    region: 'reader'
   })
   if (target === 'empty') {
     /* the caller opens something */
@@ -151,7 +148,7 @@ export function closeTab(id = get().activeTab, back?: number): void {
     }
     // the browser tab cannot be closed by the page: start over with an empty view
     const p = newPane()
-    set({ tabs: [{ id: s.activeTab, panes: [p], focus: p.id }], panes: [p], focus: p.id, region: 'reader' })
+    set({ tabs: [{ id: s.activeTab, panes: [p], focus: p.id }], panes: [p], focus: p.id })
     saveSplit(true)
     saveView()
     return
@@ -171,10 +168,8 @@ export function closeTab(id = get().activeTab, back?: number): void {
     activeTab: next.id,
     panes,
     focus: panes.some((p) => p.id === next.focus) ? next.focus : panes[0].id,
-    region: 'reader'
   })
   reopen(panes, !!next.stale)
-  syncGriff()
   saveSplit(true)
   saveView()
 }
@@ -236,9 +231,8 @@ export function restoreView(raw: string | null | undefined): boolean {
     return { id: newTabId(), panes, focus: panes[Math.max(0, Math.min(panes.length - 1, t.focus ?? 0))].id }
   })
   const active = tabs[Math.max(0, Math.min(tabs.length - 1, v.active ?? 0))]
-  set({ tabs, activeTab: active.id, panes: active.panes, focus: active.focus, region: 'reader', splitUsed: get().splitUsed || active.panes.length > 1 })
+  set({ tabs, activeTab: active.id, panes: active.panes, focus: active.focus, splitUsed: get().splitUsed || active.panes.length > 1 })
   reopen(active.panes, false)
-  syncGriff()
   return true
 }
 
@@ -257,7 +251,7 @@ export async function switchProjectView(from: number, to: number): Promise<void>
     if (!restoreView(raw)) {
       const p = newPane()
       const id = newTabId()
-      set({ tabs: [{ id, panes: [p], focus: p.id }], activeTab: id, panes: [p], focus: p.id, region: 'reader' })
+      set({ tabs: [{ id, panes: [p], focus: p.id }], activeTab: id, panes: [p], focus: p.id })
     }
   } finally {
     paused = false

@@ -20,7 +20,7 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
 - [x] Start öffnet Quick Search sofort (Setting `start_search`, Standard an; abschaltbar in Einstellungen)
 - [x] Kopfzeile = schlanke Titelleiste: Suchfeld „Suchen … ⌘K“ + Status (Dokument – Überschrift ·
       Teil i/N · Badges „Split · links/rechts“, „Fassung vom …“, Vergleich, „● n geändert“, „Treffer 3/17 · n/p“)
-- [x] Fußzeile mit den wichtigsten Tasten, kontextabhängig (Fassung/Vergleich, Split, TOC-/Griffband-Fokus)
+- [x] Fußzeile mit den wichtigsten Tasten, kontextabhängig (Fassung/Vergleich und Split)
 - [x] Statusmeldung „KI-Fallback aus (…) – Regeln + Volltext aktiv“, wenn Jev nicht verfügbar (Titelleiste)
 - [x] Toasts (sonner): Info 3 s / Warnung 5 s / Fehler 8 s, gestapelt (max. 4)
 - [x] Ladezustand (Spinner in Reader/Seitentitel/Dialogen), UI blockiert nie (alle Bridge-Calls asynchron)
@@ -34,7 +34,7 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
       baut auf der vps (`[smoke menu]`), Anzeige/Häkchen/Accelerators nur am Mac prüfbar
 - [~] macOS-Titelleiste `hiddenInset` (Ampel links, Leiste ziehbar)
 
-## Quick Search (`/`, `Strg+K`, `⌘K`)
+## Quick Search (`⌘K` auf macOS, `Strg+K` unter Windows/Linux)
 
 - [x] Command-Dialog (shadcn `Command`), Eingabe oben, Hinweiszeile unten, Esc schließt immer
 - [x] Live-„verstanden als“ (`parse`) mit Typ-Badge, Alternativ-Deutung („sonst: …“), „Jev versucht es genauer“
@@ -96,10 +96,10 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
 - [x] `t` (auch ⌘⇧D/Strg+Umschalt+D, Button, Menü) öffnet zwei Reader nebeneinander, beide zuerst
       am selben Dokument und Ort; `t` erneut schließt, die aktive Seite bleibt (`test/flows.test.ts`)
 - [x] Seiten völlig unabhängig: Dokument, Cursor, Scrollen, `n`/`p`, Quick Search öffnet in der
-      aktiven Seite, Strg+F je Seite (Suchleiste unten in der Seite), Verweise, Fassungen/Vergleich
+      aktiven Seite, Strg+F je Seite (Suchleiste oben in der Seite), Verweise, Fassungen/Vergleich
 - [x] Bridge-Antworten landen in der Seite, die gefragt hat (auch nach Fokuswechsel; Antwort für
       geschlossene Seite ändert nichts) (`test/flows.test.ts`)
-- [~] `Tab` wechselt die Seite, Klick fokussiert, Rad scrollt die Seite unter dem Zeiger; aktive Seite:
+- [~] Tastaturfokus oder Klick aktiviert die Seite, Rad scrollt die Seite unter dem Zeiger; aktive Seite:
       hervorgehobene Titelzeile (Punkt + Farbe), Titelleiste „Split · links/rechts“
 - [x] Je Seite eigenes Inhaltsverzeichnis, folgt dem Cursor dieser Seite, Klick springt dort;
       `Strg+B` blendet aus; Breite ziehbar
@@ -119,7 +119,7 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
 
 - [x] TOC des Gesetzes, Einrückung nach Tiefe, Titel „ABGB · 1380“, „…“ solange unvollständig; virtualisiert
 - [x] Volles TOC im Hintergrund (`session_toc`), dann Überschriften nachfüllen (`session_headings`, gestreamt)
-- [~] Klick/Enter springt (lädt, wenn nicht im Strom); Tastaturfokus per Tab (↑↓ Bild↑↓ Pos1 Ende Enter Esc)
+- [~] Klick/Enter springt (lädt, wenn nicht im Strom); Tab setzt den Fokus auf Einträge, Enter öffnet den gewählten Eintrag
 - [x] Einzeldokument: Gliederung (h1/h2) als TOC
 - [x] `Strg+B`/`⌘B` TOC ein/aus
 - [x] Der § unter dem **Cursor** ist markiert, steht in der Titelleiste, TOC scrollt mittig mit
@@ -133,8 +133,8 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
 - [x] `Strg+F`/`⌘F` durchsucht das **ganze** Gesetz/Dokument (auch ungeladene Teile): Bezeichnungen,
       Überschriften, Text; Treffer gruppenweise während der Suche, Typspalte vom Kern (§ · Art. · Anl. ·
       Rz · Rn · Gliederung · Überschrift · Text) (`pnpm smoke` gegen RIS)
-- [x] Suchleiste unten in der Seite (Reader bleibt sichtbar): Enter springt zum ersten Treffer
-      **hinter dem Cursor** (Umlauf mit Hinweis); danach `n`/↓/Enter bzw. `p`/↑/Shift+Enter; Zähler
+- [x] Suchleiste oben in der Seite (Reader bleibt sichtbar): Enter springt zum ersten Treffer
+      **hinter dem Cursor** (Umlauf mit Hinweis); danach ↓/Enter bzw. ↑/Shift+Enter; Zähler
       „3/17“ in Leiste, Titelleiste, Seitentitel; Cursor, TOC, Titelleiste folgen; Esc beendet, Cursor
       bleibt; `n`/`p` sind danach wieder § (`test/find.test.ts`, `test/flows.test.ts`, headless)
 - [x] In allen Dokumenttypen (Sitzungen `session_search`, Einzeldokumente `doc_search`, Vergleich: beide Fassungen „links ·/rechts ·“)
@@ -149,7 +149,7 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
 - [x] Entf im Griffband (Tastaturfokus) entfernt; Kontextmenü: Öffnen, In der anderen Seite öffnen,
       Nach oben/unten, In Projekt kopieren/verschieben (neues Bridge-Op `item_copy`, pytest), Entfernen
 - [x] `Strg+P`/`⌘P` Projekte: Liste mit Zähler, ● aktuell, Enter öffnet, Neues per Name, Entf 2× löscht; Projektwahl auch im Dropdown oben in der Seitenleiste
-- [x] `Tab` Fokus Griffband → Inhalt → Text (ohne Split)
+- [x] `Tab` und `Umschalt+Tab` bewegen den Fokus zwischen Bedienelementen
 - [x] ⌘W (Mac) / Strg+F4: Register des offenen Dokuments aus dem Griffband (im Split: aktive Seite zu) – nie das Fenster
 - [x] Zusätzlich: „Zuletzt gesucht“ (aus `library.history`) und Watchlist in der Seitenleiste
 

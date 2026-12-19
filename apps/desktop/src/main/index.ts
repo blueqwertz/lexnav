@@ -1,6 +1,6 @@
 // Electron main process: one window, the core (TypeScript port of ris_core) in a worker thread,
 // IPC between renderer and core (requests, streaming events, cancel), native menu, external
-// links, clipboard. No Python, no repo: everything the app needs is inside it.
+// links, clipboard, update check. No Python, no repo: everything the app needs is inside it.
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, shell, type WebContents } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -8,7 +8,8 @@ import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { Cancelled, CoreClient, CoreError, type CallHandle } from './core-client'
 import { buildMenu } from './menu'
-import { IPC, type AppInfo, type BridgeStatus } from '@shared/ipc'
+import { Updater, type InstallUpdater } from './updater'
+import { IPC, type AppInfo, type BridgeStatus, type UpdateMode } from '@shared/ipc'
 import type { Platform } from '@shared/keymap'
 import { OLD_PRODUCT, PRODUCT } from '@shared/brand'
 
@@ -26,6 +27,8 @@ if (SMOKE) app.disableHardwareAcceleration() // headless check on the vps: softw
 // ---------------------------------------------------------------------- persisted app state
 interface AppState {
   bounds?: { x?: number; y?: number; width: number; height: number; maximized?: boolean }
+  /** automatic update checks (default on) */
+  updates?: boolean
 }
 const statePath = () => join(app.getPath('userData'), 'desktop-state.json')
 
@@ -127,6 +130,27 @@ ipcMain.on(IPC.cancel, (_ev, rid: string) => {
   calls.get(rid)?.cancel()
   calls.delete(rid)
 })
+
+// ---------------------------------------------------------------------- updates
+// LEXNAV_UPDATES=0 turns the update check off entirely (managed installs).
+function updateMode(): UpdateMode {
+  if (!app.isPackaged || SMOKE || process.env.LEXNAV_UPDATES === '0') return 'off'
+  return process.platform === 'win32' && !portableDir ? 'install' : 'notify'
+}
+const updater = new Updater({
+  mode: updateMode(),
+  current: app.getVersion(),
+  auto: loadState().updates !== false,
+  saveAuto: (on) => saveState({ updates: on }),
+  send: (s) => win && sendTo(win.webContents, IPC.updateChanged, s),
+  fetch: (url, init) => net.fetch(url, init),
+  loadInstaller: async () => (await import('electron-updater')).autoUpdater as unknown as InstallUpdater
+})
+ipcMain.handle(IPC.updateState, () => updater.state)
+ipcMain.handle(IPC.updateCheck, () => updater.check())
+ipcMain.handle(IPC.updateAuto, (_ev, on: boolean) => updater.setAuto(on === true))
+// quitAndInstall quits through before-quit below, so the core still closes its database cleanly
+ipcMain.on(IPC.updateInstall, () => void updater.install())
 
 ipcMain.handle(IPC.status, () => status())
 ipcMain.on(IPC.quit, () => app.quit())
@@ -283,6 +307,7 @@ app.whenReady().then(() => {
   startCore()
   if (!SMOKE) setMenu()
   createWindow()
+  updater.start()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

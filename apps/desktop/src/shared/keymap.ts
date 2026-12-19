@@ -45,10 +45,10 @@ export interface CommandDef {
 
 export const COMMANDS: CommandDef[] = [
   // ------------------------------------------------------------------ Suche
-  { id: 'quickSearch', title: 'Quick Search …', help: 'Zitat, Geschäftszahl, BGBl, RV, Findok, EU, Stichworte', group: 'Suche', keys: ['/', 'ctrl+k'], mac: ['cmd+k'], global: true },
-  { id: 'find', title: 'Im Dokument suchen …', help: 'ganzes Gesetz/Dokument: §, Art., Rz, Rn, Überschrift, Text – auch ungeladene Teile', group: 'Suche', keys: ['ctrl+f'], mac: ['cmd+f'], global: true },
-  { id: 'findNext', title: 'Nächster Treffer', help: 'während einer Suche (auch n, Enter)', group: 'Suche', mac: ['cmd+g'], other: ['f3'], display: ['n', 'enter'], global: true },
-  { id: 'findPrev', title: 'Voriger Treffer', help: 'während einer Suche (auch p, Shift+Enter)', group: 'Suche', mac: ['cmd+shift+g'], other: ['shift+f3'], display: ['p', 'shift+enter'], global: true },
+  { id: 'quickSearch', title: 'Quick Search …', help: 'Zitat, Geschäftszahl, BGBl, RV, Findok, EU, Stichworte', group: 'Suche', mac: ['cmd+k'], other: ['ctrl+k'], global: true },
+  { id: 'find', title: 'Im Dokument suchen …', help: 'ganzes Gesetz/Dokument: §, Art., Rz, Rn, Überschrift, Text – auch ungeladene Teile', group: 'Suche', mac: ['cmd+f'], other: ['ctrl+f'], global: true },
+  { id: 'findNext', title: 'Nächster Treffer', help: 'im Suchfeld: Pfeil nach unten oder Enter', group: 'Suche', mac: ['cmd+g'], other: ['f3'], display: ['down', 'enter'], global: true },
+  { id: 'findPrev', title: 'Voriger Treffer', help: 'im Suchfeld: Pfeil nach oben oder Umschalt+Enter', group: 'Suche', mac: ['cmd+shift+g'], other: ['shift+f3'], display: ['up', 'shift+enter'], global: true },
   { id: 'jump', title: 'Zu Bestimmung springen …', help: '1295 · § 5a · Art. 7 · Wort aus der Überschrift', group: 'Suche', keys: ['ctrl+g'], mac: ['cmd+l'], global: true },
 
   // ------------------------------------------------------------------ Lesen
@@ -67,8 +67,6 @@ export const COMMANDS: CommandDef[] = [
 
   // ------------------------------------------------------------------ Split
   { id: 'splitToggle', title: 'Split-Ansicht ein/aus', help: 'zwei Dokumente nebeneinander, getrennt bedienbar', group: 'Split-Ansicht', keys: ['t'], mac: ['cmd+shift+d'], other: ['ctrl+shift+d'] },
-  { id: 'focusCycle', title: 'Andere Seite / Fokus', help: 'Split: andere Seite · sonst Fokus Griffband → Inhalt → Text', group: 'Split-Ansicht', keys: ['tab'], noPalette: true },
-  { id: 'focusCycleBack', title: 'Fokus zurück', group: 'Split-Ansicht', keys: ['shift+tab'], noPalette: true },
   { id: 'splitOther', title: 'Split: andere Seite', help: 'Fokus auf die andere Seite', group: 'Split-Ansicht' },
   { id: 'openInOther', title: 'In der anderen Seite öffnen', help: 'aktuelles Dokument am selben Ort in der anderen Hälfte (öffnet den Split)', group: 'Split-Ansicht' },
 
@@ -131,6 +129,7 @@ export const COMMANDS: CommandDef[] = [
   { id: 'palette', title: 'Befehle …', help: 'alle Befehle, tippen filtert', group: 'App', keys: ['f2'], mac: ['cmd+shift+p'], other: ['ctrl+shift+p'], global: true },
   { id: 'help', title: 'Tastenkürzel …', help: 'diese Übersicht', group: 'App', keys: ['?', 'f1'] },
   { id: 'about', title: 'Über LexNav …', help: 'Version, Datenquellen, Hinweise, Lizenzen', group: 'App' },
+  { id: 'updateCheck', title: 'Nach Updates suchen …', help: 'neue LexNav-Version auf GitHub prüfen', group: 'App' },
   { id: 'settings', title: 'Einstellungen …', group: 'App', mac: ['cmd+,'], other: ['ctrl+,'], global: true },
   { id: 'dataExport', title: 'Daten exportieren …', help: 'Markierungen, Projekte, Watchlist als JSON (Gerätewechsel)', group: 'App' },
   { id: 'dataImport', title: 'Daten importieren …', help: 'JSON-Export einlesen und zusammenführen', group: 'App' },
@@ -176,6 +175,7 @@ export interface KeyLike {
 
 /** KeyboardEvent → key spec ('' for a bare modifier key). */
 export function eventToSpec(e: KeyLike, platform: Platform): string {
+  if (platform !== 'mac' && e.metaKey) return ''
   const k = e.key
   if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'OS', 'Dead', 'Unidentified'].includes(k)) return ''
   const ctrl = !!e.ctrlKey

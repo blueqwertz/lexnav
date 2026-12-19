@@ -1,11 +1,11 @@
-// Strg+F: search bar of a pane, whole law / document in the bridge (session_search /
+// Search bar of a pane, whole law / document in the bridge (session_search /
 // doc_search), hits streamed; Enter jumps to the first hit after the cursor; n/p walk.
 
 import { firstJump, newFind, resort, stepTarget, type FindState, type HitPos } from '@/lib/find'
 import { errText, isCancel, STREAM_TIMEOUT } from '@/lib/rpc'
 import { notify } from '@/lib/notify'
 import { truncate } from '@/lib/text'
-import { cursorIndex, pane, rpc, set, updatePane, type Pane } from '@/state/store'
+import { cursorIndex, pane, rpc, updatePane, type Pane } from '@/state/store'
 import type { SearchDone, SearchMatch } from '@shared/types'
 import { jumpTo, nextSeq } from './open'
 
@@ -25,7 +25,7 @@ export function cursorHitPos(p: Pane): HitPos {
   return { index: p.session ? cursorIndex(p) : -1, block: p.cursor?.block ?? 0, side: 1, off: 0 }
 }
 
-/** Strg+F: open the bar (again with the last query of this document). */
+/** Open the bar (again with the last query of this document). */
 export function openFind(pid: number): void {
   const p = pane(pid)
   if (!p) return
@@ -40,7 +40,11 @@ export function openFind(pid: number): void {
 }
 
 export function setFindQuery(pid: number, query: string): void {
-  updatePane(pid, (p) => (p.find ? { find: { ...p.find, query } } : {}))
+  stopFind(pid)
+  updatePane(pid, (p) => p.find ? {
+    find: { ...newFind(p.find.key, p.find.label, p.find.docId, p.find.scope), query },
+    temp: null
+  } : {})
 }
 
 /** Stop a running search; clear: forget the hits too (another document opened). */
@@ -110,6 +114,7 @@ export function runFind(pid: number): void {
       signal: ac.signal,
       timeoutMs: STREAM_TIMEOUT,
       onEvent: (ev: unknown) => {
+        if (ac.signal.aborted) return
         if (Array.isArray(ev)) {
           const f = setFind(pid, (x) => resort({ ...x, matches: [...x.matches, ...(ev as SearchMatch[])] }))
           maybeFirstJump(pid, f)
@@ -128,6 +133,7 @@ export function runFind(pid: number): void {
       }
     })
     .then((d) => {
+      if (ac.signal.aborted) return
       const q = pane(pid)
       const f = setFind(pid, (x) => {
         let status = `im ganzen Gesetz (${d.checked} Bestimmungen)`
@@ -141,7 +147,7 @@ export function runFind(pid: number): void {
       maybeFirstJump(pid, f)
     })
     .catch((e) => {
-      if (isCancel(e)) return
+      if (ac.signal.aborted || isCancel(e)) return
       setFind(pid, (x) => ({ ...x, busy: false, status: `Fehler: ${errText(e)}` }))
     })
     .finally(() => {
@@ -179,7 +185,7 @@ export function gotoFind(pid: number, i: number, hint: string): void {
 export function stepFind(pid: number, d: 1 | -1): boolean {
   const p = pane(pid)
   const f = p?.find
-  if (!p || !f || !f.order.length) return false
+  if (!p || !p.findOpen || !f || !f.order.length) return false
   if (f.cur < 0) setFind(pid, (x) => ({ ...x, pending: false }))
   const t = stepTarget(f, d, cursorHitPos(p))
   if (!t) return false
@@ -190,9 +196,10 @@ export function stepFind(pid: number, d: 1 | -1): boolean {
 /** Esc: the hit walk ends, the cursor stays where it is. */
 export function endFind(pid: number): void {
   stopFind(pid)
-  setFind(pid, (x) => ({ ...x, busy: false, pending: false }))
+  setFind(pid, (x) => x.busy ? {
+    ...newFind(x.key, x.label, x.docId, x.scope), query: x.query
+  } : x)
   updatePane(pid, { findOpen: false, temp: null })
-  set({ region: 'reader' })
 }
 
 /** A search with hits is open: n/p walk through hits. */

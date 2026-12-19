@@ -1,6 +1,6 @@
 // Preload (sandboxed, contextIsolation): the only bridge between renderer and main.
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type BridgeStatus, type RisApi } from '../shared/ipc'
+import { IPC, type BridgeStatus, type RisApi, type UpdateState } from '../shared/ipc'
 
 const api: RisApi = {
   call: (rid, op, data) => ipcRenderer.invoke(IPC.call, { rid, op, data }),
@@ -31,7 +31,16 @@ const api: RisApi = {
   openNotices: () => ipcRenderer.invoke(IPC.openNotices),
   saveFile: (name, content) => ipcRenderer.invoke(IPC.saveFile, { name, content }),
   openFile: () => ipcRenderer.invoke(IPC.openFile),
-  quit: () => ipcRenderer.send(IPC.quit)
+  quit: () => ipcRenderer.send(IPC.quit),
+  updateState: () => ipcRenderer.invoke(IPC.updateState),
+  checkUpdate: () => ipcRenderer.invoke(IPC.updateCheck),
+  setAutoUpdate: (on) => ipcRenderer.invoke(IPC.updateAuto, on),
+  installUpdate: () => ipcRenderer.send(IPC.updateInstall),
+  onUpdate: (cb) => {
+    const f = (_e: unknown, s: UpdateState) => cb(s)
+    ipcRenderer.on(IPC.updateChanged, f)
+    return () => ipcRenderer.removeListener(IPC.updateChanged, f)
+  }
 }
 
 contextBridge.exposeInMainWorld('ris', api)

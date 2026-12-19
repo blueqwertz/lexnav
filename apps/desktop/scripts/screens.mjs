@@ -125,7 +125,7 @@ async function capture(origin, profile, scheme) {
 
     // Suche über dem geöffneten Dokument: Eingabe mit Live-Deutung
     if (mobile) await act(page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Suche' }))
-    else await page.keyboard.press('/')
+    else await page.keyboard.press('ControlOrMeta+k')
     await quick.waitFor()
     await input.pressSequentially('1 mrg', { delay: 30 })
     await delay(600)

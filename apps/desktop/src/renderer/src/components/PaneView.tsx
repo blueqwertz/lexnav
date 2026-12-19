@@ -1,4 +1,4 @@
-// One side: title row (split), TOC | reader (resizable), Strg+F bar.
+// One side: title row (split), search bar and resizable TOC | reader.
 
 import { useState } from 'react'
 import { X } from 'lucide-react'
@@ -28,9 +28,10 @@ export function PaneView({ pid, compact = false }: { pid: number; index?: number
   const scan = !!pdf && ocrDoc !== pdf.doc_id
   const showToc = !compact && !tocHidden && (!!p.session || p.outline.length > 0)
   return (
-    <div className="flex h-full min-w-0 flex-col" onMouseDown={() => focusPane(pid)}>
+    <div className="flex h-full min-w-0 flex-col" onMouseDown={() => focusPane(pid)} onFocusCapture={() => focusPane(pid)}>
       {split && !compact && <PaneTitle pid={pid} focused={focused} />}
-      <div className="min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1">
+        <FindBar pid={pid} />
         <ResizablePanelGroup direction="horizontal" autoSaveId={`pane-toc-${split ? 'split' : 'single'}`}>
           {showToc && (
             <>
@@ -66,7 +67,6 @@ export function PaneView({ pid, compact = false }: { pid: number; index?: number
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
-      <FindBar pid={pid} />
     </div>
   )
 }
@@ -74,7 +74,7 @@ export function PaneView({ pid, compact = false }: { pid: number; index?: number
 function PaneTitle({ pid, focused }: { pid: number; focused: boolean }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))!
   const d = cursorDoc(p)
-  let title = d ? d.title + (d.heading ? ` – ${d.heading}` : '') : p.status || 'leer – / sucht hier'
+  let title = d ? d.title + (d.heading ? ` – ${d.heading}` : '') : p.status || 'Leer'
   if (p.viewBadge) title = `${p.viewBadge} · ${title}`
   else if (p.fassung) title = `Fassung vom ${germanDate(p.fassung)} · ${title}`
   const cnt = p.findOpen ? counter(p.find) : ''
