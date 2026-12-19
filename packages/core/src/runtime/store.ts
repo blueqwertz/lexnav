@@ -189,6 +189,10 @@ export class Store {
     return r.value
   }
 
+  cacheFetchedAt(key: string): number | undefined {
+    return this.one('SELECT fetched FROM cache WHERE key=?', key)?.fetched
+  }
+
   cachePut(key: string, value: string): void {
     this.run('INSERT OR REPLACE INTO cache VALUES (?,?,?)', key, value, now())
   }

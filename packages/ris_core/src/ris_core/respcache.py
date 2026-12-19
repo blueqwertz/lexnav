@@ -16,6 +16,8 @@ from collections import OrderedDict
 
 import httpx
 
+from .net import wants_fresh_source
+
 # Hop-by-hop and encoding headers that no longer describe the body once it was decoded and
 # re-wrapped; httpx sets Content-Length itself from the body.
 _DROP_HEADERS = ("content-encoding", "content-length", "transfer-encoding")
@@ -44,7 +46,7 @@ class ResponseCache(httpx.AsyncBaseTransport):
     # ------------------------------------------------------------------ transport
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        if not _cacheable_request(request):
+        if wants_fresh_source() or not _cacheable_request(request):
             return await self.inner.handle_async_request(request)
         key = _key(request)
         while True:

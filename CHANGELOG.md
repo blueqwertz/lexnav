@@ -9,6 +9,7 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
 
 ### Added
 - On-demand AI summaries of court decisions from shrinkwrap.legal in desktop and web.
+- Document retrieval timestamps in the reader, with manual refresh from the source.
 - Desktop update check: at start and every 6 hours (switchable in the settings, off entirely
   with `LEXNAV_UPDATES=0`) and via „Nach Updates suchen …“. The Windows installer downloads
   updates in the background and installs them on restart; macOS and the portable app link to

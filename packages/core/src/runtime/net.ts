@@ -8,8 +8,19 @@
 //
 // The HTTP errors mirror httpx: HTTPError ⊃ TransportError ⊃ SourceUnavailable, HTTPStatusError.
 
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Semaphore, clockMs, requestSignal } from './pyre.ts'
+
+const freshSource = new AsyncLocalStorage<boolean>()
+
+export function withFreshSource<T>(load: () => T): T {
+  return freshSource.run(true, load)
+}
+
+export function wantsFreshSource(): boolean {
+  return freshSource.getStore() === true
+}
 
 const RETRIES = 3
 const BACKOFF = 1.0
@@ -285,6 +296,7 @@ export class Http {
     const request = requestSignal()
     const signal = request ? AbortSignal.any([request, ctl.signal]) : ctl.signal
     const headers: Record<string, string> = { 'User-Agent': this.userAgent, ...(opts.headers ?? {}) }
+    if (wantsFreshSource()) headers['Cache-Control'] = 'no-cache'
     let body: string | undefined
     if (opts.json !== undefined) {
       body = JSON.stringify(opts.json)

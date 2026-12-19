@@ -41,6 +41,7 @@ export function rememberPublicDocument(doc: Doc): void {
       hit: null,
       highlights: []
     }
+    if (doc.fetched_at != null) snapshot.fetched_at = doc.fetched_at
     if (JSON.stringify(snapshot).length > MAX_BYTES) return
     const items = [snapshot, ...recentDocuments().filter((item) => item.doc_id !== snapshot.doc_id)]
       .slice(0, MAX_DOCUMENTS)

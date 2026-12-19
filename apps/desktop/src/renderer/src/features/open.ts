@@ -214,6 +214,37 @@ export function openDoc(pid: number, h: Hit, ctx: OpenCtx = {}): Promise<void> {
     .finally(() => busy(pid, -1))
 }
 
+export async function refreshDocument(pid: number, doc: Doc): Promise<void> {
+  const current = pane(pid)
+  if (!current || cursorDoc(current) !== doc || !doc.hit) return
+  const session = current.session
+  try {
+    let refreshed: Doc | undefined
+    if (session) {
+      const index = cursorIndex(current)
+      const result = await rpc().call<Docs>('session_docs', { key: session.key, indices: [index], refresh: true })
+      refreshed = result.docs[0]?.doc
+    } else if (current.vview && doc.kind === 'norm') {
+      refreshed = await rpc().call<Doc>('norm_version', { hit: doc.hit, refresh: true })
+    } else {
+      const result = await rpc().call<Opened>('open_doc', { hit: doc.hit, refresh: true })
+      refreshed = result.doc ?? undefined
+    }
+    const active = pane(pid)
+    if (!active || active.session?.key !== session?.key) return
+    if ((session ? active.docs[doc.doc_id] : active.single) !== doc) return
+    if (!refreshed || refreshed.doc_id !== doc.doc_id) throw new Error('Das Dokument konnte nicht neu geladen werden.')
+    const showing = cursorDoc(active) === doc
+    if (showing && active.find) stopFind(pid, true)
+    const cursor = active.cursor && { ...active.cursor, block: Math.max(0, Math.min(active.cursor.block, refreshed.blocks.length - 1)) }
+    const patch = showing ? { cursor, temp: null, selecting: false } : {}
+    if (session) updatePane(pid, { ...patch, docs: { ...active.docs, [doc.doc_id]: refreshed } })
+    else updatePane(pid, { ...patch, single: refreshed, outline: outlineOf(refreshed) })
+  } catch (e) {
+    if (!isCancel(e)) notifyError(e, 'Dokument konnte nicht neu geladen werden')
+  }
+}
+
 function outlineOf(doc: Doc): { label: string; block: number }[] {
   const out: { label: string; block: number }[] = []
   doc.blocks.forEach((b, i) => {

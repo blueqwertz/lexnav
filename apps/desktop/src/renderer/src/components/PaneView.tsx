@@ -5,9 +5,11 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { counter } from '@/lib/find'
 import { germanDate } from '@/lib/text'
+import { refreshDocument } from '@/features/open'
 import { focusPane, toggleSplit } from '@/features/split'
 import { cursorDoc, set, useApp } from '@/state/store'
 import { DecisionSummary } from './DecisionSummary'
+import { DocumentStatus } from './DocumentStatus'
 import { FindBar } from './FindBar'
 import { Reader } from './Reader'
 import { ScanView } from './ScanView'
@@ -29,6 +31,14 @@ export function PaneView({ pid, compact = false, summaryInSidebar = false }: { p
   if (!p) return null
   const pdf = !p.session && p.single?.pdf_url ? p.single : null
   const scan = !!pdf && ocrDoc !== pdf.doc_id
+  const doc = cursorDoc(p)
+  const status = doc && (
+    <DocumentStatus
+      key={doc.doc_id}
+      fetchedAt={doc.fetched_at}
+      onRefresh={doc.hit && !doc.diff && !doc.side ? () => refreshDocument(pid, doc) : undefined}
+    />
+  )
   const showToc = !compact && !tocHidden && (!!p.session || p.outline.length > 0)
   const summary = summaryOp && p.single?.summary_available ? p.single.hit : null
   return (
@@ -62,8 +72,9 @@ export function PaneView({ pid, compact = false, summaryInSidebar = false }: { p
                   </Tabs>
                 </div>
                 <div className="min-h-0 flex-1">
-                  {scan ? <ScanView url={pdf.pdf_url!} title={pdf.title} /> : <Reader pid={pid} compact={compact} />}
+                  {scan ? <ScanView key={pdf.pdf_url} url={pdf.pdf_url!} title={pdf.title} /> : <Reader pid={pid} compact={compact} />}
                 </div>
+                {!scan && status}
               </div>
             ) : (
               <div className="flex h-full flex-col">
@@ -81,6 +92,7 @@ export function PaneView({ pid, compact = false, summaryInSidebar = false }: { p
                 <div className="min-h-0 flex-1">
                   <Reader pid={pid} compact={compact} />
                 </div>
+                {status}
               </div>
             )}
           </ResizablePanel>

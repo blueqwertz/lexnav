@@ -2,33 +2,45 @@
 // fetched by the main process and shown from a blob: URL in Chromium's PDF viewer.
 
 import { host } from '@/lib/host'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { errText } from '@/lib/rpc'
+import { notifyError } from '@/lib/notify'
+import { DocumentStatus } from './DocumentStatus'
 import { Spinner } from './ui/spinner'
 import { Button } from './ui/button'
 
 export function ScanView({ url, title }: { url: string; title: string }) {
   const desktop = host().desktop
-  const [state, setState] = useState<{ src: string; err: string }>({ src: '', err: '' })
-  useEffect(() => {
+  const [state, setState] = useState<{ src: string; fetchedAt?: number; err: string }>({ src: '', err: '' })
+  const request = useRef(0)
+  const load = useCallback(async () => {
     if (!desktop) return
-    let alive = true
-    let src = ''
-    setState({ src: '', err: '' })
-    desktop
-      .fetchPdf(url)
-      .then((buf) => {
-        src = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }))
-        if (alive) setState({ src, err: '' })
-        else URL.revokeObjectURL(src)
-      })
-      .catch((e) => alive && setState({ src: '', err: errText(e) }))
-    return () => {
-      alive = false
-      if (src) URL.revokeObjectURL(src)
+    const id = ++request.current
+    try {
+      const buffer = await desktop.fetchPdf(url)
+      if (request.current !== id) return
+      const src = URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' }))
+      setState({ src, fetchedAt: Date.now() / 1000, err: '' })
+    } catch (e) {
+      if (request.current !== id) return
+      setState((old) => ({ ...old, err: errText(e) }))
+      notifyError(e, 'Scan konnte nicht geladen werden')
     }
   }, [desktop, url])
-  if (!desktop || state.err)
+
+  useEffect(() => {
+    void load()
+    return () => { request.current++ }
+  }, [load])
+
+  useEffect(() => {
+    const src = state.src
+    return () => {
+      if (src) URL.revokeObjectURL(src)
+    }
+  }, [state.src])
+
+  if (!desktop || (!state.src && state.err))
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
         <div>{desktop ? `Scan konnte nicht geladen werden: ${state.err}` : `Scan: ${title}`}</div>
@@ -43,5 +55,10 @@ export function ScanView({ url, title }: { url: string; title: string }) {
         <Spinner /> Scan wird geladen …
       </div>
     )
-  return <iframe title={title} src={state.src} className="h-full w-full border-0" />
+  return (
+    <div className="flex h-full flex-col">
+      <iframe title={title} src={state.src} className="min-h-0 flex-1 border-0" />
+      <DocumentStatus fetchedAt={state.fetchedAt} onRefresh={load} />
+    </div>
+  )
 }

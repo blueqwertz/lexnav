@@ -186,7 +186,7 @@ ipcMain.handle(IPC.openExternal, async (_ev, url: string) => {
 ipcMain.handle(IPC.fetchPdf, async (_ev, url: string) => {
   const u = new URL(String(url))
   if (u.protocol !== 'https:' || u.hostname !== 'ogd.ris.bka.gv.at' || !u.pathname.endsWith('.pdf')) throw new Error('nur PDFs von ogd.ris.bka.gv.at')
-  const r = await net.fetch(u.toString())
+  const r = await net.fetch(u.toString(), { headers: { 'Cache-Control': 'no-cache' } })
   if (!r.ok) throw new Error(`RIS: HTTP ${r.status}`)
   return await r.arrayBuffer()
 })

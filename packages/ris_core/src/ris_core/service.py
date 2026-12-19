@@ -16,11 +16,11 @@ from .htmlblocks import html_blocks
 from . import jev
 from .llm import Interpreter
 from .models import Block, Document, Hit, Kind, Query
-from .net import make_client
+from .net import make_client, wants_fresh_source
 from .query import ARTIKEL_LAWS, parse
 from .store import Store
 from .useragent import USER_AGENT
-from .xmlparse import decision_blocks, generic_blocks, law_blocks
+from .xmlparse import decision_blocks, generic_blocks, law_blocks, parse_risdok
 
 TOC_MAX_AGE = 7 * 24 * 3600
 
@@ -287,7 +287,7 @@ class Navigator:
 
     async def _gegenstand(self, gp: str, nr: str) -> dict | None:
         key = f"parl:geg:{gp}:{nr}"
-        if (v := self.store.cache_get_json(key, max_age=3 * 24 * 3600)) is not None:
+        if not wants_fresh_source() and (v := self.store.cache_get_json(key, max_age=3 * 24 * 3600)) is not None:
             return v
         v = await parlament.gegenstand(self.http, gp, nr)
         if v:
@@ -357,7 +357,7 @@ class Navigator:
 
     async def _eu_sections(self, celex: str) -> tuple[list[eurlex.Section], str]:
         key = f"eu:sec:{celex}"
-        if (v := self.store.cache_get_json(key, max_age=30 * 24 * 3600)) is not None:
+        if not wants_fresh_source() and (v := self.store.cache_get_json(key, max_age=30 * 24 * 3600)) is not None:
             secs = [eurlex.Section(x["key"], x["label"], x["num"], x["heading"],
                                    [Block(*b) for b in x["blocks"]]) for x in v["sections"]]
             return secs, v["lang"]
@@ -835,11 +835,11 @@ class Navigator:
         return session
 
     async def _text(self, key: str, fetch) -> str:
-        if (v := self.store.cache_get(key, max_age=30 * 24 * 3600)) is not None:
+        if not wants_fresh_source() and (v := self.store.cache_get(key, max_age=30 * 24 * 3600)) is not None:
             return v
         lock = self._doc_locks.setdefault(key, asyncio.Lock())
         async with lock:
-            if (v := self.store.cache_get(key, max_age=30 * 24 * 3600)) is not None:
+            if not wants_fresh_source() and (v := self.store.cache_get(key, max_age=30 * 24 * 3600)) is not None:
                 return v
             v = await fetch()
             self.store.cache_put(key, v)
@@ -878,7 +878,10 @@ class Navigator:
                             [("Gültig", meta.get("inkraft") or ""), ("Dokument", meta.get("doktitel") or "")])
         if src == "parl" and e.xml_url == "info":
             _, gp, _, nr = session.law.gesetzesnummer.split(":")
-            c = await self._gegenstand(gp, nr) or {}
+            c = await self._gegenstand(gp, nr)
+            if not c and wants_fresh_source():
+                raise RisError("Parlamentsdokument nicht ladbar")
+            c = c or {}
             hit = Hit(e.doc_id, Kind.REGV, session.law.title or "", e.section,
                       gesetzesnummer=session.law.gesetzesnummer, abbr=session.law.abbr,
                       section=e.section, web_url=f"{parlament.BASE}/gegenstand/{gp}/I/{nr}")
@@ -1015,13 +1018,15 @@ class Navigator:
     # ================================================================ documents
     async def _xml(self, doc_id: str, url: str) -> str:
         key = f"xml:{doc_id}"
-        if (v := self.store.cache_get(key)) is not None:
+        if not wants_fresh_source() and (v := self.store.cache_get(key)) is not None:
             return v
         lock = self._doc_locks.setdefault(doc_id, asyncio.Lock())
         async with lock:
-            if (v := self.store.cache_get(key)) is not None:
+            if not wants_fresh_source() and (v := self.store.cache_get(key)) is not None:
                 return v
             v = await self.ris.fetch_text(url)
+            if wants_fresh_source():
+                parse_risdok(v)
             self.store.cache_put(key, v)
             return v
 
@@ -1069,6 +1074,28 @@ class Navigator:
             pdf = hit.xml_url[:-4] + ".pdf" if "/BgblPdf/" in hit.xml_url and hit.xml_url.endswith(".xml") else None
             return Document(hit.doc_id, hit.kind, hit.title, bgbl_head(hit) + generic_blocks(xml), hit, pdf_url=pdf)
         return Document(hit.doc_id, hit.kind, hit.title, generic_blocks(xml), hit)
+
+    def document_fetched_at(self, doc: Document, session: LawSession | None = None) -> float | None:
+        hit = doc.hit
+        if not hit:
+            return None
+        entry = next((e for e in session.entries if e.doc_id == doc.doc_id), None) if session else None
+        if doc.kind is Kind.EU:
+            celex = hit.meta.get("celex") or hit.doc_id.removeprefix("eu:")
+            if entry and session:
+                url = entry.xml_url or ""
+                celex = url.removeprefix("celex:") if url.startswith("celex:") else session.info.get("used") or celex
+            return self.store.cache_fetched_at(f"eu:html:{celex}")
+        if doc.kind is Kind.FINDOK:
+            ids = hit.meta.get("findok") or {}
+            key = doc.doc_id if entry else ids.get("segmentId") or ids.get("dokumentId") or ""
+            return self.store.cache_fetched_at(f"findok:vt:{key}")
+        if doc.kind is Kind.REGV and entry and session:
+            if entry.xml_url == "info":
+                _, gp, _, nr = session.law.gesetzesnummer.split(":")
+                return self.store.cache_fetched_at(f"parl:geg:{gp}:{nr}")
+            return self.store.cache_fetched_at(f"parl:html:{entry.xml_url or ''}")
+        return self.store.cache_fetched_at(f"xml:{doc.doc_id}")
 
     def can_summarize(self, hit: Hit | None) -> bool:
         return bool(shrinkwrap.ENABLED and hit and hit.kind is Kind.DECISION

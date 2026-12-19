@@ -167,13 +167,18 @@ Beenden; `hello` liefert es zurück.
 
 ## Entscheidungen
 
-Der Entscheidungstext kommt aus dem RIS. In Desktop und Web ruft „KI-Zusammenfassung“
-die Zusammenfassung zur geöffneten Entscheidung einzeln über
+Der Entscheidungstext kommt aus dem RIS. Die Zusammenfassung zur geöffneten Entscheidung
+wird einzeln über
 `GET /api/case-law/shrinkwrap/{court}/{docNumber}` ab. Der Desktop-Kern ruft die API lokal
 auf, die Web-App über ihren Server. Die Anzeige verlinkt [shrinkwrap.legal](https://shrinkwrap.legal/)
-und kennzeichnet den Inhalt als KI-generiert. In breiten Fenstern ist die rechte Leiste direkt
-ausgeklappt. In schmalen Fenstern öffnet die Schaltfläche einen Dialog. Erfolgreiche Antworten werden sieben Tage
-zwischengespeichert. Mit `RIS_NAVIGATOR_SHRINKWRAP=0` lässt sich die Integration abschalten.
+und kennzeichnet den Inhalt als KI-generiert. In breiten Fenstern lädt die rechte Leiste
+die Zusammenfassung beim Öffnen. In schmalen Fenstern startet der Abruf beim Öffnen des
+Dialogs. Erfolgreiche Antworten werden sieben Tage zwischengespeichert. Mit
+`RIS_NAVIGATOR_SHRINKWRAP=0` lässt sich die Integration abschalten.
+
+„Stand“ am unteren Rand des Lesebereichs zeigt den Abrufzeitpunkt des geöffneten Dokuments
+oder Abschnitts aus dem Dokumentcache an. Ein Klick ruft den Text erneut von der Quelle ab
+und aktualisiert den Dokumentcache. Der bisherige Text bleibt bei einem Abruffehler sichtbar.
 
 ## Markierungen (Textmarker)
 

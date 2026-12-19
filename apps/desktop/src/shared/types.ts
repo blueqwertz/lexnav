@@ -126,6 +126,7 @@ export interface Doc {
   /** scanned original (BGBl 1945–2003) */
   pdf_url?: string | null
   summary_available?: boolean
+  fetched_at?: number | null
 }
 
 export interface Entry {

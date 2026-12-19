@@ -14,7 +14,7 @@ import { VERSION } from './useragent.ts'
 import { PAGE_SIZES, RECENT, RisError } from './api.ts'
 import * as hist from './history.ts'
 import { type Block, type Document, type Hit, type Query, B, Doc, H, Q, QUERY_FIELDS, HIT_FIELDS, isKind, queryLabel } from './models.ts'
-import { SourceUnavailable } from './net.ts'
+import { SourceUnavailable, withFreshSource } from './net.ts'
 import { parse } from './query.ts'
 import {
   type LawRef, type LawSession, type Outcome, type TocEntry, Navigator, type NavigatorOptions, entryLabel, indexOf, lawLabel, lawRef, lawSource, outcome, outcomeOk,
@@ -166,6 +166,7 @@ export class Core {
   nav: Navigator
   store: Store
   units: 'utf16' | 'codepoint' = 'utf16'
+  private documentStatus = false
   sessions = new Map<string, LawSession>()
   docs = new Map<string, Document>()
   docErrors = new Set<string>()
@@ -233,7 +234,7 @@ export class Core {
     return out
   }
 
-  serDoc(doc: Document): Record<string, unknown> {
+  serDoc(doc: Document, session?: LawSession): Record<string, unknown> {
     this.rememberDoc(doc)
     const hit = doc.hit
     let reference = doc.title
@@ -242,6 +243,7 @@ export class Core {
       doc_id: doc.doc_id, kind: doc.kind, title: doc.title, heading: doc.heading, blocks: doc.blocks.map((b) => ({ style: b.style, text: b.text, indent: b.indent })),
       meta: doc.meta.map((x) => [...x]), hit: serHit(hit), source: webUrl(doc), reference, highlights: this.marks(doc), changed: hist.changedOf(doc),
       citation: hist.citation(doc), pdf_url: doc.pdf_url,
+      ...(this.documentStatus ? { fetched_at: this.nav.documentFetchedAt(doc, session) ?? null } : {}),
       ...(this.nav.canSummarize(hit) ? { summary_available: true } : {})
     }
   }
@@ -280,7 +282,7 @@ export class Core {
     const docs = idxs.map((i, n) => {
       let d = res[n]
       if (d instanceof Error) d = this.errorDoc(s, i, d, newErrors)
-      return { index: i, doc: this.serDoc(d as Document) }
+      return { index: i, doc: this.serDoc(d as Document, s) }
     })
     return { docs, errors: newErrors }
   }
@@ -458,6 +460,7 @@ export class Core {
     const units = data.units || 'utf16'
     if (units !== 'utf16' && units !== 'codepoint') throw new ValueError(`unbekannte Einheit: ${units}`)
     this.units = units
+    this.documentStatus = data.document_status === true
     const llm = this.nav.llm
     const st = this.store
     const settings: Record<string, string | null> = {}
@@ -580,7 +583,12 @@ export class Core {
 
   // ---- opening
   async op_open_doc(data: J): Promise<unknown> {
-    return this.openHit(hitFrom(data.hit))
+    const hit = hitFrom(data.hit)
+    if (data.refresh === true) {
+      const doc = await withFreshSource(() => this.nav.document(hit))
+      return { kind: 'doc', doc: this.serDoc(doc), summary: this.nav.canSummarize(hit) }
+    }
+    return this.openHit(hit)
   }
 
   async op_session_open(data: J): Promise<unknown> {
@@ -588,7 +596,17 @@ export class Core {
   }
 
   async op_session_docs(data: J): Promise<unknown> {
-    return this.lawDocs(this.session(data.key), data.indices)
+    const session = this.session(data.key)
+    const indices = data.indices
+    if (data.refresh === true) {
+      const [index] = indices
+      if (indices.length !== 1 || !Number.isInteger(index) || index < 0 || index >= session.entries.length) {
+        throw new ValueError('Zum Neuladen genau einen Abschnitt auswählen.')
+      }
+      const doc = await withFreshSource(() => this.nav.lawDocument(session, index))
+      return { docs: [{ index, doc: this.serDoc(doc, session) }], errors: [] }
+    }
+    return this.lawDocs(session, indices)
   }
 
   async op_session_toc(data: J): Promise<unknown> {
@@ -780,7 +798,9 @@ export class Core {
   }
 
   async op_norm_version(data: J): Promise<unknown> {
-    return this.serDoc(await hist.versionDocument(this.nav, hitFrom(data.hit)))
+    const hit = hitFrom(data.hit)
+    const load = () => hist.versionDocument(this.nav, hit)
+    return this.serDoc(await (data.refresh === true ? withFreshSource(load) : load()))
   }
 
   private async docAny(docId: string): Promise<Document> {

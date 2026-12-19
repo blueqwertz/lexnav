@@ -11,13 +11,13 @@ import { htmlBlocks } from './htmlblocks.ts'
 import * as jev from './jev.ts'
 import { lawInfo, type LawInfo } from './lawcatalog.ts'
 import { B, Doc, H, Q, type Block, type Document, type Hit, type Query, queryLabel } from './models.ts'
-import { Http, HTTPError, JsonError, type FetchFn } from './net.ts'
+import { Http, HTTPError, JsonError, wantsFreshSource, type FetchFn } from './net.ts'
 import * as parlament from './parlament.ts'
 import { ARTIKEL_LAWS, parse } from './query.ts'
 import * as shrinkwrap from './shrinkwrap.ts'
 import { pyJson, type Store } from './store.ts'
 import { USER_AGENT } from './useragent.ts'
-import { decisionBlocks, genericBlocks, lawBlocks } from './xmlparse.ts'
+import { decisionBlocks, genericBlocks, lawBlocks, parseRisdok } from './xmlparse.ts'
 import { Lock, int, now, py, rsplit1, search, sortedBy, strip, sub } from './pyre.ts'
 
 const TOC_MAX_AGE = 7 * 24 * 3600
@@ -283,7 +283,7 @@ export class Navigator {
 
   async gegenstand(gp: string, nr: string): Promise<any | null> {
     const k = `parl:geg:${gp}:${nr}`
-    const v = this.store.cacheGetJson(k, 3 * 24 * 3600)
+    const v = wantsFreshSource() ? null : this.store.cacheGetJson(k, 3 * 24 * 3600)
     if (v !== null) return v
     const fresh = await parlament.gegenstand(this.http, gp, nr)
     if (fresh) this.store.cachePutJson(k, fresh)
@@ -368,7 +368,7 @@ export class Navigator {
 
   private async euSections(celex: string): Promise<[eurlex.Section[], string]> {
     const k = `eu:sec:${celex}`
-    const v = this.store.cacheGetJson(k, 30 * 24 * 3600)
+    const v = wantsFreshSource() ? null : this.store.cacheGetJson(k, 30 * 24 * 3600)
     if (v !== null) {
       const secs = (v.sections as { key: string; label: string; num: string | null; heading: string | null; blocks: [string, string, number][] }[]).map((x) => ({
         key: x.key, label: x.label, num: x.num, heading: x.heading, blocks: x.blocks.map((b) => B(b[0], b[1], b[2] ?? 0))
@@ -862,12 +862,12 @@ export class Navigator {
   }
 
   private async text(k: string, fetch: () => Promise<string>): Promise<string> {
-    const v = this.store.cacheGet(k, 30 * 24 * 3600)
+    const v = wantsFreshSource() ? null : this.store.cacheGet(k, 30 * 24 * 3600)
     if (v !== null) return v
     const lock = this.lockFor(k)
     await lock.acquire()
     try {
-      const again = this.store.cacheGet(k, 30 * 24 * 3600)
+      const again = wantsFreshSource() ? null : this.store.cacheGet(k, 30 * 24 * 3600)
       if (again !== null) return again
       const fresh = await fetch()
       this.store.cachePut(k, fresh)
@@ -913,11 +913,12 @@ export class Navigator {
     }
     if (src === 'parl' && e.xml_url === 'info') {
       const [, gp, , nr] = session.law.gesetzesnummer.split(':')
-      const c = (await this.gegenstand(gp, nr)) || {}
+      const c = await this.gegenstand(gp, nr)
+      if (!c && wantsFreshSource()) throw new RisError('Parlamentsdokument nicht ladbar')
       const hit = H(e.doc_id, 'regv', session.law.title || '', e.section, {
         gesetzesnummer: session.law.gesetzesnummer, abbr: session.law.abbr, section: e.section, web_url: `${parlament.BASE}/gegenstand/${gp}/I/${nr}`
       })
-      return Doc(e.doc_id, 'regv', `${lawLabel(session.law)} · Überblick`, parlament.overviewBlocks(c), hit)
+      return Doc(e.doc_id, 'regv', `${lawLabel(session.law)} · Überblick`, parlament.overviewBlocks(c || {}), hit)
     }
     if (src === 'parl') {
       const html = await this.text('parl:html:' + (e.xml_url || ''), () => parlament.fetchHtml(this.http, e.xml_url || ''))
@@ -1047,14 +1048,15 @@ export class Navigator {
   // ================================================================ documents
   async xmlDoc(docId: string, url: string): Promise<string> {
     const k = `xml:${docId}`
-    const v = this.store.cacheGet(k)
+    const v = wantsFreshSource() ? null : this.store.cacheGet(k)
     if (v !== null) return v
     const lock = this.lockFor(docId)
     await lock.acquire()
     try {
-      const again = this.store.cacheGet(k)
+      const again = wantsFreshSource() ? null : this.store.cacheGet(k)
       if (again !== null) return again
       const fresh = await this.ris.fetchText(url)
+      if (wantsFreshSource()) parseRisdok(fresh)
       this.store.cachePut(k, fresh)
       return fresh
     } finally {
@@ -1108,6 +1110,33 @@ export class Navigator {
       return Doc(hit.doc_id, hit.kind, hit.title, [...bgblHead(hit), ...genericBlocks(xml)], hit, null, [], pdf)
     }
     return Doc(hit.doc_id, hit.kind, hit.title, genericBlocks(xml), hit)
+  }
+
+  documentFetchedAt(doc: Document, session?: LawSession): number | undefined {
+    const hit = doc.hit
+    if (!hit) return undefined
+    const entry = session?.entries.find((e) => e.doc_id === doc.doc_id)
+    if (doc.kind === 'eu') {
+      let celex = hit.meta.celex || hit.doc_id.replace(/^eu:/, '')
+      if (entry && session) {
+        const url = entry.xml_url || ''
+        celex = url.startsWith('celex:') ? url.slice(6) : session.info.used || celex
+      }
+      return this.store.cacheFetchedAt(`eu:html:${celex}`)
+    }
+    if (doc.kind === 'findok') {
+      const ids = hit.meta.findok || {}
+      const key = entry ? doc.doc_id : ids.segmentId || ids.dokumentId || ''
+      return this.store.cacheFetchedAt(`findok:vt:${key}`)
+    }
+    if (doc.kind === 'regv' && entry && session) {
+      if (entry.xml_url === 'info') {
+        const [, gp, , nr] = session.law.gesetzesnummer.split(':')
+        return this.store.cacheFetchedAt(`parl:geg:${gp}:${nr}`)
+      }
+      return this.store.cacheFetchedAt(`parl:html:${entry.xml_url || ''}`)
+    }
+    return this.store.cacheFetchedAt(`xml:${doc.doc_id}`)
   }
 
   canSummarize(hit: Hit | null): boolean {

@@ -211,7 +211,7 @@ export function cacheFetch(inner: FetchFn, opts: CacheOptions = {}): ResponseCac
     const method = (init?.method ?? (isRequest ? input.method : 'GET')).toUpperCase()
     const headers = new Headers(isRequest ? input.headers : undefined)
     new Headers(init?.headers).forEach((value, name) => headers.set(name, value))
-    if (method !== 'GET' || headers.has('cookie') || headers.has('authorization')) {
+    if (method !== 'GET' || headers.has('cookie') || headers.has('authorization') || headers.get('cache-control') === 'no-cache') {
       return inner(input, init)
     }
 

@@ -36,7 +36,7 @@ from urllib.parse import urlencode
 
 from . import history as hist
 from . import net
-from .net import SourceUnavailable
+from .net import SourceUnavailable, fresh_source
 from . import api, jev, shrinkwrap, userdata
 from ._version import __version__ as VERSION
 from .models import Block, Document, Hit, Kind, Query
@@ -201,6 +201,7 @@ class Bridge:
         self.nav = nav
         self.store = nav.store
         self.units = "utf16"
+        self.document_status = False
         self.sessions: dict[str, LawSession] = {}
         self.docs: OrderedDict[str, Document] = OrderedDict()
         self.doc_errors: set[tuple[str, str]] = set()
@@ -248,7 +249,7 @@ class Bridge:
                             end=self.off_out(text, start + len(m.text))))
         return out
 
-    def ser_doc(self, doc: Document) -> dict:
+    def ser_doc(self, doc: Document, session: LawSession | None = None) -> dict:
         self.remember_doc(doc)
         hit = doc.hit
         reference = doc.title
@@ -259,6 +260,8 @@ class Bridge:
                     hit=ser_hit(hit), source=web_url(doc), reference=reference,
                     highlights=self.marks(doc), changed=hist.changed_of(doc), citation=hist.citation(doc),
                     pdf_url=doc.pdf_url)
+        if self.document_status:
+            result["fetched_at"] = self.nav.document_fetched_at(doc, session)
         if self.nav.can_summarize(hit):
             result["summary_available"] = True
         return result
@@ -305,7 +308,7 @@ class Bridge:
                 raise d
             if isinstance(d, Exception):
                 d = self.error_doc(s, i, d, new_errors)
-            docs.append(dict(index=i, doc=self.ser_doc(d)))
+            docs.append(dict(index=i, doc=self.ser_doc(d, s)))
         return dict(docs=docs, errors=new_errors)
 
     async def session_open(self, law: LawRef, focus: Hit | None = None, focus_doc: str | None = None,
@@ -483,6 +486,7 @@ class Bridge:
         if units not in ("utf16", "codepoint"):
             raise ValueError(f"unbekannte Einheit: {units}")
         self.units = units
+        self.document_status = data.get("document_status") is True
         llm = self.nav.llm
         st = self.store
         return dict(protocol=PROTOCOL, version=VERSION, units=units, ops=list(self.OPS),
@@ -600,7 +604,12 @@ class Bridge:
 
     # ---- opening (TUI)
     async def op_open_doc(self, data, emit):
-        return await self.open_hit_tui(hit_from(data["hit"]))
+        hit = hit_from(data["hit"])
+        if data.get("refresh") is True:
+            with fresh_source():
+                doc = await self.nav.document(hit)
+            return dict(kind="doc", doc=self.ser_doc(doc), summary=self.nav.can_summarize(hit))
+        return await self.open_hit_tui(hit)
 
     async def op_session_open(self, data, emit):
         law = law_from(data["law"])
@@ -609,7 +618,16 @@ class Bridge:
                                        resume=bool(data.get("resume")), fassung=data.get("fassung"))
 
     async def op_session_docs(self, data, emit):
-        return await self.law_docs(self.session(data["key"]), data["indices"])
+        session = self.session(data["key"])
+        indices = data["indices"]
+        if data.get("refresh") is True:
+            if len(indices) != 1 or not 0 <= indices[0] < len(session.entries):
+                raise ValueError("Zum Neuladen genau einen Abschnitt auswählen.")
+            index = indices[0]
+            with fresh_source():
+                doc = await self.nav.law_document(session, index)
+            return dict(docs=[dict(index=index, doc=self.ser_doc(doc, session))], errors=[])
+        return await self.law_docs(session, indices)
 
     async def op_session_toc(self, data, emit):
         s = self.session(data["key"])
@@ -799,7 +817,11 @@ class Bridge:
         return hist.versions_json(versions)
 
     async def op_norm_version(self, data, emit):
-        return self.ser_doc(await hist.version_document(self.nav, hit_from(data["hit"])))
+        hit = hit_from(data["hit"])
+        if data.get("refresh") is True:
+            with fresh_source():
+                return self.ser_doc(await hist.version_document(self.nav, hit))
+        return self.ser_doc(await hist.version_document(self.nav, hit))
 
     async def _doc_any(self, doc_id: str) -> Document:
         if doc_id in self.docs:

@@ -84,7 +84,7 @@ async function start(): Promise<void> {
   const info = await desktop?.info().catch(() => null)
   let hello: Hello
   try {
-    hello = await rpc().call<Hello>('hello', { units: 'utf16', client: desktop ? 'ris-desktop' : 'lexnav-web', protocol: 1 })
+    hello = await rpc().call<Hello>('hello', { units: 'utf16', client: desktop ? 'ris-desktop' : 'lexnav-web', protocol: 1, document_status: true })
   } catch (e) {
     if (desktop) {
       const st = await desktop.status()

@@ -53,6 +53,34 @@ def connect(client, cookie=None, origin="http://testserver"):
     return client.websocket_connect("/rpc", headers=headers)
 
 
+def test_document_refresh_updates_the_text_and_stored_fetch_time(tmp_path, monkeypatch):
+    monkeypatch.setenv("LEXNAV_RESPONSE_CACHE_TTL", "600")
+    calls = []
+
+    def source(request):
+        calls.append(request.headers.get("cache-control"))
+        if len(calls) == 3:
+            return httpx.Response(200, text="Keine XML-Antwort")
+        xml = f"<risdok><nutzdaten><absatz>Text {len(calls)}</absatz></nutzdaten></risdok>"
+        return httpx.Response(200, text=xml)
+
+    hit = dict(doc_id="JJT_TEST", kind="decision", title="Testentscheidung",
+               xml_url="https://www.ris.bka.gv.at/test.xml")
+    with TestClient(app_for(tmp_path, handler=source, host_rate=0)) as client, connect(client) as ws:
+        rpc = Rpc(ws)
+        rpc.call("hello", document_status=True)
+        first = rpc.call("open_doc", hit=hit)["result"]["doc"]
+        assert first["fetched_at"] > 0
+        assert "Text 1" in [block["text"] for block in first["blocks"]]
+        assert rpc.call("open_doc", hit=hit)["result"]["doc"] == first
+        fresh = rpc.call("open_doc", hit=hit, refresh=True)["result"]["doc"]
+        assert fresh["fetched_at"] > first["fetched_at"]
+        assert "Text 2" in [block["text"] for block in fresh["blocks"]]
+        assert rpc.call("open_doc", hit=hit, refresh=True)["error_type"] == "ParseError"
+        assert rpc.call("open_doc", hit=hit)["result"]["doc"] == fresh
+    assert calls == [None, "no-cache", "no-cache"]
+
+
 @pytest.fixture(autouse=True)
 def _reset():
     net.reset()

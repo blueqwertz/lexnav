@@ -139,6 +139,10 @@ class Store:
         self.cache_stats["hits"] += 1
         return r["value"]
 
+    def cache_fetched_at(self, key: str) -> float | None:
+        row = self.db.execute("SELECT fetched FROM cache WHERE key=?", (key,)).fetchone()
+        return row["fetched"] if row else None
+
     def cache_put(self, key: str, value: str) -> None:
         self.db.execute("INSERT OR REPLACE INTO cache VALUES (?,?,?)", (key, value, time.time()))
         self.db.commit()

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Hit } from '@shared/types'
 import { host } from '@/lib/host'
 import { errText } from '@/lib/rpc'
@@ -15,10 +15,13 @@ interface Summary {
 export function DecisionSummary({ hit, inSidebar = false }: { hit: Hit; inSidebar?: boolean }) {
   const [result, setResult] = useState<Summary>()
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(inSidebar)
+  const requested = useRef(false)
+  const pending = useRef(false)
 
-  async function load() {
-    if (loading || result?.available) return
+  const load = useCallback(async () => {
+    if (pending.current) return
+    pending.current = true
     setLoading(true)
     setError('')
     try {
@@ -26,9 +29,17 @@ export function DecisionSummary({ hit, inSidebar = false }: { hit: Hit; inSideba
     } catch (e) {
       setError(errText(e))
     } finally {
+      pending.current = false
       setLoading(false)
     }
-  }
+  }, [hit])
+
+  useEffect(() => {
+    if (inSidebar && !requested.current) {
+      requested.current = true
+      void load()
+    }
+  }, [inSidebar, load])
 
   const credit = (
     <>
@@ -68,7 +79,7 @@ export function DecisionSummary({ hit, inSidebar = false }: { hit: Hit; inSideba
         {content}
         {!loading && !result?.available && (
           <Button size="sm" variant="outline" className="h-auto whitespace-normal py-1.5" onClick={() => void load()}>
-            {result || error ? 'Erneut versuchen' : 'Zusammenfassung laden'}
+            Erneut versuchen
           </Button>
         )}
       </div>
@@ -77,7 +88,7 @@ export function DecisionSummary({ hit, inSidebar = false }: { hit: Hit; inSideba
 
   return (
     <div className="shrink-0 border-b px-3 py-1.5">
-      <Dialog onOpenChange={(open) => { if (open) void load() }}>
+      <Dialog onOpenChange={(open) => { if (open && !result?.available) void load() }}>
         <DialogTrigger asChild>
           <Button size="sm" variant="outline">KI-Zusammenfassung</Button>
         </DialogTrigger>

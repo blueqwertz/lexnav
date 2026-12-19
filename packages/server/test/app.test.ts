@@ -349,6 +349,36 @@ describe('anonymous use and rate limits', () => {
 })
 
 describe('rpc', () => {
+  it('keeps a document timestamp on cache hits and reloads through both source caches', async () => {
+    const calls: (string | null)[] = []
+    await restart({}, (async (_input, init) => {
+      calls.push(new Headers(init?.headers).get('cache-control'))
+      if (calls.length === 3) return new Response('Keine XML-Antwort')
+      return new Response(`<risdok><nutzdaten><absatz>Text ${calls.length}</absatz></nutzdaten></risdok>`)
+    }) as typeof fetch)
+    const { ws } = await socket('')
+    const hit = { doc_id: 'JJT_TEST', kind: 'decision', title: 'Testentscheidung', xml_url: 'https://www.ris.bka.gv.at/test.xml' }
+    try {
+      await call(ws, 'hello', 'hello', { document_status: true })
+      const read = async (id: string, refresh = false) => {
+        const reply = await call(ws, id, 'open_doc', { hit, refresh })
+        return (reply.result as { doc: { fetched_at: number; blocks: { text: string }[] } }).doc
+      }
+      const first = await read('first')
+      expect(first.fetched_at).toBeGreaterThan(0)
+      expect(first.blocks.map((block) => block.text)).toContain('Text 1')
+      expect(await read('cached')).toEqual(first)
+      const fresh = await read('fresh', true)
+      expect(fresh.blocks.map((block) => block.text)).toContain('Text 2')
+      expect(fresh.fetched_at).toBeGreaterThan(first.fetched_at)
+      expect((await call(ws, 'bad', 'open_doc', { hit, refresh: true })).error_type).toBe('ParseError')
+      expect(await read('updated')).toEqual(fresh)
+      expect(calls).toEqual([null, 'no-cache', 'no-cache'])
+    } finally {
+      ws.close()
+    }
+  })
+
   it('fetches individual decision summaries through the server and limits repeat calls', async () => {
     const seen: string[] = []
     await restart({}, (async (input) => {

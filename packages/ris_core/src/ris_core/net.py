@@ -20,11 +20,29 @@ import logging
 import os
 import time
 import weakref
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 import httpx
 
 log = logging.getLogger("ris_core.net")
+
+_fresh_source = ContextVar("fresh_source", default=False)
+
+
+def wants_fresh_source() -> bool:
+    return _fresh_source.get()
+
+
+@contextmanager
+def fresh_source():
+    token = _fresh_source.set(True)
+    try:
+        yield
+    finally:
+        _fresh_source.reset(token)
+
 
 MAX_PER_HOST = int(os.environ.get("LEXNAV_MAX_PER_HOST", "4"))
 RETRIES = 3
@@ -160,6 +178,8 @@ class LimitedTransport(httpx.AsyncBaseTransport):
         self._sources = _Limiter(source_parallel) if source_parallel is not None else None
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if wants_fresh_source():
+            request.headers["Cache-Control"] = "no-cache"
         host = request.url.host
         st = stats(host)
         sem = self._sources.sem(source_of(host)) if self._sources else _limiter().sem(host)
