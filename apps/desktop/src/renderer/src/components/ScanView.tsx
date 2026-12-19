@@ -56,7 +56,7 @@ export function ScanView({ url, title }: { url: string; title: string }) {
       </div>
     )
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <iframe title={title} src={state.src} className="min-h-0 flex-1 border-0" />
       <DocumentStatus fetchedAt={state.fetchedAt} onRefresh={load} />
     </div>

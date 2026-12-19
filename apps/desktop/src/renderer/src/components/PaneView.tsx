@@ -71,10 +71,10 @@ export function PaneView({ pid, compact = false, summaryInSidebar = false }: { p
                     </TabsList>
                   </Tabs>
                 </div>
-                <div className="min-h-0 flex-1">
+                <div className="relative min-h-0 flex-1">
                   {scan ? <ScanView key={pdf.pdf_url} url={pdf.pdf_url!} title={pdf.title} /> : <Reader pid={pid} compact={compact} />}
+                  {!scan && status}
                 </div>
-                {!scan && status}
               </div>
             ) : (
               <div className="flex h-full flex-col">
@@ -89,10 +89,10 @@ export function PaneView({ pid, compact = false, summaryInSidebar = false }: { p
                     </Button>
                   </div>
                 )}
-                <div className="min-h-0 flex-1">
+                <div className="relative min-h-0 flex-1">
                   <Reader pid={pid} compact={compact} />
+                  {status}
                 </div>
-                {status}
               </div>
             )}
           </ResizablePanel>
