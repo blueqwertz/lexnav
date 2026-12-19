@@ -17,7 +17,9 @@ export function StartPage({ pid, compact }: { pid: number; compact: boolean }) {
 
   // Desktop and tablets get the caret right away; on phones it would open the keyboard unasked.
   useEffect(() => {
-    if (!compact) inputRef.current?.focus({ preventScroll: true })
+    if (!compact && !document.activeElement?.matches('[role="tab"]')) {
+      inputRef.current?.focus({ preventScroll: true })
+    }
   }, [compact])
 
   const submit = (e: FormEvent) => {

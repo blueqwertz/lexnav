@@ -1,4 +1,4 @@
-// Right sidebar: the references of the current § ("geändert durch", BGBl → RV, Judikatur).
+// Right sidebar for the focused document's summary and references.
 
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
@@ -8,30 +8,37 @@ import { openFassungen } from '@/features/versions'
 import { cursorDoc, rpc, set, useApp } from '@/state/store'
 import type { Hit } from '@shared/types'
 import { Badge } from './Badge'
+import { DecisionSummary } from './DecisionSummary'
 import { Spinner } from './ui/spinner'
 import { Button } from './ui/button'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from './ui/item'
 import { ScrollArea } from './ui/scroll-area'
 
-export function RightPanel() {
+export function RightPanel({ summary, showReferences }: { summary: Hit | null; showReferences: boolean }) {
   return (
-    <div className="flex h-full flex-col bg-sidebar">
+    <aside aria-label="Rechte Leiste" className="flex h-full flex-col bg-sidebar">
       <div className="flex h-10 shrink-0 items-center gap-2 px-4">
-        <span className="text-sm font-medium">Verweise</span>
+        <h2 className="text-sm font-medium">{summary ? 'KI-Zusammenfassung' : 'Verweise'}</h2>
         <Button
           variant="ghost"
           size="icon-sm"
           className="ml-auto text-muted-foreground"
           aria-label="Rechte Leiste schließen"
-          onClick={() => set({ rightOpen: false })}
+          onClick={() => set(summary ? { rightOpen: false, dismissedSummary: summary.doc_id } : { rightOpen: false })}
         >
           <X />
         </Button>
       </div>
       <ScrollArea className="min-h-0 flex-1">
-        <Refs />
+        {summary && <DecisionSummary key={summary.doc_id} hit={summary} inSidebar />}
+        {showReferences && (
+          <>
+            {summary && <h3 className="border-t px-4 py-2 text-sm font-medium">Verweise</h3>}
+            <Refs />
+          </>
+        )}
       </ScrollArea>
-    </div>
+    </aside>
   )
 }
 

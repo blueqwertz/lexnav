@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { counter } from '@/lib/find'
 import { germanDate } from '@/lib/text'
 import { focusPane, toggleSplit } from '@/features/split'
-import { cursorDoc, useApp } from '@/state/store'
+import { cursorDoc, set, useApp } from '@/state/store'
 import { DecisionSummary } from './DecisionSummary'
 import { FindBar } from './FindBar'
 import { Reader } from './Reader'
@@ -18,17 +18,19 @@ import { Spinner } from './ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable'
 
-export function PaneView({ pid, compact = false }: { pid: number; index?: number; compact?: boolean }) {
+export function PaneView({ pid, compact = false, summaryInSidebar = false }: { pid: number; compact?: boolean; summaryInSidebar?: boolean }) {
   const p = useApp((s) => s.panes.find((x) => x.id === pid))
   const split = useApp((s) => s.panes.length > 1)
   const focused = useApp((s) => s.focus === pid)
   const tocHidden = useApp((s) => s.tocHidden)
   const summaryOp = useApp((s) => s.hello?.ops.includes('summary'))
+  const dismissedSummary = useApp((s) => s.dismissedSummary)
   const [ocrDoc, setOcrDoc] = useState('')
   if (!p) return null
   const pdf = !p.session && p.single?.pdf_url ? p.single : null
   const scan = !!pdf && ocrDoc !== pdf.doc_id
   const showToc = !compact && !tocHidden && (!!p.session || p.outline.length > 0)
+  const summary = summaryOp && p.single?.summary_available ? p.single.hit : null
   return (
     <div className="flex h-full min-w-0 flex-col" onMouseDown={() => focusPane(pid)} onFocusCapture={() => focusPane(pid)}>
       {split && !compact && <PaneTitle pid={pid} focused={focused} />}
@@ -65,8 +67,16 @@ export function PaneView({ pid, compact = false }: { pid: number; index?: number
               </div>
             ) : (
               <div className="flex h-full flex-col">
-                {summaryOp && p.single?.summary_available && p.single.hit && (
-                  <DecisionSummary key={p.single.doc_id} hit={p.single.hit} />
+                {summary && !summaryInSidebar && <DecisionSummary key={summary.doc_id} hit={summary} />}
+                {summary && summaryInSidebar && dismissedSummary === summary.doc_id && (
+                  <div className="shrink-0 border-b px-3 py-1.5">
+                    <Button size="sm" variant="outline" onClick={() => {
+                      focusPane(pid)
+                      set({ dismissedSummary: null })
+                    }}>
+                      KI-Zusammenfassung
+                    </Button>
+                  </div>
                 )}
                 <div className="min-h-0 flex-1">
                   <Reader pid={pid} compact={compact} />

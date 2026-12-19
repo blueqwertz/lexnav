@@ -171,8 +171,8 @@ echten Fenster) steht in der Mac-Checkliste der Handoff-Note.
 
 ## Quellen
 
-- [x] KI-Zusammenfassungen von shrinkwrap.legal für Entscheidungen auf Klick, mit verlinkter
-      Quelle und KI-Hinweis
+- [x] KI-Zusammenfassungen von shrinkwrap.legal für Entscheidungen auf Klick, in der rechten
+      Leiste oder bei wenig Platz im Dialog, mit verlinkter Quelle und KI-Hinweis
 - [x] Findok: Richtlinien als Sitzung mit Rz-Anker, BFG/BMF, aus Griffband/Markierungen wieder öffnbar (headless: EStR Rz 102)
 - [x] Regierungsvorlagen: Überblick + Dokumente als Teile (`n`/`p`), `r` → Gesetze/BGBl (headless: RV 958/XXVII)
 - [x] EU: Rechtsakte (Artikel-Navigation), Verträge, EuGH, `r` → Fassungen + EuGH (headless: Art 6 DSGVO)

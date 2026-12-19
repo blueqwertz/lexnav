@@ -153,6 +153,7 @@ export interface AppState {
   tocHidden: boolean
   sidebarOpen: boolean
   rightOpen: boolean
+  dismissedSummary: string | null
   lib: Library
   watches: Watch[]
   watchChanged: number
@@ -227,6 +228,7 @@ export const initialState = (): AppState => {
   tocHidden: false,
   sidebarOpen: true,
   rightOpen: false,
+  dismissedSummary: null,
   lib: { projects: [], active: 0, items: [] },
   watches: [],
   watchChanged: 0,

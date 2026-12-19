@@ -171,7 +171,8 @@ Der Entscheidungstext kommt aus dem RIS. In Desktop und Web ruft „KI-Zusammenf
 die Zusammenfassung zur geöffneten Entscheidung einzeln über
 `GET /api/case-law/shrinkwrap/{court}/{docNumber}` ab. Der Desktop-Kern ruft die API lokal
 auf, die Web-App über ihren Server. Die Anzeige verlinkt [shrinkwrap.legal](https://shrinkwrap.legal/)
-und kennzeichnet den Inhalt als KI-generiert. Erfolgreiche Antworten werden sieben Tage
+und kennzeichnet den Inhalt als KI-generiert. In breiten Fenstern ist die rechte Leiste direkt
+ausgeklappt. In schmalen Fenstern öffnet die Schaltfläche einen Dialog. Erfolgreiche Antworten werden sieben Tage
 zwischengespeichert. Mit `RIS_NAVIGATOR_SHRINKWRAP=0` lässt sich die Integration abschalten.
 
 ## Markierungen (Textmarker)

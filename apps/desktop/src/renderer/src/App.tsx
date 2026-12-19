@@ -29,7 +29,7 @@ import { host } from './lib/host'
 import { browserNoticeSeen } from './lib/browser-notice'
 import { SERVER_DISCONNECTED, type Connection } from './lib/websocket'
 import { MobileNavigation } from './components/MobileNavigation'
-import { compactWeb, useCompactWeb, useTouchWeb } from './lib/responsive'
+import { compactWeb, useCompactWeb, useSummarySidebar, useTouchWeb } from './lib/responsive'
 import { OfflineReading, WebSourceStatus, WebUpdate } from './components/WebPwa'
 import { OFFLINE_SEARCH, rememberPublicDocument } from './lib/offline'
 import { WebFooter } from './components/WebFooter'
@@ -150,7 +150,14 @@ export function App() {
   const activeTab = useApp((s) => s.activeTab)
   const hasTabBar = useApp((s) => s.tabs.length > 1)
   const findOpen = useApp((s) => s.panes.some((p) => p.id === s.focus && p.findOpen))
-  const rightVisible = useApp((s) => s.rightOpen)
+  const refsVisible = useApp((s) => s.rightOpen)
+  const summaryInSidebar = useSummarySidebar()
+  const summary = useApp((s) => {
+    const doc = s.panes.find((pane) => pane.id === s.focus)?.single
+    return doc?.summary_available && doc.doc_id !== s.dismissedSummary && s.hello?.ops.includes('summary') ? doc.hit : null
+  })
+  const sidebarSummary = summaryInSidebar ? summary : null
+  const rightVisible = !!sidebarSummary || refsVisible
   const dark = useApp((s) => isDark(s))
   const bridge = useApp((s) => s.bridge)
   const tocHidden = useApp((s) => s.tocHidden)
@@ -225,13 +232,13 @@ export function App() {
     desktop?.setContext({
       sidebar: sidebarOpen,
       toc: !tocHidden,
-      right: rightVisible,
+      right: refsVisible,
       split: panes.length > 1,
       themeLight: theme === 'light',
       themeDark: theme === 'dark',
       themeAuto: theme === 'auto'
     })
-  }, [desktop, sidebarOpen, tocHidden, rightVisible, panes.length, theme])
+  }, [desktop, sidebarOpen, tocHidden, refsVisible, panes.length, theme])
 
   return (
     <TooltipProvider delayDuration={500}>
@@ -267,7 +274,7 @@ export function App() {
                       aria-labelledby={hasTabBar ? `document-tab-${activeTab}` : undefined}>
                       <ResizablePanelGroup className="min-h-0 flex-1" direction="horizontal" autoSaveId={`ris-panes-${panes.length}`}>
                         {panes.map((p, i) => (
-                          <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} />
+                          <PaneSlot key={p.id} pid={p.id} index={i} last={i === panes.length - 1} summaryInSidebar={summaryInSidebar} />
                         ))}
                       </ResizablePanelGroup>
                     </div>
@@ -278,7 +285,7 @@ export function App() {
                 <>
                   <ResizableHandle />
                   <ResizablePanel id="right" order={3} defaultSize={22} minSize={14} maxSize={40}>
-                    <RightPanel />
+                    <RightPanel summary={sidebarSummary} showReferences={refsVisible} />
                   </ResizablePanel>
                 </>
               )}
@@ -300,11 +307,11 @@ export function App() {
   )
 }
 
-function PaneSlot({ pid, index, last }: { pid: number; index: number; last: boolean }) {
+function PaneSlot({ pid, index, last, summaryInSidebar }: { pid: number; index: number; last: boolean; summaryInSidebar: boolean }) {
   return (
     <>
       <ResizablePanel id={`pane-${index}`} order={index} minSize={25}>
-        <PaneView pid={pid} index={index} />
+        <PaneView pid={pid} summaryInSidebar={summaryInSidebar} />
       </ResizablePanel>
       {!last && <ResizableHandle />}
     </>

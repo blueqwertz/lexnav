@@ -247,6 +247,7 @@ async function checkHelp(page, origin, { width, height, mobile }) {
     assert.ok(await selected.evaluate((el) => el === document.activeElement))
     await page.keyboard.press('ArrowRight')
     assert.equal(await selected.getAttribute('id'), previous)
+    assert.ok(await selected.evaluate((el) => el === document.activeElement))
     await page.keyboard.press('Delete')
     await tabs.waitFor({ state: 'hidden' })
   }
