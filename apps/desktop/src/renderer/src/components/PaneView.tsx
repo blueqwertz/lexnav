@@ -7,6 +7,7 @@ import { counter } from '@/lib/find'
 import { germanDate } from '@/lib/text'
 import { focusPane, toggleSplit } from '@/features/split'
 import { cursorDoc, useApp } from '@/state/store'
+import { DecisionSummary } from './DecisionSummary'
 import { FindBar } from './FindBar'
 import { Reader } from './Reader'
 import { ScanView } from './ScanView'
@@ -22,6 +23,7 @@ export function PaneView({ pid, compact = false }: { pid: number; index?: number
   const split = useApp((s) => s.panes.length > 1)
   const focused = useApp((s) => s.focus === pid)
   const tocHidden = useApp((s) => s.tocHidden)
+  const summaryOp = useApp((s) => s.hello?.ops.includes('summary'))
   const [ocrDoc, setOcrDoc] = useState('')
   if (!p) return null
   const pdf = !p.session && p.single?.pdf_url ? p.single : null
@@ -62,7 +64,14 @@ export function PaneView({ pid, compact = false }: { pid: number; index?: number
                 </div>
               </div>
             ) : (
-              <Reader pid={pid} compact={compact} />
+              <div className="flex h-full flex-col">
+                {summaryOp && p.single?.summary_available && p.single.hit && (
+                  <DecisionSummary key={p.single.doc_id} hit={p.single.hit} />
+                )}
+                <div className="min-h-0 flex-1">
+                  <Reader pid={pid} compact={compact} />
+                </div>
+              </div>
             )}
           </ResizablePanel>
         </ResizablePanelGroup>

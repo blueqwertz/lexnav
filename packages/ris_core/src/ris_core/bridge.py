@@ -254,11 +254,14 @@ class Bridge:
         reference = doc.title
         if hit and hit.kind is Kind.DECISION and hit.date:
             reference += f", {hit.date}"
-        return dict(doc_id=doc.doc_id, kind=doc.kind.value, title=doc.title, heading=doc.heading,
+        result = dict(doc_id=doc.doc_id, kind=doc.kind.value, title=doc.title, heading=doc.heading,
                     blocks=[_plain(b) for b in doc.blocks], meta=[list(x) for x in doc.meta],
                     hit=ser_hit(hit), source=web_url(doc), reference=reference,
                     highlights=self.marks(doc), changed=hist.changed_of(doc), citation=hist.citation(doc),
                     pdf_url=doc.pdf_url)
+        if self.nav.can_summarize(hit):
+            result["summary_available"] = True
+        return result
 
     # ------------------------------------------------------------------ sessions
     def ser_session(self, s: LawSession) -> dict:
@@ -341,7 +344,7 @@ class Bridge:
             return dict(kind="law", **await self.session_open(law, focus=hit))
         doc = await self.nav.document(hit)
         self.store.set_setting(f"doc:{doc.doc_id}", hit_info(hit))
-        return dict(kind="doc", doc=self.ser_doc(doc), summary=shrinkwrap.ENABLED and hit.kind is Kind.DECISION)
+        return dict(kind="doc", doc=self.ser_doc(doc), summary=self.nav.can_summarize(hit))
 
     def library(self) -> dict:
         projects = [dict(row) for row in self.store.projects()]

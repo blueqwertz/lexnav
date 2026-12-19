@@ -700,20 +700,6 @@ class Navigator:
         if r := self.store.law_get(key):
             return [LawRef(r["gesetzesnummer"], r["abbr"], r["title"], r["typ"])]
         cands: list[tuple[LawRef, bool, list[str]]] = []      # (law, repealed, names)
-        try:
-            rows = await shrinkwrap.laws(self.http, name, limit=10)
-            for r in rows:
-                abbrs = [a for a in r.get("abkuerzungen") or []]
-                repealed = "aufgehoben" in (r.get("kundmachungsorgan") or "").lower()
-                ref = LawRef(r["gesetzesnummer"], abbrs[0] if abbrs else None, r.get("kurztitel"),
-                             r.get("typ"))
-                names = abbrs + [r.get("kurztitel") or ""]
-                if not repealed and any(_key(a) == key for a in names):
-                    self.store.law_put(key, ref.gesetzesnummer, ref.abbr, ref.title, ref.typ)
-                    return [ref]
-                cands.append((ref, repealed, names))
-        except (httpx.HTTPError, ValueError):
-            pass
         try:   # RIS title search (only laws in force today)
             hits = await self.ris.find_laws(name)
         except RisError:
@@ -1084,18 +1070,22 @@ class Navigator:
             return Document(hit.doc_id, hit.kind, hit.title, bgbl_head(hit) + generic_blocks(xml), hit, pdf_url=pdf)
         return Document(hit.doc_id, hit.kind, hit.title, generic_blocks(xml), hit)
 
+    def can_summarize(self, hit: Hit | None) -> bool:
+        return bool(shrinkwrap.ENABLED and hit and hit.kind is Kind.DECISION
+                    and shrinkwrap.supported(hit.court_app, hit.doc_id))
+
     async def summary(self, hit: Hit) -> shrinkwrap.Summary:
         if not shrinkwrap.ENABLED:
             return shrinkwrap.Summary(False, message=shrinkwrap.PAUSED)
-        if not shrinkwrap.supported(hit.court_app, hit.doc_id):
-            return shrinkwrap.Summary(False, message="Für Rechtssätze gibt es keine Zusammenfassung.")
+        if not self.can_summarize(hit):
+            return shrinkwrap.Summary(False, message="Für dieses Dokument gibt es keine Zusammenfassung.")
         key = f"sw:{hit.doc_id}"
         data = self.store.cache_get_json(key, max_age=7 * 24 * 3600)
         if data is None:
             try:
                 data = await shrinkwrap.fetch(self.http, hit.court_app or "Justiz", hit.doc_id)
-            except httpx.HTTPError as e:
-                return shrinkwrap.Summary(False, message=f"shrinkwrap.legal nicht erreichbar: {e}")
+            except (httpx.HTTPError, ValueError):
+                return shrinkwrap.Summary(False, message="shrinkwrap.legal ist derzeit nicht erreichbar.")
             if data and data.get("summary"):
                 self.store.cache_put_json(key, data)
         return shrinkwrap.to_summary(data)

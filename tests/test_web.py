@@ -161,7 +161,7 @@ def test_preview_source_counters_isolate_failure_and_recovery(tmp_path, monkeypa
                      "publications.europa.eu", "www.parlament.gv.at"):
             assert client.portal.call(app.state.http.get, f"https://{host}/").status_code == 200
         baseline = {"RIS": counters(2), "Findok": counters(),
-                    "EUR-Lex": counters(1), "Parlament": counters(1)}
+                    "EUR-Lex": counters(1), "Parlament": counters(1), "shrinkwrap.legal": counters()}
         assert client.portal.call(wait_for_report, counters()) == baseline
         assert client.get("/metrics").status_code == 404
 

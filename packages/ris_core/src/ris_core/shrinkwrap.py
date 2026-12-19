@@ -2,20 +2,20 @@
 
 GET https://api.shrinkwrap.legal/api/case-law/shrinkwrap/{court}/{docNumber}
 
-Paused by default: the shrinkwrap.legal terms only allow use through their browser
-extensions (no API access without asking first). Nothing is requested unless
-RIS_NAVIGATOR_SHRINKWRAP=1 is set.
+LexNav retrieves individual summaries on request. The integration can be disabled
+with RIS_NAVIGATOR_SHRINKWRAP=0.
 """
 
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 
 import httpx
 
 API = "https://api.shrinkwrap.legal/api"
-ENABLED = os.environ.get("RIS_NAVIGATOR_SHRINKWRAP", "").strip() == "1"
+ENABLED = os.environ.get("RIS_NAVIGATOR_SHRINKWRAP", "1").strip() == "1"
 PAUSED = "shrinkwrap.legal-Zusammenfassungen sind pausiert."
 COURT = {"Justiz": "Justiz", "Vwgh": "VwGH", "Vfgh": "VfGH", "Bvwg": "BVwG", "Lvwg": "LVwG",
          "Dsk": "DSB", "Gbk": "GBK"}
@@ -47,11 +47,12 @@ class Summary:
 
 def supported(court_app: str | None, doc_id: str) -> bool:
     # summaries exist for decision texts, not for Rechtssätze (JJR_…)
-    return bool(court_app in COURT and not doc_id.startswith("JJR_"))
+    return bool(court_app in COURT and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", doc_id)
+                and not doc_id.startswith("JJR_"))
 
 
 async def fetch(http: httpx.AsyncClient, court_app: str, doc_id: str) -> dict | None:
-    if not ENABLED:
+    if not ENABLED or not supported(court_app, doc_id):
         return None
     url = f"{API}/case-law/shrinkwrap/{COURT[court_app]}/{doc_id}"
     r = await http.get(url, timeout=25.0)
@@ -78,13 +79,3 @@ def to_summary(data: dict | None) -> Summary:
     if art:
         out.insert(0, ("Art", art))
     return Summary(True, out, data.get("metadata") or {}, data)
-
-
-async def laws(http: httpx.AsyncClient, query: str, limit: int = 10) -> list[dict]:
-    """Law lookup by abbreviation/short title (federal: jurisdiction AT)."""
-    if not ENABLED:
-        return []
-    r = await http.get(f"{API}/norm/laws", params={"jurisdiction": "AT", "query": query,
-                                                    "limit": limit}, timeout=15.0)
-    r.raise_for_status()
-    return r.json()

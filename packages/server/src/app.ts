@@ -29,7 +29,7 @@ export const UNAUTHORIZED_CLOSE = 4401
 const DEFAULT_NEXT = '/app/'
 const MAX_FORM = 64 * 1024
 const USER_TTL = 5_000
-const SOURCE_HOSTS = new Set(Object.keys(SOURCES).filter((host) => host !== 'api.shrinkwrap.legal'))
+const SOURCE_HOSTS = new Set(Object.keys(SOURCES))
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; " +
   "connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -82,7 +82,7 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
   const clock = opts.clock ?? Date.now
   const log = opts.log ?? ((line: string) => console.log(line))
   const sources = cacheFetch(guardFetch(opts.fetch ?? fetch, { hosts: SOURCE_HOSTS, rate: cfg.rate, sourceOf: (host) => SOURCES[host] ?? host }))
-  const coreEnv = { ...process.env, RIS_NAVIGATOR_AI: process.env.RIS_NAVIGATOR_AI ?? 'off' }
+  const coreEnv = { RIS_NAVIGATOR_AI: 'off', RIS_NAVIGATOR_SHRINKWRAP: '1', ...process.env }
   const userFiles = store ? new UserFiles(store, cfg.dataDir, log) : null
   const daily = new DailyLimiter(clock)
   const attempts = new AttemptLimiter(60, 15 * 60_000, clock)
@@ -351,6 +351,11 @@ export function createLexNavServer(opts: ServerOptions): LexNavServer {
     }
     const op = typeof r.op === 'string' ? r.op : ''
     if ('cancel' in r || FREE_OPS.has(op)) return { message: req }
+    if (op === 'summary') {
+      const actor = user === null ? `ip:${ip}` : `user:${user}`
+      const verdict = await limiter.hit('summary', actor, [{ ms: MINUTE, limit: 6 }, { ms: DAY, limit: 60 }])
+      if (!verdict.ok) return limitedReply(r.id, 'Limit für KI-Zusammenfassungen erreicht. Bitte versuche es später erneut.', verdict.retryAfter)
+    }
     if (user === null) {
       const all = await limiter.hit('anon-ops', ip, [{ ms: MINUTE, limit: cfg.limitAnonOpsMinute }], false)
       if (!all.ok) return limitedReply(r.id, MSG_OPS_ANON, all.retryAfter)

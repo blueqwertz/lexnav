@@ -349,6 +349,23 @@ describe('anonymous use and rate limits', () => {
 })
 
 describe('rpc', () => {
+  it('fetches individual decision summaries through the server and limits repeat calls', async () => {
+    const seen: string[] = []
+    await restart({}, (async (input) => {
+      seen.push(String(input))
+      return Response.json({ summary: { sachverhalt: 'Ein Testfall.' } })
+    }) as typeof fetch)
+    const hit = { doc_id: 'JJT_20250101_OGH0002_0040OB00008_25T0000_000', kind: 'decision', court_app: 'Justiz' }
+    const summary = (docId = hit.doc_id) => post('/rpc', { id: 1, op: 'summary', data: { hit: { ...hit, doc_id: docId } } })
+    expect(await (await summary('../norm/laws')).text()).toContain('"available":false')
+    expect(seen).toEqual([])
+    for (let i = 0; i < 5; i++) {
+      expect(await (await summary()).text()).toContain('"sections":[{"title":"Sachverhalt","text":"Ein Testfall.","items":null}]')
+    }
+    expect((await summary()).status).toBe(429)
+    expect(seen).toEqual([`https://api.shrinkwrap.legal/api/case-law/shrinkwrap/Justiz/${hit.doc_id}`])
+  })
+
   it('refuses foreign origins', async () => {
     await expect(socket('', 'https://evil.example')).rejects.toThrow('HTTP 403')
   })

@@ -1,10 +1,9 @@
 // AI summaries of court decisions from shrinkwrap.legal (port of ris_core/shrinkwrap.py).
-// Paused by default (their terms): nothing is requested unless RIS_NAVIGATOR_SHRINKWRAP=1.
+// Individual decisions are fetched on request.
 
 import type { Http } from './net.ts'
 
 const API = 'https://api.shrinkwrap.legal/api'
-export const ENABLED = (process.env.RIS_NAVIGATOR_SHRINKWRAP || '').trim() === '1'
 export const PAUSED = 'shrinkwrap.legal-Zusammenfassungen sind pausiert.'
 const COURT: Record<string, string> = { Justiz: 'Justiz', Vwgh: 'VwGH', Vfgh: 'VfGH', Bvwg: 'BVwG', Lvwg: 'LVwG', Dsk: 'DSB', Gbk: 'GBK' }
 const FIELDS: [string, string][] = [
@@ -25,12 +24,13 @@ export function summary(available: boolean, message = '', sections: [string, str
 }
 
 export function supported(courtApp: string | null, docId: string): boolean {
-  return !!(courtApp && courtApp in COURT && !docId.startsWith('JJR_'))
+  return !!(courtApp && Object.hasOwn(COURT, courtApp) && docId.length > 0 && docId.length <= 128 &&
+    !/[^A-Za-z0-9_-]/.test(docId) && !docId.startsWith('JJR_'))
 }
 
 
 export async function fetch(http: Http, courtApp: string, docId: string): Promise<any | null> {
-  if (!ENABLED) return null
+  if (!supported(courtApp, docId)) return null
   const r = await http.get(`${API}/case-law/shrinkwrap/${COURT[courtApp]}/${docId}`, { timeout: 25 })
   if (r.status === 404 || r.status === 204) return null
   r.raiseForStatus()
@@ -51,12 +51,4 @@ export function toSummary(data: any | null): Summary {
   const art = [s.art, s.ausgang, s.rechtsmittel].filter(Boolean).join(' · ')
   if (art) out.unshift(['Art', art])
   return summary(true, '', out, data.metadata || {})
-}
-
-
-export async function laws(http: Http, query: string, limit = 10): Promise<any[]> {
-  if (!ENABLED) return []
-  const r = await http.get(`${API}/norm/laws`, { params: { jurisdiction: 'AT', query, limit }, timeout: 15 })
-  r.raiseForStatus()
-  return r.json()
 }

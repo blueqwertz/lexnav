@@ -20,7 +20,6 @@ import {
   type LawRef, type LawSession, type Outcome, type TocEntry, Navigator, type NavigatorOptions, entryLabel, indexOf, lawLabel, lawRef, lawSource, outcome, outcomeOk,
   tocEntry
 } from './service.ts'
-import * as shrinkwrap from './shrinkwrap.ts'
 import { Store, defaultDbPath, pyJson, type Row } from './store.ts'
 import * as userdata from './userdata.ts'
 import { KeyError, ValueError, clockMs, int, cpIndex, escape, finditer, fullmatch, gatherSettled, isAlnum, isSpace, lstrip, match, py, runRequest, sortedBy, strip, u16Index, words } from './pyre.ts'
@@ -242,7 +241,8 @@ export class Core {
     return {
       doc_id: doc.doc_id, kind: doc.kind, title: doc.title, heading: doc.heading, blocks: doc.blocks.map((b) => ({ style: b.style, text: b.text, indent: b.indent })),
       meta: doc.meta.map((x) => [...x]), hit: serHit(hit), source: webUrl(doc), reference, highlights: this.marks(doc), changed: hist.changedOf(doc),
-      citation: hist.citation(doc), pdf_url: doc.pdf_url
+      citation: hist.citation(doc), pdf_url: doc.pdf_url,
+      ...(this.nav.canSummarize(hit) ? { summary_available: true } : {})
     }
   }
 
@@ -328,7 +328,7 @@ export class Core {
     }
     const doc = await this.nav.document(hit)
     this.store.setSetting(`doc:${doc.doc_id}`, hitInfo(hit))
-    return { kind: 'doc', doc: this.serDoc(doc), summary: shrinkwrap.ENABLED && hit.kind === 'decision' }
+    return { kind: 'doc', doc: this.serDoc(doc), summary: this.nav.canSummarize(hit) }
   }
 
   library(): Record<string, unknown> {

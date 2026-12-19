@@ -739,22 +739,6 @@ export class Navigator {
     const r = this.store.lawGet(k)
     if (r) return [lawRef(r.gesetzesnummer, r.abbr, r.title, r.typ)]
     const cands: [LawRef, boolean, string[]][] = []
-    try {
-      const rows = await shrinkwrap.laws(this.http, name, 10)
-      for (const row of rows) {
-        const abbrs: string[] = row.abkuerzungen || []
-        const repealed = (row.kundmachungsorgan || '').toLowerCase().includes('aufgehoben')
-        const ref = lawRef(row.gesetzesnummer, abbrs[0] ?? null, row.kurztitel ?? null, row.typ ?? null)
-        const names = [...abbrs, row.kurztitel || '']
-        if (!repealed && names.some((a) => key(a) === k)) {
-          this.store.lawPut(k, ref.gesetzesnummer, ref.abbr, ref.title, ref.typ)
-          return [ref]
-        }
-        cands.push([ref, repealed, names])
-      }
-    } catch (e) {
-      if (!(isHttpErr(e) || e instanceof JsonError)) throw e
-    }
     let hits: Hit[] = []
     try {
       hits = await this.ris.findLaws(name)
@@ -1126,16 +1110,24 @@ export class Navigator {
     return Doc(hit.doc_id, hit.kind, hit.title, genericBlocks(xml), hit)
   }
 
+  canSummarize(hit: Hit | null): boolean {
+    return this.summariesEnabled && !!hit && hit.kind === 'decision' && shrinkwrap.supported(hit.court_app, hit.doc_id)
+  }
+
+  private get summariesEnabled(): boolean {
+    return this.env.RIS_NAVIGATOR_SHRINKWRAP?.trim() === '1'
+  }
+
   async summary(hit: Hit): Promise<shrinkwrap.Summary> {
-    if (!shrinkwrap.ENABLED) return shrinkwrap.summary(false, shrinkwrap.PAUSED)
-    if (!shrinkwrap.supported(hit.court_app, hit.doc_id)) return shrinkwrap.summary(false, 'Für Rechtssätze gibt es keine Zusammenfassung.')
+    if (!this.summariesEnabled) return shrinkwrap.summary(false, shrinkwrap.PAUSED)
+    if (!this.canSummarize(hit)) return shrinkwrap.summary(false, 'Für dieses Dokument gibt es keine Zusammenfassung.')
     const k = `sw:${hit.doc_id}`
     let data = this.store.cacheGetJson(k, 7 * 24 * 3600)
     if (data === null) {
       try {
         data = await shrinkwrap.fetch(this.http, hit.court_app || 'Justiz', hit.doc_id)
       } catch (e) {
-        if (isHttpErr(e)) return shrinkwrap.summary(false, `shrinkwrap.legal nicht erreichbar: ${(e as Error).message}`)
+        if (isHttpErr(e) || e instanceof JsonError) return shrinkwrap.summary(false, 'shrinkwrap.legal ist derzeit nicht erreichbar.')
         throw e
       }
       if (data && data.summary) this.store.cachePutJson(k, data)

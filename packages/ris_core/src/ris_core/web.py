@@ -114,7 +114,7 @@ MSG_DAY_ACCOUNT = "Tageslimit erreicht – bitte morgen wieder versuchen."
 MSG_BUSY = "Zu viele Anfragen auf einmal – bitte kurz warten."
 
 # fixed source hosts (SSRF guard) – everything else is refused by the outgoing client
-SOURCE_HOSTS = frozenset(net.SOURCES) - {"api.shrinkwrap.legal"}
+SOURCE_HOSTS = frozenset(net.SOURCES)
 WEB_SOURCES = sorted({net.SOURCES[host] for host in SOURCE_HOSTS})
 ACCOUNT_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
@@ -597,6 +597,11 @@ def create_app(cfg: Config | None = None, resolve_account: Resolver | None = Non
                         continue
                     op = req.get("op")
                     if "cancel" not in req and op not in FREE_OPS:
+                        if op == "summary" and not daily.hit(f"summary:{key}", 60):
+                            write_line(json.dumps(dict(id=req.get("id"), error=(
+                                "Tageslimit für KI-Zusammenfassungen erreicht."
+                            ), error_type="RateLimited"), ensure_ascii=False))
+                            continue
                         exempt = cfg.limit_exempt_read_ops and op in READ_OPS
                         if not exempt and not daily.hit(key, limit):
                             write_line(json.dumps(dict(id=req.get("id"), error=msg,
