@@ -102,8 +102,14 @@ def _blocks_of(el: ET.Element, out: list[tuple[str, Block]], section: list[str])
         elif t == "schlussteil":
             out.append((sec, Block("abs", text_of(c), indent=_ebene(c.get("ebene"), 0))))
         elif t == "table":
-            for row in c.iter(f"{NS}tr"):
-                cells = [text_of(td) for td in row if _tag(td) in ("td", "th")]
+            for row in _table_rows(c):
+                cells: list[str] = []
+                for td in row:
+                    if _tag(td) not in ("td", "th"):
+                        continue
+                    cells.append(_cell_text(td))
+                    # a cell spanning several columns: empty cells keep the columns of all rows aligned
+                    cells.extend([""] * (min(_colspan(td), 20) - 1))
                 if any(cells):
                     out.append((sec, Block("table", " │ ".join(cells))))
         elif t in ("abschnitt", "nutzdaten", "div", "gruppe", "body"):
@@ -112,6 +118,59 @@ def _blocks_of(el: ET.Element, out: list[tuple[str, Block]], section: list[str])
             txt = text_of(c)
             if txt:
                 out.append((sec, Block("abs", txt)))
+
+
+def _table_rows(table: ET.Element) -> list[ET.Element]:
+    """The rows of a table, without the rows of tables nested in its cells."""
+    out: list[ET.Element] = []
+    for c in table:
+        t = _tag(c)
+        if t == "tr":
+            out.append(c)
+        elif t in ("thead", "tbody", "tfoot"):
+            out.extend(r for r in c if _tag(r) == "tr")
+    return out
+
+
+def _colspan(td: ET.Element) -> int:
+    try:
+        n = int(td.get("colspan") or "")
+    except ValueError:
+        return 1
+    return n if n > 1 else 1
+
+
+def _cell_text(td: ET.Element) -> str:
+    """Text of a table cell: its paragraphs and list items on lines of their own."""
+    lines: list[str] = []
+
+    def walk(el: ET.Element) -> None:
+        for c in list(el):
+            t = _tag(c)
+            if t in SKIP or t == "table":
+                continue
+            if t in ("absatz", "ueberschrift", "listelem"):
+                nested = [x for x in c if re.search(r"(liste|aufzaehlung)$", _tag(x))]
+                txt = _text_without(c, nested)
+                if txt:
+                    lines.append(txt)
+                for n in nested:
+                    walk(n)
+            else:
+                walk(c)
+
+    walk(td)
+    return "\n".join(lines) if lines else text_of(td)
+
+
+def _text_without(el: ET.Element, drop: list[ET.Element]) -> str:
+    """text_of(el) without the given children (and their tails), leaving el unchanged."""
+    if not drop:
+        return text_of(el)
+    copy = ET.Element(el.tag, el.attrib)
+    copy.text = el.text
+    copy.extend(c for c in el if c not in drop)
+    return text_of(copy)
 
 
 def _level(li: ET.Element) -> int:

@@ -138,8 +138,13 @@ function blocksOf(el: El, out: [string, Block][], section: [string]): void {
     } else if (t === 'schlussteil') {
       out.push([sec, B('abs', textOf(c), ebene(attr(c, 'ebene'), 0))])
     } else if (t === 'table') {
-      for (const row of Array.from(c.getElementsByTagNameNS(NS, 'tr'))) {
-        const cells = children(row).filter((td) => ['td', 'th'].includes(tag(td))).map((td) => textOf(td))
+      for (const row of tableRows(c)) {
+        const cells: string[] = []
+        for (const td of children(row).filter((x) => ['td', 'th'].includes(tag(x)))) {
+          cells.push(cellText(td))
+          // a cell spanning several columns: empty cells keep the columns of all rows aligned
+          for (let i = 1; i < Math.min(colspan(td), 20); i++) cells.push('')
+        }
         if (cells.some(Boolean)) out.push([sec, B('table', cells.join(' │ '))])
       }
     } else if (['abschnitt', 'nutzdaten', 'div', 'gruppe', 'body'].includes(t)) {
@@ -149,6 +154,41 @@ function blocksOf(el: El, out: [string, Block][], section: [string]): void {
       if (txt) out.push([sec, B('abs', txt)])
     }
   }
+}
+
+/** The rows of a table, without the rows of tables nested in its cells. */
+function tableRows(table: El): El[] {
+  const out: El[] = []
+  for (const c of children(table)) {
+    const t = tag(c)
+    if (t === 'tr') out.push(c)
+    else if (['thead', 'tbody', 'tfoot'].includes(t)) out.push(...children(c).filter((r) => tag(r) === 'tr'))
+  }
+  return out
+}
+
+function colspan(td: El): number {
+  const n = parseInt(attr(td, 'colspan') ?? '', 10)
+  return Number.isFinite(n) && n > 1 ? n : 1
+}
+
+/** Text of a table cell: its paragraphs and list items on lines of their own. */
+function cellText(td: El): string {
+  const lines: string[] = []
+  const walk = (el: El): void => {
+    for (const c of children(el)) {
+      const t = tag(c)
+      if (SKIP.has(t) || t === 'table') continue
+      if (t === 'absatz' || t === 'ueberschrift' || t === 'listelem') {
+        const nested = new Set(children(c).filter((x) => /liste$|aufzaehlung$/.test(tag(x))))
+        const txt = textOf(c, nested)
+        if (txt) lines.push(txt)
+        for (const n of nested) walk(n)
+      } else walk(c)
+    }
+  }
+  walk(td)
+  return lines.length ? lines.join('\n') : textOf(td)
 }
 
 function iterListsWithLevel(root: El): void {

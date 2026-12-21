@@ -41,3 +41,24 @@ def test_real_paragraphs_with_fractional_ebene(name):
 
 def test_ebene_values():
     assert [_ebene(v, 1) for v in ("1", "0.5", "2.0", "1,5", "", None, "x")] == [1, 0, 2, 2, 1, 1, 1]
+
+
+TABLE_XML = """<?xml version="1.0" encoding="utf-8"?><risdok xmlns="http://www.bka.gv.at"><nutzdaten>
+<abschnitt><ueberschrift typ="titel">Text</ueberschrift><table>
+<tr><td><absatz typ="tabtext"><nbsp /></absatz></td><td><absatz>UVP</absatz></td>
+<td colspan="2"><absatz>UVP im vereinfachten Verfahren</absatz></td></tr>
+<tr><td><absatz>Z 1</absatz></td><td><liste><erlliste>
+<listelem><symbol stellen="2">a)</symbol>Deponien;</listelem>
+<listelem><symbol stellen="2">b)</symbol>Anlagen;</listelem></erlliste></liste></td>
+<td><absatz>eins</absatz><absatz>zwei</absatz></td><td>x</td></tr>
+</table></abschnitt></nutzdaten></risdok>"""
+
+
+def test_table_cells_keep_lines_and_columns():
+    """UVP-G Anhang 1: list items and paragraphs of a cell on lines of their own; a colspan adds
+    empty cells so every row has the same number of columns."""
+    blocks, _, _ = law_blocks(TABLE_XML)
+    assert [b.text for b in blocks] == [
+        " │ UVP │ UVP im vereinfachten Verfahren │ ",
+        "Z 1 │ a) Deponien;\nb) Anlagen; │ eins\nzwei │ x",
+    ]
