@@ -56,6 +56,8 @@ RE_SECTION = re.compile(r"^\d+[a-z]{0,2}$", re.I)
 SUB_MARKERS = {"abs", "absatz", "z", "ziff", "ziffer", "lit", "litera", "satz", "s", "ua", "uz", "uabs",
                "unterabs", "unterabsatz", "buchst", "buchstabe", "nr", "ziff.", "spstr"}
 TAIL_MARKERS = {"f", "ff", "ff.", "f.", "idgf", "aF", "nf", "iVm", "ivm"}
+# "Nitrat-RL", "UVP-Richtlinie": a directive the short-title table does not know
+RE_EU_DIRECTIVE = re.compile(r"^([a-zäöüß][a-zäöüß-]{2,}?)-(?:rl|richtlinie)$", re.I)
 # "§ 1325 und 1326 abgb": further provisions; the first one opens
 CONNECTORS = {"und", "bis", "sowie", "u", "oder", "bzw"}
 RE_SECTION_RANGE = re.compile(r"^(\d+[a-z]{0,2})[-–]\d+[a-z]{0,2}$", re.I)
@@ -222,8 +224,12 @@ def parse(raw: str) -> list[Query]:
                       note="Normzitat")]
     if law and len(law_toks) <= 3 and not section:
         # bare law name/abbreviation – resolver decides if it is a law; else full text
-        return [Query(Kind.LAW, law=law, note="Gesetz"),
-                Query(Kind.SEARCH, text=s, note="Volltext")]
+        out = [Query(Kind.LAW, law=law, note="Gesetz"), Query(Kind.SEARCH, text=s, note="Volltext")]
+        if len(law_toks) == 1 and (m := RE_EU_DIRECTIVE.match(law)):
+            # "Nitrat-RL": an EU directive by its subject; EUR-Lex titles name the subject
+            out.insert(0, Query(Kind.EU, text=f"{m.group(1)} Richtlinie", badge="EU-RL",
+                                note="EU-Richtlinie (EUR-Lex)"))
+        return out
     return [Query(Kind.SEARCH, text=s, note="Volltext")]
 
 

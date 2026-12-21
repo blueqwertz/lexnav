@@ -60,6 +60,8 @@ const RE_FINDOK = py('^(findok|bfg|bmf|richtlinien?|erlass|ufs)\\s*[:\\s]\\s*(.+
 const RE_SECTION = py('^\\d+[a-z]{0,2}$', 'i')
 const SUB_MARKERS = new Set(['abs', 'absatz', 'z', 'ziff', 'ziffer', 'lit', 'litera', 'satz', 's', 'ua', 'uz', 'uabs', 'unterabs', 'unterabsatz', 'buchst', 'buchstabe', 'nr', 'ziff.', 'spstr'])
 const TAIL_MARKERS = new Set(['f', 'ff', 'ff.', 'f.', 'idgf', 'aF', 'nf', 'iVm', 'ivm'])
+// 'Nitrat-RL', 'UVP-Richtlinie': a directive the short-title table does not know
+const RE_EU_DIRECTIVE = py('^([a-zäöüß][a-zäöüß-]{2,}?)-(?:rl|richtlinie)$', 'i')
 // '§ 1325 und 1326 abgb': further provisions; the first one opens
 const CONNECTORS = new Set(['und', 'bis', 'sowie', 'u', 'oder', 'bzw'])
 const RE_SECTION_RANGE = py('^(\\d+[a-z]{0,2})[-–]\\d+[a-z]{0,2}$', 'i')
@@ -228,7 +230,14 @@ export function parse(raw: string): Query[] {
     if (sectionType === 'Paragraph' && !explicit && ARTIKEL_LAWS.has(law.toLowerCase())) sectionType = 'Artikel'
     return [Q('norm', { law, section, section_type: sectionType, note: 'Normzitat' })]
   }
-  if (law && lawToks.length <= 3 && !section) return [Q('law', { law, note: 'Gesetz' }), Q('search', { text: s, note: 'Volltext' })]
+  if (law && lawToks.length <= 3 && !section) {
+    // bare law name/abbreviation – resolver decides if it is a law; else full text
+    const out = [Q('law', { law, note: 'Gesetz' }), Q('search', { text: s, note: 'Volltext' })]
+    const directive = lawToks.length === 1 ? match(RE_EU_DIRECTIVE, law) : null
+    // 'Nitrat-RL': an EU directive by its subject; EUR-Lex titles name the subject
+    if (directive) out.unshift(Q('eu', { text: `${directive[1]} Richtlinie`, badge: 'EU-RL', note: 'EU-Richtlinie (EUR-Lex)' }))
+    return out
+  }
   return [Q('search', { text: s, note: 'Volltext' })]
 }
 

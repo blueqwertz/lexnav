@@ -376,6 +376,8 @@ class Navigator:
         # ---- free text: SPARQL title search (DE)
         if q.text and not (q.celex or q.case):
             rows = await eurlex.search_titles(self.http, q.text, case_law=q.court == "C")
+            if q.badge == "EU-RL":
+                rows = [r for r in rows if eurlex.kind_of(r["celex"]) == "EU-RL"]
             hits = [eurlex.hit_for(r["celex"], r["title"], r["date"]) for r in rows]
             return Outcome(q, hits=hits, message="" if hits else "Keine EUR-Lex-Treffer")
         # ---- case law by number / ECLI

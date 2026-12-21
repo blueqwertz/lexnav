@@ -345,3 +345,14 @@ it.each([
   const [q] = parse(text)
   expect([q.kind, q.law ?? null, q.section ?? null]).toEqual([kind, law, section])
 })
+
+it.each([
+  ['Badegewässer-RL', 'eu'], ['Kommunalabwasser-Richtlinie', 'eu'], ['Quirl', 'law'], ['Lohnsteuerrichtlinie', 'law']
+])('reads the EU directive %j like the Python core', (text, kind) => {
+  const qs = parse(text)
+  expect(qs[0].kind).toBe(kind)
+  if (kind === 'eu') {
+    expect([qs[0].badge, qs[0].text]).toEqual(['EU-RL', text.replace(/-(?:RL|Richtlinie)$/i, '') + ' Richtlinie'])
+    expect(qs.slice(1).map(q => q.kind)).toEqual(['law', 'search'])
+  }
+})

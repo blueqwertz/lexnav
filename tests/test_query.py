@@ -134,3 +134,24 @@ def test_further_provisions_and_quantities(text, kind, law, section):
     assert (q.kind, q.law, q.section) == (kind, law, section)
     if kind is Kind.LAW:
         assert parse(text)[1].kind is Kind.SEARCH
+
+
+@pytest.mark.parametrize("text,first", [
+    ("Badegewässer-RL", Kind.EU), ("Kommunalabwasser-Richtlinie", Kind.EU), ("Nitrat-RL", Kind.EU),
+    ("Quirl", Kind.LAW), ("Lohnsteuerrichtlinie", Kind.LAW), ("Klausel-RL", Kind.EU),
+])
+def test_eu_directive_by_subject(text, first):
+    qs = parse(text)
+    assert qs[0].kind is first
+    if first is Kind.EU and not qs[0].celex:
+        assert qs[0].badge == "EU-RL" and qs[0].text.endswith(" Richtlinie")
+        assert [q.kind for q in qs[1:]] == [Kind.LAW, Kind.SEARCH]
+
+
+@pytest.mark.parametrize("text,celex,section", [
+    ("Nitrat-RL", "31991L0676", None), ("UVP-RL", "32011L0092", None), ("uvp-rl art 4", "32011L0092", "4"),
+    ("FFH-RL Art 6 Abs 3", "31992L0043", "6"), ("Wasserrahmenrichtlinie", "32000L0060", None),
+])
+def test_eu_environmental_directives(text, celex, section):
+    q = parse(text)[0]
+    assert (q.kind, q.celex, q.section) == (Kind.EU, celex, section)

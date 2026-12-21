@@ -30,6 +30,9 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
   (default 20).
 
 ### Changed
+- EU directives by subject: `Nitrat-RL`, `UVP-RL`, `FFH-RL Art 6`, `WRRL` and further
+  environmental and energy directives open directly in EUR-Lex. An unknown `<Thema>-RL` or
+  `<Thema>-Richtlinie` first searches the titles of EU directives.
 - Quick Search reads further provisions and quantities: `§ 1325 und 1326 ABGB`, `§§ 1325-1328`
   and `§ 1295ff` open the first provision; `ABGB 200 Jahre` runs as a full-text search. The
   renderer sends citations in canonical spelling (`§ 12 a abgb.` → `§ 12a ABGB`).

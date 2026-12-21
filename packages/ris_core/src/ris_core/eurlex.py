@@ -131,6 +131,24 @@ _SHORT = [
     ("32004R0261", "Fluggastrechte-VO", "fluggastrechte-vo fluggastrechte fgrvo"),
     ("32006R1907", "REACH", "reach reach-vo"),
     ("32017R0745", "MDR", "mdr medizinprodukte-vo"),
+    # environment and energy
+    ("31991L0676", "Nitrat-RL", "nitrat-rl nitratrichtlinie nitrat-richtlinie"),
+    ("32011L0092", "UVP-RL", "uvp-rl uvprl uvp-richtlinie rl-2011/92"),
+    ("31992L0043", "FFH-RL", "ffh-rl ffh ffh-richtlinie habitat-rl habitatrichtlinie"),
+    ("32009L0147", "Vogelschutz-RL", "vogelschutz-rl vogelschutzrichtlinie vs-rl"),
+    ("32000L0060", "WRRL", "wrrl wasserrahmen-rl wasserrahmenrichtlinie"),
+    ("32008L0098", "Abfallrahmen-RL", "abfallrahmen-rl abfallrahmenrichtlinie abfall-rl arrl"),
+    ("32010L0075", "IE-RL", "ie-rl industrieemissions-rl industrieemissionsrichtlinie ied"),
+    ("32001L0042", "SUP-RL", "sup-rl strategische-umweltprüfung-rl"),
+    ("32012L0018", "Seveso-III-RL", "seveso-iii-rl seveso-rl seveso-iii seveso-richtlinie"),
+    ("32003L0004", "Umweltinformations-RL", "umweltinformations-rl uirl umweltinformationsrichtlinie"),
+    ("32004L0035", "Umwelthaftungs-RL", "umwelthaftungs-rl uhrl umwelthaftungsrichtlinie"),
+    ("32007L0060", "Hochwasser-RL", "hochwasser-rl hochwasserrichtlinie hwrl"),
+    ("32006L0118", "Grundwasser-RL", "grundwasser-rl grundwasserrichtlinie gwrl"),
+    ("31999L0031", "Deponie-RL", "deponie-rl deponierichtlinie"),
+    ("32020L2184", "Trinkwasser-RL", "trinkwasser-rl trinkwasserrichtlinie"),
+    ("32018L2001", "Erneuerbare-Energien-RL", "erneuerbare-energien-rl ee-rl red-ii redii"),
+    ("32003L0035", "Öffentlichkeitsbeteiligungs-RL", "öffentlichkeitsbeteiligungs-rl öb-rl"),
 ]
 SHORT: dict[str, tuple[str, str]] = {}
 
