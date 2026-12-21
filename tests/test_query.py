@@ -112,3 +112,25 @@ def test_rank_laws_drops_appendix_twin():
     main = LawRef("10004873", "UStG 1994", "Umsatzsteuergesetz 1994", "BG")
     anh = LawRef("10004929", "UStG 1994", "Umsatzsteuergesetz 1994 – Anhang (Binnenmarkt)", "BG")
     assert nav._rank_laws("ustg", [(main, False, ["UStG 1994"]), (anh, False, ["UStG 1994"])]) == [main]
+
+
+@pytest.mark.parametrize("text,kind,law,section", [
+    ("§ 1325 und 1326 ABGB", Kind.NORM, "ABGB", "1325"),
+    ("1325 und 1326 abgb", Kind.NORM, "ABGB", "1325"),
+    ("ABGB 1325 bis 1328", Kind.NORM, "ABGB", "1325"),
+    ("§§ 1325, 1326 ABGB", Kind.NORM, "ABGB", "1325"),
+    ("§§ 1325-1328 ABGB", Kind.NORM, "ABGB", "1325"),
+    ("§ 1325–1328 ABGB", Kind.NORM, "ABGB", "1325"),
+    ("§ 1295ff ABGB", Kind.NORM, "ABGB", "1295"),
+    ("§ 12f ABGB", Kind.NORM, "ABGB", "12f"),
+    ("§ 3 Jahre", Kind.NORM, "Jahre", "3"),
+    ("ABGB 200 Jahre", Kind.LAW, "ABGB 200 Jahre", None),
+    ("EStG 10000 Euro", Kind.LAW, "EStG 10000 Euro", None),
+    ("ABGB 5 %", Kind.LAW, "ABGB 5 %", None),
+    ("StGB 3 Jahre Haft", Kind.SEARCH, None, None),
+])
+def test_further_provisions_and_quantities(text, kind, law, section):
+    q = parse(text)[0]
+    assert (q.kind, q.law, q.section) == (kind, law, section)
+    if kind is Kind.LAW:
+        assert parse(text)[1].kind is Kind.SEARCH

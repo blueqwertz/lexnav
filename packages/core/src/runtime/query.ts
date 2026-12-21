@@ -60,6 +60,14 @@ const RE_FINDOK = py('^(findok|bfg|bmf|richtlinien?|erlass|ufs)\\s*[:\\s]\\s*(.+
 const RE_SECTION = py('^\\d+[a-z]{0,2}$', 'i')
 const SUB_MARKERS = new Set(['abs', 'absatz', 'z', 'ziff', 'ziffer', 'lit', 'litera', 'satz', 's', 'ua', 'uz', 'uabs', 'unterabs', 'unterabsatz', 'buchst', 'buchstabe', 'nr', 'ziff.', 'spstr'])
 const TAIL_MARKERS = new Set(['f', 'ff', 'ff.', 'f.', 'idgf', 'aF', 'nf', 'iVm', 'ivm'])
+// '§ 1325 und 1326 abgb': further provisions; the first one opens
+const CONNECTORS = new Set(['und', 'bis', 'sowie', 'u', 'oder', 'bzw'])
+const RE_SECTION_RANGE = py('^(\\d+[a-z]{0,2})[-–]\\d+[a-z]{0,2}$', 'i')
+// 'abgb 200 jahre': a quantity, not a provision (unless marked with § or Art.)
+const UNITS = new Set(['jahr', 'jahre', 'jahren', 'monat', 'monate', 'monaten', 'tag', 'tage', 'tagen', 'woche',
+  'wochen', 'stunde', 'stunden', 'minute', 'minuten', 'euro', 'eur', '€', '%', 'prozent', 'mio',
+  'million', 'millionen', 'mrd', 'milliarde', 'milliarden', 'cent', 'km', 'kg', 'qm', 'm²', 'ha',
+  'personen', 'mal', 'stück', 'seite', 'seiten'])
 
 function clean(s: string): string {
   s = strip(s)
@@ -183,8 +191,22 @@ export function parse(raw: string): Query[] {
       lawToks.push(strip(t, ',;'))
       continue
     }
+    const nxt = i + 1 < toks.length ? strip(toks[i + 1].toLowerCase(), ',.;') : ''
+    if (section !== null && CONNECTORS.has(tl) && match(RE_SECTION, nxt)) {
+      skipNext = true
+      continue
+    }
+    const range: RegExpExecArray | null = section === null ? match(RE_SECTION_RANGE, tl) : null
+    if (range) {
+      section = range[1]
+      continue
+    }
     if (section === null && match(RE_SECTION, tl)) {
-      section = tl
+      if (!explicit && UNITS.has(nxt)) {
+        lawToks.push(strip(t, ',;'))
+        continue
+      }
+      section = tl.replace(/(?<=\d)ff$/, '') // '1295ff': and the following ones
       continue
     }
     if (section !== null && match(RE_SECTION, tl) && !lawToks.length) continue

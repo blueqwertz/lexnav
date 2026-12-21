@@ -56,6 +56,14 @@ RE_SECTION = re.compile(r"^\d+[a-z]{0,2}$", re.I)
 SUB_MARKERS = {"abs", "absatz", "z", "ziff", "ziffer", "lit", "litera", "satz", "s", "ua", "uz", "uabs",
                "unterabs", "unterabsatz", "buchst", "buchstabe", "nr", "ziff.", "spstr"}
 TAIL_MARKERS = {"f", "ff", "ff.", "f.", "idgf", "aF", "nf", "iVm", "ivm"}
+# "§ 1325 und 1326 abgb": further provisions; the first one opens
+CONNECTORS = {"und", "bis", "sowie", "u", "oder", "bzw"}
+RE_SECTION_RANGE = re.compile(r"^(\d+[a-z]{0,2})[-–]\d+[a-z]{0,2}$", re.I)
+# "abgb 200 jahre": a quantity, not a provision (unless marked with § or Art.)
+UNITS = {"jahr", "jahre", "jahren", "monat", "monate", "monaten", "tag", "tage", "tagen", "woche",
+         "wochen", "stunde", "stunden", "minute", "minuten", "euro", "eur", "€", "%", "prozent", "mio",
+         "million", "millionen", "mrd", "milliarde", "milliarden", "cent", "km", "kg", "qm", "m²", "ha",
+         "personen", "mal", "stück", "seite", "seiten"}
 
 
 def _clean(s: str) -> str:
@@ -178,8 +186,18 @@ def parse(raw: str) -> list[Query]:
                 i > 0 and toks[i - 1].lower().strip(",.;") not in SUB_MARKERS:
             law_toks.append(t.strip(",;"))   # 'kstg 1988', '11 kstg 1988': year of the law's name
             continue
+        nxt = toks[i + 1].lower().strip(",.;") if i + 1 < len(toks) else ""
+        if section is not None and tl in CONNECTORS and RE_SECTION.match(nxt):
+            skip_next = True
+            continue
+        if section is None and (m := RE_SECTION_RANGE.match(tl)):
+            section = m.group(1)
+            continue
         if section is None and RE_SECTION.match(tl):
-            section = tl
+            if not explicit and nxt in UNITS:
+                law_toks.append(t.strip(",;"))
+                continue
+            section = re.sub(r"(?<=\d)ff$", "", tl)   # "1295ff": and the following ones
             continue
         if section is not None and RE_SECTION.match(tl) and not law_toks:
             continue  # "1295 1296 abgb" – keep first
