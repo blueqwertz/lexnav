@@ -6,6 +6,7 @@ import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { host } from '@/lib/host'
 import { notify, notifyError } from '@/lib/notify'
 import { truncate } from '@/lib/text'
+import { documentOutline, visibleOutline, type OutlineEntry } from '@/lib/outline'
 import {
   closeDialog,
   cursorDoc,
@@ -245,12 +246,8 @@ export async function refreshDocument(pid: number, doc: Doc): Promise<void> {
   }
 }
 
-function outlineOf(doc: Doc): { label: string; block: number }[] {
-  const out: { label: string; block: number }[] = []
-  doc.blocks.forEach((b, i) => {
-    if (b.style === 'h1' || b.style === 'h2') out.push({ label: truncate(b.text.replace(/\s+/g, ' '), 80), block: i })
-  })
-  return out
+function outlineOf(doc: Doc): OutlineEntry[] {
+  return documentOutline(doc.blocks)
 }
 
 let scrollSeq = 0
@@ -452,7 +449,7 @@ export function tocJump(pid: number, idx: number): void {
   const p = pane(pid)
   if (!p) return
   if (!p.session) {
-    const it = p.outline[idx]
+    const it = visibleOutline(p.outline, get().tocRn)[idx]
     if (it && p.single) {
       updatePane(pid, { cursor: { doc: p.single.doc_id, block: it.block }, scroll: { doc: p.single.doc_id, block: it.block, seq: nextSeq() } })
     }

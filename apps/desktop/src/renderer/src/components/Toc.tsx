@@ -1,4 +1,5 @@
-// Inhaltsverzeichnis of a pane (law session: every §; single document: h1/h2 outline). The row
+// Inhaltsverzeichnis of a pane (law session: every §; single document: its headings and, in a
+// judgment, its Randnummern – switchable to headings only, lib/outline). The row
 // of the cursor's § is highlighted and kept centred – unless the TOC has the keyboard focus or
 // was just scrolled by hand.
 
@@ -12,7 +13,8 @@ import { tocHeading } from '@/lib/layout'
 import { tocJump } from '@/features/open'
 import { openInOther } from '@/features/split'
 import { focusPane } from '@/features/split'
-import { cursorIndex, get, useApp } from '@/state/store'
+import { cursorIndex, get, set, useApp } from '@/state/store'
+import { hasRandnummern, saveTocRn, visibleOutline } from '@/lib/outline'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from './ui/context-menu'
 
 export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () => void; touch?: boolean }) {
@@ -21,9 +23,12 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
   const manual = useRef(0)
   const menuIdx = useRef(-1)
   const entries = p?.session?.entries
-  const outline = p?.outline ?? []
+  const withRn = useApp((s) => s.tocRn)
+  const all = p?.outline ?? []
+  const outline = visibleOutline(all, withRn)
+  const rnSwitch = !p?.session && hasRandnummern(all)
   const n = entries ? entries.length : outline.length
-  const cur = p ? (p.session ? cursorIndex(p) : outlineCurrent(p.outline, p.cursor?.block ?? 0)) : -1
+  const cur = p ? (p.session ? cursorIndex(p) : outlineCurrent(outline, p.cursor?.block ?? 0)) : -1
 
   const v = useVirtualizer({ count: n, getScrollElement: () => ref.current, estimateSize: () => touch ? 44 : 26, overscan: 20 })
 
@@ -33,13 +38,37 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
   }, [cur]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!p || (!p.session && !p.single)) return null
   const title = p.session ? `${p.session.law.label} · ${n}${p.session.complete ? '' : ' …'}` : 'Gliederung'
-  const label = (i: number) => (entries ? entries[i].label || entries[i].section : outline[i].label)
-  const depth = (i: number) => (entries ? entries[i].depth : 0)
+  const label = (i: number) => (entries ? entries[i].label || entries[i].section : outline[i].kind === 'rn' ? `Rn ${outline[i].num}` : outline[i].label)
+  const hint = (i: number) => (!entries && outline[i].kind === 'rn' ? `Rn ${outline[i].num}: ${outline[i].label}` : label(i))
+  const depth = (i: number) => (entries ? entries[i].depth : outline[i].depth)
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-8 shrink-0 items-center px-3 text-xs font-medium text-sidebar-foreground/80">
         <span className="truncate">{title}</span>
+        {rnSwitch && (
+          <div role="group" aria-label="Gliederung anzeigen" className="ml-auto flex shrink-0 rounded-md border border-border p-px text-[11px] font-normal">
+            {([[true, 'Rn.', 'Überschriften und Randnummern'], [false, 'Überschriften', 'Nur Überschriften']] as const).map(([on, text, hint]) => (
+              <button
+                key={text}
+                type="button"
+                aria-pressed={withRn === on}
+                title={hint}
+                onClick={() => {
+                  set({ tocRn: on })
+                  saveTocRn(on)
+                }}
+                className={cn(
+                  'rounded-[5px] px-1.5 py-0.5 text-muted-foreground hover:text-foreground',
+                  withRn === on && 'bg-accent font-medium text-foreground',
+                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring'
+                )}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {n === 0 && <div className="px-3 text-xs text-muted-foreground">keine Gliederung</div>}
       <ContextMenu>
@@ -60,7 +89,7 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
                   <button
                     key={it.key}
                     data-toc={i}
-                    title={label(i)}
+                    title={hint(i)}
                     onClick={() => {
                       focusPane(pid)
                       tocJump(pid, i)
@@ -76,8 +105,10 @@ export function Toc({ pid, onPick, touch = false }: { pid: number; onPick?: () =
                   >
                     {entries ? (
                       <TocLabel section={entries[i].section} heading={entries[i].heading} />
+                    ) : outline[i].kind === 'rn' ? (
+                      <TocLabel section={outline[i].num ?? ''} heading={outline[i].label} />
                     ) : (
-                      <span className="truncate">{label(i)}</span>
+                      <span className={cn('truncate', rnSwitch && withRn && 'font-medium text-foreground')}>{label(i)}</span>
                     )}
                   </button>
                 )

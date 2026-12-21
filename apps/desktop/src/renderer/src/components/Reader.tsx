@@ -16,7 +16,7 @@ import { ReaderMenu, type MenuTarget } from './ReaderMenu'
 import { Button } from './ui/button'
 import { StartPage } from './StartPage'
 import { cn } from '@/lib/utils'
-import { columnStyle } from '@/lib/layout'
+import { columnStyle, tableColumns } from '@/lib/layout'
 import { afterMove, ensureLoaded } from '@/features/open'
 import { run } from '@/features/commands'
 import { relayoutCompare } from '@/features/versions'
@@ -468,6 +468,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
                     {side?.left[r.block] ? (
                       <BlockText
                         block={side.left[r.block]}
+                        table={tableColumns(side.left)[r.block]}
                         doc={r.doc.doc_id}
                         index={r.block}
                         side="old"
@@ -481,6 +482,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
                     {compact && <div className="text-xs font-medium text-muted-foreground">{side?.rTitle}</div>}
                     <BlockText
                       block={r.doc.blocks[r.block]}
+                      table={tableColumns(r.doc.blocks)[r.block]}
                       doc={r.doc.doc_id}
                       index={r.block}
                       dm={r.doc.diff?.marks}
@@ -493,6 +495,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
                 ) : (
                   <BlockText
                     block={r.doc.blocks[r.block]}
+                    table={tableColumns(r.doc.blocks)[r.block]}
                     doc={r.doc.doc_id}
                     index={r.block}
                     hl={r.doc.highlights}

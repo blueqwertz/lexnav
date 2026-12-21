@@ -5,6 +5,7 @@
 
 import { create } from 'zustand'
 import type { FindState } from '@/lib/find'
+import { loadTocRn, type OutlineEntry } from '@/lib/outline'
 import { Rpc, type Transport } from '@/lib/rpc'
 import type {
   Block,
@@ -73,7 +74,7 @@ export interface Pane {
   session: Session | null
   single: Doc | null
   docs: Record<string, Doc> // loaded parts of the session (by doc_id)
-  outline: { label: string; block: number }[] // single document: h1/h2
+  outline: OutlineEntry[] // single document: headings and Randnummern (lib/outline)
   cursor: Cursor | null
   scroll: ScrollRequest | null
   temp: TempMark | null
@@ -151,6 +152,8 @@ export interface AppState {
   tabs: Tab[]
   activeTab: number
   tocHidden: boolean
+  /** TOC of a judgment: Randnummern listed (else only headings) */
+  tocRn: boolean
   sidebarOpen: boolean
   rightOpen: boolean
   dismissedSummary: string | null
@@ -226,6 +229,7 @@ export const initialState = (): AppState => {
   tabs: [{ id: tab, panes: [first], focus: first.id }],
   activeTab: tab,
   tocHidden: false,
+  tocRn: loadTocRn(),
   sidebarOpen: true,
   rightOpen: false,
   dismissedSummary: null,

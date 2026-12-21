@@ -7,6 +7,7 @@ import { platform } from '@/lib/platform'
 import { notify, notifyError } from '@/lib/notify'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { readers } from '@/state/readers'
+import { visibleOutline } from '@/lib/outline'
 import { cursorIndex, focused, get, isDark, pushDialog, rpc, set, updatePane, type Pane } from '@/state/store'
 import type { HighlightRow } from '@shared/types'
 import { endFind, findActive, openFind, stepFind } from './find'
@@ -265,7 +266,7 @@ function partStep(p: Pane, d: 1 | -1): void {
   if (p.single && p.cursor) {
     // single document: next / previous heading of the outline
     const b = p.cursor.block
-    const list = p.outline
+    const list = visibleOutline(p.outline, get().tocRn)
     const target = d > 0 ? list.find((o) => o.block > b) : [...list].reverse().find((o) => o.block < b)
     if (target) updatePane(p.id, { cursor: { doc: p.single.doc_id, block: target.block }, scroll: { doc: p.single.doc_id, block: target.block, seq: Date.now() } })
   }

@@ -30,6 +30,9 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
   (default 20).
 
 ### Changed
+- The outline (Gliederung) of a court decision lists its Randnummern under the headings – OGH
+  `[1]`, VwGH/VfGH `1`, EuGH `1`, Findok `Rz 1` – plus Roman part headings (`I. Antrag`). A
+  switch „Rn. / Überschriften“ shows only the headings; the choice is kept in the browser.
 - The TypeScript web server on Vercel no longer redirects `/app` to `/login`; `vercel.json` drops
   those redirects.
 - Client IP on Vercel comes from `x-vercel-forwarded-for`, then `x-real-ip`; elsewhere from
@@ -37,6 +40,10 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
   header lookup).
 
 ### Fixed
+- RIS tables such as UVP-G Anhang 1: paragraphs and list items of a cell stay on lines of their
+  own (were run together, "Gesamtvolumen;b) …"), a `colspan` keeps the columns aligned, and the
+  reader lays out all rows of a table on shared columns; a narrow reader stacks the cells with
+  their column heading.
 - Quick Search recognises case numbers (Geschäftszahlen) with or without a court word, also as
   a prefix: `ogh 6 ob` lists the 6Ob decisions newest first, `6 Ob 123/24 x` opens the decision;
   likewise VwGH (`vwgh ra 2023/01`), VfGH (`vfgh e 12`), BVwG (`bvwg w123`), LVwG and OLG/LG.

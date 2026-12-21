@@ -134,6 +134,7 @@ body {
 .reader-scroll {
   scrollbar-gutter: stable;
   user-select: text;
+  container: reader / inline-size;
 }
 /* Reader typography after the KODEX (gold standard): Times-like serif, justified with hyphenation,
    Absätze with a first-line indent and no gap between them, compact centred headings. */
@@ -220,27 +221,57 @@ body {
   overflow-x: auto;
 }
 .blk-row {
-  display: flex;
-  gap: 1.5em;
+  display: grid;
+  column-gap: 1.25em;
   color: inherit;
   font-family: inherit;
-  font-size: inherit;
-  line-height: inherit;
+  font-size: 0.9em;
+  line-height: 1.45;
   white-space: normal;
   text-align: left;
+  padding: 0.3em 0;
+  border-bottom: 1px solid hsl(var(--border));
 }
 .tbl-cell {
-  flex: 1 1 auto;
   min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .tbl-num {
-  flex: 0 0 auto;
-  min-width: 4em;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .tbl-sep {
   font-size: 0;
+}
+/* A narrow reader (phone, split pane): the cells of a row one below the other, each with its
+   column heading; empty cells drop out. The heading is generated content, not block text. */
+@container reader (max-width: 34rem) {
+  .blk-row {
+    display: block;
+  }
+  .blk-row .tbl-cell {
+    display: block;
+    text-align: left;
+  }
+  .blk-row .tbl-cell + .tbl-cell {
+    margin-top: 0.35em;
+  }
+  .blk-row .tbl-empty {
+    display: none;
+  }
+  .blk-row .tbl-cell:first-child:not(.tbl-empty) {
+    font-weight: 600;
+  }
+  .blk-row .tbl-cell[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.78em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: hsl(var(--muted-foreground));
+  }
 }
 .blk-quote {
   font-style: italic;
