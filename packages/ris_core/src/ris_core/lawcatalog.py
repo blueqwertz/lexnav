@@ -215,11 +215,6 @@ EU_TOPICS = {
     "WKRL": "Warenkauf Gewährleistung Verbraucher EU",
     "MiCAR": "Kryptowerte Krypto Bitcoin Token Stablecoin",
     "UZK": "Zoll Einfuhr Ausfuhr",
-    "Nitrat-RL": "Nitrat Düngung Landwirtschaft Gewässerschutz Aktionsprogramm",
-    "UVP-RL": "Umweltverträglichkeitsprüfung UVP Projekt Genehmigung Öffentlichkeitsbeteiligung",
-    "FFH-RL": "Natura 2000 Schutzgebiet Lebensraum Artenschutz Verträglichkeitsprüfung",
-    "WRRL": "Gewässer Wasserqualität Verschlechterungsverbot Bewirtschaftungsplan",
-    "IE-RL": "Industrieanlage Emissionen Genehmigung beste verfügbare Techniken",
 }
 
 
