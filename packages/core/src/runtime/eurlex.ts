@@ -114,7 +114,8 @@ export const SHORT_TABLE: [string, string, string][] = [
   ['32004R0261', 'Fluggastrechte-VO', 'fluggastrechte-vo fluggastrechte fgrvo'],
   ['32006R1907', 'REACH', 'reach reach-vo'],
   ['32017R0745', 'MDR', 'mdr medizinprodukte-vo'],
-  // environment and energy
+  // Directives cited by subject. lawcatalog.json leaves them out: for Jev every one of them would
+  // match 'Richtlinie' and crowd out the BMF-Richtlinien.
   ['31991L0676', 'Nitrat-RL', 'nitrat-rl nitratrichtlinie nitratrl'],
   ['32011L0092', 'UVP-RL', 'uvp-rl uvprl uvprichtlinie rl-2011/92'],
   ['31992L0043', 'FFH-RL', 'ffh-rl ffh ffhrichtlinie habitat-rl habitatrichtlinie'],

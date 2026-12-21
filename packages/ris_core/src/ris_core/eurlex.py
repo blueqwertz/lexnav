@@ -131,7 +131,10 @@ _SHORT = [
     ("32004R0261", "Fluggastrechte-VO", "fluggastrechte-vo fluggastrechte fgrvo"),
     ("32006R1907", "REACH", "reach reach-vo"),
     ("32017R0745", "MDR", "mdr medizinprodukte-vo"),
-    # environment and energy
+]
+# Directives cited by subject. Only the Quick Search rules know them: in the Jev catalogue
+# (lawcatalog.py) every one of them would match "Richtlinie" and crowd out the BMF-Richtlinien.
+_SHORT_SUBJECT = [
     ("31991L0676", "Nitrat-RL", "nitrat-rl nitratrichtlinie nitratrl"),
     ("32011L0092", "UVP-RL", "uvp-rl uvprl uvprichtlinie rl-2011/92"),
     ("31992L0043", "FFH-RL", "ffh-rl ffh ffhrichtlinie habitat-rl habitatrichtlinie"),
@@ -157,10 +160,10 @@ def _nkey(s: str) -> str:
     return re.sub(r"[\s.\-_]", "", s.lower())
 
 
-for _celex, _label, _keys in _SHORT:
+for _celex, _label, _keys in _SHORT + _SHORT_SUBJECT:
     for _k in _keys.split() + [_label]:
         SHORT[_nkey(_k)] = (_celex, _label)
-LABEL_BY_CELEX = {c: lab for c, lab, _ in _SHORT}
+LABEL_BY_CELEX = {c: lab for c, lab, _ in _SHORT + _SHORT_SUBJECT}
 
 
 def lookup_name(name: str) -> tuple[str, str] | None:
