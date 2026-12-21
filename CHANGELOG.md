@@ -30,6 +30,9 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
   (default 20).
 
 ### Changed
+- Quick Search reads further provisions and quantities: `§ 1325 und 1326 ABGB`, `§§ 1325-1328`
+  and `§ 1295ff` open the first provision; `ABGB 200 Jahre` runs as a full-text search. The
+  renderer sends citations in canonical spelling (`§ 12 a abgb.` → `§ 12a ABGB`).
 - The outline (Gliederung) of a court decision lists its Randnummern under the headings – OGH
   `[1]`, VwGH/VfGH `1`, EuGH `1`, Findok `Rz 1` – plus Roman part headings (`I. Antrag`). A
   switch „Rn. / Überschriften“ shows only the headings; the choice is kept in the browser.
@@ -40,6 +43,12 @@ copy. Release process: [docs/RELEASE.md](docs/RELEASE.md).
   header lookup).
 
 ### Fixed
+- Findok Richtlinien without the year (`EStR Rz 102`) resolve again via the list of all
+  Richtlinien, although Findok's search answers HTTP 404.
+- Opening an article or an Anlage without a cached table of contents (`Art. 94 B-VG`) no longer
+  starts at Art. 1.
+- The reader keeps its cursor on the jump target while further text loads.
+- The TypeScript core can cancel a pending Jev request without reporting the AI as off.
 - RIS tables such as UVP-G Anhang 1: paragraphs and list items of a cell stay on lines of their
   own (were run together, "Gesamtvolumen;b) …"), a `colspan` keeps the columns aligned, and the
   reader lays out all rows of a table on shared columns; a narrow reader stacks the cells with
