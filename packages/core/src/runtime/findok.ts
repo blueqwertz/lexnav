@@ -125,6 +125,35 @@ export async function byAbkz(http: Http, abkz: string): Promise<any | null> {
 }
 
 
+/** Abbreviations of every Richtlinie Findok lists, e.g. 'EStR 2000', 'GMSR', 'AH-2062'. */
+export async function richtlinien(http: Http): Promise<string[]> {
+  const data = await get(http, 'richtlinien/materieGruppe', {})
+  const out: string[] = []
+  for (const group of Array.isArray(data) ? data : []) {
+    const konsehs = group && typeof group === 'object' && !Array.isArray(group) ? group.konsehs : null
+    for (const k of Array.isArray(konsehs) ? konsehs : []) {
+      if (!k || typeof k !== 'object' || Array.isArray(k)) continue
+      const abk = stripTags(k.abkuerzung || String(k.titel ?? '').split(',')[0])
+      if (abk && !out.includes(abk)) out.push(abk)
+    }
+  }
+  return out
+}
+
+
+/** 'EStR' -> 'EStR 2000': exact abbreviation first, then the one whose name without the year
+ *  matches; with several editions the most recent one. */
+export function matchRichtlinie(name: string, abbrs: string[]): string | null {
+  const want = (name || '').replace(/\s+/g, ' ').trim().toLowerCase()
+  if (!want) return null
+  for (const a of abbrs) if (a.toLowerCase() === want) return a
+  const found = abbrs.filter(a => a.replace(/\s+(?:19|20)\d{2}$/, '').toLowerCase() === want)
+  if (!found.length) return null
+  const year = (a: string) => (/^\d{4}$/.test(a.slice(-4)) ? a.slice(-4) : '')
+  return found.reduce((best, a) => (year(a) > year(best) ? a : best))
+}
+
+
 export async function byGz(http: Http, gz: string): Promise<any | null> {
   const d = await get(http, 'volltext/gz', { gz })
   return d && d.dokumentId ? d : null

@@ -613,6 +613,17 @@ export class Navigator {
         }
       }
     }
+    // The list of all Richtlinien also works when the search does not (e.g. HTTP 404).
+    let abbrs = this.store.cacheGetJson('findok:richtlinien', 7 * 24 * 3600)
+    if (!Array.isArray(abbrs) || !abbrs.length) {
+      abbrs = await findok.richtlinien(this.http)
+      if (abbrs.length) this.store.cachePutJson('findok:richtlinien', abbrs)
+    }
+    const abk = findok.matchRichtlinie(name, abbrs)
+    if (abk && abk.toLowerCase() !== name.toLowerCase() && (d = await this.findokRl(abk))) {
+      this.store.lawPut('findok:' + key(name), 'findok:' + abk, abk, d.titel ?? null, 'RL')
+      return d
+    }
     return null
   }
 
@@ -819,8 +830,9 @@ export class Navigator {
     if (s && (focus === null || indexOf(s, focus.doc_id) !== null)) return s
     let entries: TocEntry[] = []
     if (focus !== null) {
-      const n = int(/^\d*/.exec(focus.section_num || '')![0] || '0')
-      const typ = (focus.section || '').startsWith('Art') ? 'Artikel' : 'Paragraph'
+      // Articles carry no Paragraphnummer in the RIS: take the number from "Art. 94".
+      const n = int(/^\d*/.exec(focus.section_num || '')![0] || /\d+/.exec(focus.section || '')?.[0] || '0')
+      const typ = (focus.section || '').startsWith('Art') ? 'Artikel' : (focus.section || '').startsWith('Anl') ? 'Anlage' : 'Paragraph'
       let hits: Hit[]
       try {
         ;[, hits] = await this.ris.norms(law.gesetzesnummer, String(Math.max(0, n - 8)), String(n + 8), typ)

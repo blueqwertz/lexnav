@@ -586,6 +586,16 @@ class Navigator:
                 if abk.lower().startswith(name.lower()) and (d := await self._findok_rl(abk)):
                     self.store.law_put("findok:" + _key(name), "findok:" + abk, abk, d.get("titel"), "RL")
                     return d
+        # The list of all Richtlinien also works when the search does not (e.g. HTTP 404).
+        abbrs = self.store.cache_get_json("findok:richtlinien", max_age=7 * 24 * 3600)
+        if not isinstance(abbrs, list) or not abbrs:
+            abbrs = await findok.richtlinien(self.http)
+            if abbrs:
+                self.store.cache_put_json("findok:richtlinien", abbrs)
+        abk = findok.match_richtlinie(name, abbrs)
+        if abk and abk.lower() != name.lower() and (d := await self._findok_rl(abk)):
+            self.store.law_put("findok:" + _key(name), "findok:" + abk, abk, d.get("titel"), "RL")
+            return d
         return None
 
     async def _run_findok(self, q: Query) -> Outcome:
@@ -792,8 +802,12 @@ class Navigator:
                 return s
         entries: list[TocEntry] = []
         if focus is not None:
-            n = int(re.match(r"\d*", focus.section_num or "").group() or 0)
-            typ = "Artikel" if (focus.section or "").startswith("Art") else "Paragraph"
+            # Articles carry no Paragraphnummer in the RIS: take the number from "Art. 94".
+            digits = (re.match(r"\d*", focus.section_num or "").group()
+                      or next(iter(re.findall(r"\d+", focus.section or "")), ""))
+            n = int(digits or 0)
+            typ = ("Artikel" if (focus.section or "").startswith("Art")
+                   else "Anlage" if (focus.section or "").startswith("Anl") else "Paragraph")
             try:
                 _, hits = await self.ris.norms(law.gesetzesnummer, str(max(0, n - 8)), str(n + 8), typ)
             except RisError:

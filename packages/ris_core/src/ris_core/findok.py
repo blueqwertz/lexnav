@@ -131,6 +131,33 @@ async def by_abkz(http: httpx.AsyncClient, abkz: str) -> dict | None:
     return d if d and d.get("konsehId") else None
 
 
+async def richtlinien(http: httpx.AsyncClient) -> list[str]:
+    """Abbreviations of every Richtlinie Findok lists, e.g. 'EStR 2000', 'GMSR', 'AH-2062'."""
+    data = await _get(http, "richtlinien/materieGruppe", {})
+    out: list[str] = []
+    for group in data if isinstance(data, list) else []:
+        for k in (group.get("konsehs") or []) if isinstance(group, dict) else []:
+            if not isinstance(k, dict):
+                continue
+            abk = strip_tags(k.get("abkuerzung") or str(k.get("titel") or "").split(",")[0])
+            if abk and abk not in out:
+                out.append(abk)
+    return out
+
+
+def match_richtlinie(name: str, abbrs: list[str]) -> str | None:
+    """'EStR' -> 'EStR 2000': exact abbreviation first, then the one whose name without the year
+    matches; with several editions the most recent one."""
+    want = re.sub(r"\s+", " ", name or "").strip().lower()
+    if not want:
+        return None
+    for a in abbrs:
+        if a.lower() == want:
+            return a
+    found = [a for a in abbrs if re.sub(r"\s+(?:19|20)\d{2}$", "", a).lower() == want]
+    return max(found, key=lambda a: a[-4:] if a[-4:].isdigit() else "") if found else None
+
+
 async def by_gz(http: httpx.AsyncClient, gz: str) -> dict | None:
     d = await _get(http, "volltext/gz", {"gz": gz})
     return d if d and d.get("dokumentId") else None
