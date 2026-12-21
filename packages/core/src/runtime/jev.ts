@@ -322,14 +322,15 @@ export class Interpreter {
     return this.error === null
   }
 
-  private async ask(state: unknown, questions: unknown): Promise<[Answers, string | null]> {
+  private async ask(state: unknown, questions: unknown, cancel?: AbortSignal): Promise<[Answers, string | null]> {
     const request = requestSignal()
     const timeout = AbortSignal.timeout((this.timeout + 0.5) * 1000)
+    const signals = [request, timeout, cancel].filter((s): s is AbortSignal => !!s)
     const r = await this.fetch(`${this.baseUrl}/v1/systemone`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.key}`, Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': USER_AGENT },
       body: JSON.stringify({ state, model: this.model, questions }),
-      signal: request ? AbortSignal.any([request, timeout]) : timeout
+      signal: AbortSignal.any(signals)
     })
     if (r.status === 401 || r.status === 403) throw Object.assign(new Error('AuthenticationError'), { name: 'AuthenticationError' })
     if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { name: 'APIStatusError' })
@@ -347,8 +348,9 @@ export class Interpreter {
     return 'jev:' + createHash('sha1').update(raw, 'utf8').digest('hex')
   }
 
-  async interpret(text: string, context: Record<string, unknown> | null = null, extraLaws: LawInfo[] = []): Promise<JevResult | null> {
-    if (!this.available) return null
+  /** `cancel` stops an answer nobody waits for any more; that is not an error. */
+  async interpret(text: string, context: Record<string, unknown> | null = null, extraLaws: LawInfo[] = [], cancel?: AbortSignal): Promise<JevResult | null> {
+    if (!this.available || cancel?.aborted) return null
     const ctx = context || {}
     const ctxKeys = [ctx.offenes_gesetz, ...((ctx.griffband as string[]) || []), ...((ctx.zuletzt_gesetze as string[]) || [])].filter(Boolean) as string[]
     const laws = lawCandidates(text, extraLaws, ctxKeys)
@@ -363,8 +365,9 @@ export class Interpreter {
       model = cached.model ?? null
     } else {
       try {
-        ;[answers, model] = await this.ask(state, questions)
+        ;[answers, model] = await this.ask(state, questions, cancel)
       } catch (e) {
+        if (cancel?.aborted) return null
         const err = e as Error
         if (err.name === 'TimeoutError' || err.name === 'AbortError') {
           this.error_last = `Jev: keine Antwort in ${this.timeout.toFixed(1)} s`

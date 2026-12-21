@@ -6,9 +6,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Core, blockHits, excerptOf, findDesignations, findSections, outlineOf, searchPattern, serQuery } from '../src/runtime/core.ts'
 import * as eurlex from '../src/runtime/eurlex.ts'
+import * as findok from '../src/runtime/findok.ts'
 import * as hist from '../src/runtime/history.ts'
 import { htmlBlocks } from '../src/runtime/htmlblocks.ts'
 import * as jev from '../src/runtime/jev.ts'
@@ -17,7 +18,8 @@ import { B, Doc, H, type Block, type Document } from '../src/runtime/models.ts'
 import { affectedLaws } from '../src/runtime/parlament.ts'
 import { parse } from '../src/runtime/query.ts'
 import { pyJson, Store } from '../src/runtime/store.ts'
-import { tocEntry } from '../src/runtime/service.ts'
+import { Resp } from '../src/runtime/net.ts'
+import { Navigator, tocEntry } from '../src/runtime/service.ts'
 import { decisionBlocks, genericBlocks, lawBlocks } from '../src/runtime/xmlparse.ts'
 import metadata from '../package.json' with { type: 'json' }
 import { caller } from './core-caller.ts'
@@ -274,4 +276,72 @@ describe('replayed scenario: same ops, same answers, same results', () => {
     expect([...new Set(missing)], 'Requests absent from the recording').toEqual([])
     expect(failures, failures.join('\n\n')).toEqual([])
   }, 120_000)
+})
+
+it.each([
+  ['EStR', 'EStR 2000'], ['estr', 'EStR 2000'], ['EStR 2000', 'EStR 2000'], ['VPR', 'VPR 2021'],
+  ['gmsr', 'GMSR'], ['EStR 1988', null], ['ESt', null], ['', null], ['  ', null]
+])('matches the Findok Richtlinie %j', (name, want) => {
+  expect(findok.matchRichtlinie(name, ['EStR 2000', 'VPR 2010', 'VPR 2021', 'GMSR'])).toBe(want)
+})
+
+it('resolves a Richtlinie from the Findok list when the search is down', async () => {
+  const store = new Store(':memory:')
+  try {
+    const nav = new Navigator(store, { env: { RIS_NAVIGATOR_AI: 'off' } })
+    const list = [{ konsehs: [{ abkuerzung: null, titel: 'EStR 2000, Einkommensteuerrichtlinien 2000' }, 'kaputt', { titel: null }] }, null, { konsehs: 'kaputt' }]
+    const estr = {
+      konsehId: 'k1', titel: 'EStR 2000, Einkommensteuerrichtlinien 2000',
+      inhaltsdokumentData: { ueberschriften: [{ segmentId: 's1', linkText: '2.2 Liebhaberei', randzahlen: '(Rz 100 - 110)' }] }
+    }
+    const urls: string[] = []
+    vi.spyOn(nav.http, 'get').mockImplementation(async (url, opts) => {
+      const abkz = (opts?.params as Record<string, string> | undefined)?.abkz
+      urls.push(url + (abkz ? `?${abkz}` : ''))
+      const reply = url.endsWith('/richtlinien/materieGruppe') ? list : abkz === 'EStR 2000' ? estr : null
+      return new Resp(reply ? 200 : 404, new Headers(), url, reply ? JSON.stringify(reply) : '')
+    })
+    vi.spyOn(nav.http, 'stream').mockImplementation(async (url) => ({ response: { status: 404, url } as never, abort: () => {} }) as never)
+    let out = await nav.search('EStR Rz 102', false, null)
+    expect(out.open_hit?.doc_id).toBe('s1')
+    expect(out.law?.abbr).toBe('EStR 2000')
+    expect(urls.some(u => u.endsWith('/richtlinien/materieGruppe'))).toBe(true)
+    urls.length = 0
+    out = await nav.search('estr rz 105', false, null)
+    expect(out.open_hit?.doc_id).toBe('s1')
+    expect(urls.some(u => u.endsWith('/richtlinien/materieGruppe'))).toBe(false)
+    out = await nav.search('GrEStR Rz 1', false, null)
+    expect(out.open_hit).toBeFalsy()
+    expect(out.message).toBe("Richtlinie 'GrEStR' nicht in Findok gefunden")
+  } finally {
+    store.close()
+  }
+})
+
+it('stops a Jev request nobody waits for any more, without an error', async () => {
+  let aborted = false
+  const slow = ((_url: string, init: RequestInit) => new Promise((_, reject) => {
+    init.signal!.addEventListener('abort', () => { aborted = true; reject(init.signal!.reason) })
+  })) as never
+  const llm = new jev.Interpreter(null, 'jev-1.14.0', 30, { TYPESAFE_API_KEY: 'x' }, slow)
+  const cancel = new AbortController()
+  const pending = llm.interpret('§ 879 ABGB Knebelung', null, [], cancel.signal)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  cancel.abort()
+  expect(await pending).toBeNull()
+  expect(aborted).toBe(true)
+  expect(llm.error_last).toBeNull()
+  expect(llm.available).toBe(true)
+})
+
+it.each([
+  ['§ 1325 und 1326 ABGB', 'norm', 'ABGB', '1325'], ['1325 und 1326 abgb', 'norm', 'ABGB', '1325'],
+  ['ABGB 1325 bis 1328', 'norm', 'ABGB', '1325'], ['§§ 1325, 1326 ABGB', 'norm', 'ABGB', '1325'],
+  ['§§ 1325-1328 ABGB', 'norm', 'ABGB', '1325'], ['§ 1325–1328 ABGB', 'norm', 'ABGB', '1325'],
+  ['§ 1295ff ABGB', 'norm', 'ABGB', '1295'], ['§ 12f ABGB', 'norm', 'ABGB', '12f'], ['§ 3 Jahre', 'norm', 'Jahre', '3'],
+  ['ABGB 200 Jahre', 'law', 'ABGB 200 Jahre', null], ['EStG 10000 Euro', 'law', 'EStG 10000 Euro', null],
+  ['ABGB 5 %', 'law', 'ABGB 5 %', null], ['StGB 3 Jahre Haft', 'search', null, null]
+])('reads %j like the Python core', (text, kind, law, section) => {
+  const [q] = parse(text)
+  expect([q.kind, q.law ?? null, q.section ?? null]).toEqual([kind, law, section])
 })
