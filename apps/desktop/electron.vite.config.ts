@@ -20,8 +20,8 @@ export default defineConfig({
     resolve: {
       alias: { '@': resolve('src/renderer/src'), '@shared': resolve('src/shared'), '@legal': resolve('../../docs/legal') }
     },
-    // the licence terms are embedded from docs/legal (outside the app folder)
-    server: { fs: { allow: ['.', '../../docs/legal'] } },
+    // The renderer imports licence text and the shared law catalogue.
+    server: { fs: { allow: ['.', '../../docs/legal', '../../packages/core/src/runtime/lawcatalog.json'] } },
     plugins: [react(), bundledPackages('renderer')]
   }
 })

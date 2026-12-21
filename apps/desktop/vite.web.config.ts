@@ -88,7 +88,7 @@ export default defineConfig(({ command }) => ({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
-    fs: { allow: ['.', '../../docs/legal'] },
+    fs: { allow: ['.', '../../docs/legal', '../../packages/core/src/runtime/lawcatalog.json'] },
     proxy: {
       '/account': process.env.LEXNAV_WEB_DEV_CORE ?? 'http://127.0.0.1:8080',
       '/rpc': {

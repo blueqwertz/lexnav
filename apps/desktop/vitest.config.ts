@@ -7,7 +7,7 @@ export default defineConfig({
   resolve: {
     alias: { '@': resolve(__dirname, 'src/renderer/src'), '@shared': resolve(__dirname, 'src/shared'), '@legal': resolve(__dirname, '../../docs/legal') }
   },
-  server: { fs: { allow: ['.', '../../docs/legal'] } },
+  server: { fs: { allow: ['.', '../../docs/legal', '../../packages/core/src/runtime/lawcatalog.json'] } },
   test: {
     include: ['test/**/*.test.ts'],
     exclude: rendererHost

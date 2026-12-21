@@ -1,6 +1,7 @@
 // Opening things and keeping the reading stream filled – port of apps/tui/internal/ui/flows.go.
 // Every function takes the id of the pane that asks; answers go to that pane only.
 
+import { canonicalQuery } from '@/lib/mixed-citation'
 import { errText, isCancel, SEARCH_TIMEOUT } from '@/lib/rpc'
 import { isOfflineWeb, OFFLINE_SEARCH } from '@/lib/offline'
 import { host } from '@/lib/host'
@@ -159,7 +160,8 @@ export function searchAndOpen(pid: number, q: string): void {
 }
 
 export async function searchOutcome(pid: number, text: string, signal?: AbortSignal): Promise<Outcome> {
-  const out = await rpc().call<Outcome>('search', { text, context: searchContext(pid) }, { signal, timeoutMs: SEARCH_TIMEOUT })
+  const query = canonicalQuery(text) ?? text
+  const out = await rpc().call<Outcome>('search', { text: query, context: searchContext(pid) }, { signal, timeoutMs: SEARCH_TIMEOUT })
   // The core returns source failures as search outcomes as well as RPC errors.
   if (!host().desktop && (!out.ok || get().down.length)) void checkSources()
   return out
