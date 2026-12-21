@@ -390,7 +390,8 @@ export class Navigator {
   private async runEu(q: Query): Promise<Outcome> {
     if (q.text && !(q.celex || q.case)) {
       let rows = await eurlex.searchTitles(this.http, q.text, q.court === 'C')
-      if (q.badge === 'EU-RL') rows = rows.filter((r) => eurlex.kindOf(r.celex) === 'EU-RL')
+      // the directive itself before its corrections and amendments
+      if (q.badge === 'EU-RL') rows = sortedBy(rows.filter((r) => eurlex.kindOf(r.celex) === 'EU-RL'), (r) => (r.title.startsWith('Richtlinie') ? 0 : 1))
       const hits = rows.map((r) => eurlex.hitFor(r.celex, r.title, r.date))
       return outcome(q, { hits, message: hits.length ? '' : 'Keine EUR-Lex-Treffer' })
     }
