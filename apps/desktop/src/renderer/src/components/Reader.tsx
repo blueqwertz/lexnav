@@ -81,6 +81,9 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
   const scrollRef = useRef<HTMLDivElement>(null)
   const anchor = useRef<{ key: string; delta: number } | null>(null)
   const pending = useRef<{ doc: string; block: number; seq: number } | null>(null)
+  // After a jump the cursor stays put until the reader scrolls by hand: text that loads above the
+  // target shifts the view, and that shift must not move the cursor (e.g. `Art. 94 Abs. 2 B-VG`).
+  const hold = useRef(false)
   const selAnchor = useRef<{ doc: string; block: number } | null>(null)
   const [menu, setMenu] = useState<MenuTarget | null>(null)
   const [markSheet, setMarkSheet] = useState(false)
@@ -160,6 +163,7 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
     if (!p?.scroll) return
     const req = { ...p.scroll }
     pending.current = req
+    hold.current = true
     doScroll()
     // a target that never loads (error) must not block cursor-follow / anchoring for good
     const t = setTimeout(() => {
@@ -167,6 +171,13 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
     }, 5000)
     return () => clearTimeout(t)
   }, [p?.scroll?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const release = () => { hold.current = false }
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    for (const event of events) window.addEventListener(event, release, { capture: true, passive: true })
+    return () => { for (const event of events) window.removeEventListener(event, release, { capture: true }) }
+  }, [])
 
   useEffect(() => {
     if (pending.current) doScroll()
@@ -196,16 +207,30 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
     const bottom = top + el.clientHeight
     const vis = v.getVirtualItems()
     const firstRow = vis.find((it) => it.end > top + 4)
-    if (firstRow) anchor.current = { key: String(firstRow.key), delta: firstRow.start - top }
+    // Keep the view on the cursor while text above it loads; the first visible row may be a
+    // placeholder that is replaced (and loses its key), e.g. after a jump to `Art. 94 Abs. 2`.
+    const shown = getPane(pid)?.cursor
+    const cursorRow = shown ? index.get(`${shown.doc}#${Math.max(0, shown.block)}`) : undefined
+    const cursorItem = vis.find((it) => it.index === cursorRow && it.end > top + 4 && it.start < bottom - 4)
+    const held = cursorItem ?? firstRow
+    if (held) anchor.current = { key: String(held.key), delta: held.start - top }
     if (pending.current) return
     const q = getPane(pid)
     if (!q || q.selecting) return
-    const blockRows = vis.filter((it) => rows[it.index] && rows[it.index].kind !== 'ph')
-    if (!blockRows.length) return
     const cur = q.cursor ? rowOf(q.cursor.doc, q.cursor.block) : -1
     const curItem = vis.find((it) => it.index === cur)
     const visible = curItem && curItem.end > top + 8 && curItem.start < bottom - 8
     if (visible) return
+    if (hold.current && q.cursor && cur >= 0 && rows[cur]?.kind !== 'ph') {
+      // Content moved, the reader did not: bring the cursor back instead of moving it.
+      pending.current = { doc: q.cursor.doc, block: q.cursor.block, seq: -1 }
+      doScroll()
+      return
+    }
+    // only blocks on screen: overscan rows are off it, and a view that shows nothing but a
+    // loading part keeps the cursor until the text arrives
+    const blockRows = vis.filter((it) => rows[it.index] && rows[it.index].kind !== 'ph' && it.end > top + 8 && it.start < bottom - 8)
+    if (!blockRows.length) return
     // the first block that starts inside the view (scrolling down) / the last (up)
     const down = !curItem ? cur < (blockRows[0]?.index ?? 0) : curItem.start < top
     const cand = down
@@ -215,7 +240,15 @@ export function Reader({ pid, compact = false }: { pid: number; compact?: boolea
     if (r.kind === 'ph') return
     updatePane(pid, { cursor: { doc: r.doc.doc_id, block: r.block } })
     afterMove(pid)
-  }, [pid, rowOf, rows, v])
+  }, [pid, index, rowOf, rows, v])
+
+  // Loaded text and measured row heights move rows without a scroll event, so a cursor chosen
+  // from estimated positions can end up off screen. Re-check once the view has settled; the
+  // virtualizer re-renders on every scroll and measurement, so this runs after the last one.
+  useEffect(() => {
+    const t = setTimeout(() => { if (getPane(pid)?.cursor) onScroll() }, 150)
+    return () => clearTimeout(t)
+  })
 
   // ------------------------------------------------------------------ narrow → markup
   // (the scroll element can be replaced – empty state, TOC panel added/removed – so the
